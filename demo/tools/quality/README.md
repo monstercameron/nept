@@ -15,6 +15,14 @@ node tools/quality/lamps.mjs response src/range/renderer.js - 11,7,14,16,4,18,28
 
 Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original fixture test used 100 frames. The on/off pairs share pose, clock and ray phases. The fixture or prop's projected bounds plus a small margin are excluded. Percent residual is the remaining luma discrepancy divided by the current on/off signal on nearby affected surfaces. Off-screen or near-empty regions fail the test.
 
+## Does moving smoke leave a trail?
+
+From `demo/`, run `node tools/quality/particle-history.mjs --baseline` to measure the original display filter. Use `--analytic` to select the hand-written filter. The paired test uses `--strict` in place of `--baseline` once the coverage change is present.
+
+The native probe holds the camera and geometry still for 56 frames, adds a single drifting puff for 12 frames, then removes it for eight. The same sequence runs without the puff to subtract the background at each ray phase. There is no flash to trigger the existing history reset. The test reads two textures, one just before temporal filtering and one just after. Both are in display space before motion blur.
+
+For each pixel, subtract the smoke-free replay from the smoky replay. Compare that difference before and after filtering. Score pixels where the current effect exceeds four levels of RGB RMS on a 0–255 scale. On removal, measure residual smoke over the union of those pixels. Check the outer fifth on each side for unrelated changes. The strict comparison requires at least a 75% reduction in first-frame error, error across all active frames and residual on the first clear frame. The maximum change in the side regions must stay below 0.1 levels. This is a temporal response test. The current image is a measure of the input signal, not a physical reference for the appearance of smoke.
+
 ## Screen reconstruction
 
 ```powershell
