@@ -1,0 +1,62 @@
+[
+ {
+  "layout": "simple",
+  "patches": 2136,
+  "rho_min": 0.2110465168952942,
+  "rho_max": 0.9593023061752319,
+  "asymmetry": 0.1400224935082274,
+  "reverse_mass_max": 0.0439453125,
+  "channel_0": {
+   "smallest_eigenvalue": 0.25469443944655984,
+   "energy_minimum_offset_percent": 0.4857036167907242
+  },
+  "channel_1": {
+   "smallest_eigenvalue": 0.31399041965280394,
+   "energy_minimum_offset_percent": 0.44643952027654266
+  },
+  "channel_2": {
+   "smallest_eigenvalue": 0.2527714455910865,
+   "energy_minimum_offset_percent": 0.460016490956675
+  }
+ },
+ {
+  "layout": "gallery",
+  "patches": 2344,
+  "rho_min": 0.2110465168952942,
+  "rho_max": 0.9593023061752319,
+  "asymmetry": 0.11990073158647158,
+  "reverse_mass_max": 0.03955078125,
+  "channel_0": {
+   "smallest_eigenvalue": 0.22066016293506663,
+   "energy_minimum_offset_percent": 0.4585374740369096
+  },
+  "channel_1": {
+   "smallest_eigenvalue": 0.2768535822835652,
+   "energy_minimum_offset_percent": 0.45678959800925667
+  },
+  "channel_2": {
+   "smallest_eigenvalue": 0.23220742830936758,
+   "energy_minimum_offset_percent": 0.4790756856181053
+  }
+ },
+ {
+  "layout": "doorway",
+  "patches": 2784,
+  "rho_min": 0.2110465168952942,
+  "rho_max": 0.9593023061752319,
+  "asymmetry": 0.10346742834307003,
+  "reverse_mass_max": 0.04223567224107683,
+  "channel_0": {
+   "smallest_eigenvalue": 0.18658296868621146,
+   "energy_minimum_offset_percent": 0.45169410415589134
+  },
+  "channel_1": {
+   "smallest_eigenvalue": 0.23585559405964165,
+   "energy_minimum_offset_percent": 0.45723082541024984
+  },
+  "channel_2": {
+   "smallest_eigenvalue": 0.19440683715682233,
+   "energy_minimum_offset_percent": 0.47487270767386053
+  }
+ }
+]

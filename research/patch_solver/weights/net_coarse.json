@@ -1,0 +1,44 @@
+{
+  "name": "net_coarse",
+  "kind": "net",
+  "coarse": "parent",
+  "width": 24,
+  "updates": 400,
+  "rounds": 3,
+  "rooms": 160,
+  "train_seeds": [
+    500000,
+    500159
+  ],
+  "valid_seeds": [
+    900000,
+    900031
+  ],
+  "parameters": 1307,
+  "valid_log10_residual": {
+    "exact3": [
+      -0.4853,
+      -1.0163,
+      -1.4981,
+      -2.0332
+    ],
+    "two_level_parent": [
+      -1.1224,
+      -2.2668,
+      -3.2455,
+      -4.184
+    ],
+    "two_level_group": [
+      -0.7279,
+      -1.4998,
+      -2.1971,
+      -2.9261
+    ],
+    "model": [
+      -1.1229,
+      -2.3048,
+      -3.3235,
+      -4.2816
+    ]
+  }
+}

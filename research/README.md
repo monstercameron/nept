@@ -2,7 +2,7 @@
 
 NePT is a Python and CUDA experiment in learning iterative corrections to diffuse light transport. Small networks update patch lighting, distribute camera samples and fill in skipped measurements. This folder holds the experiments that preceded the [WebGPU renderer](../demo/README.md).
 
-Read the [research log](DEVLOG.md) for the motivation, equations, controls, measurements and caveats of all seventeen experiments.
+Read the [research log](DEVLOG.md) for the motivation, equations, controls, measurements and caveats of all eighteen experiments.
 
 ## Current light transport studies
 
@@ -27,6 +27,7 @@ All of these come from the log. Timings were taken on one RTX Spark N1X and excl
 | 014 | The trained networks worked unchanged in a new scene. Removing all three gave essentially the same image error and similar speed. |
 | 016 | Predicting 90% of diffuse patches ran at 108.33 FPS versus 73.17 for the full update at 1080p, with higher lighting error. A fixed blend was equally fast. The trained network lowered mean lighting error by 15.7% against it. |
 | 017 | Sampling half of the rough-metal pixels, with fewer rays per sampled pixel, ran at 213.73 FPS versus 119.95 for the previous camera. Most of the gain came from tracing fewer rays. The trained blend lowered image error by 4.7% against a fixed filter. |
+| 018 | A network that moves each patch separately was about break-even against exact step lengths alone. A coarse solve in the same loop had lower error with one ray gather than the baseline with four, at 3.6 times its frame rate in a small divided room. |
 
 Compare speeds only within a run. Entry 017B records the same mode at 249 FPS in one run and 127 FPS in another, and the cause was not isolated. Most quality tests reuse one scene and motion path.
 
