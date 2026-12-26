@@ -26,7 +26,7 @@ Including rest-pose fabric and using a dense capped reference in place of the li
 
 ## First four frames after a crate moves
 
-**Partial result.** Refreshing all 24 links once on the moved crate cut its early bounce error by 46% relative to live. Four fresh rays made the error worse (70.2%). Refreshing the crate alone left the largest error behind at its old position. This test measures light quality only.
+**First event.** Refreshing all 24 links once on the moved crate cut its early bounce error by 46% relative to live. Four fresh rays made the error worse (70.2%). Refreshing the crate alone left the largest error behind at its old position. This test measures light quality only.
 
 | Visible receivers | Vertices | Live | Refresh crate, 24 rays | Crate already there | Live / refresh error relative to total diffuse |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -37,11 +37,26 @@ Including rest-pose fabric and using a dense capped reference in place of the li
 
 For the single stationary jump called `crate-out`, pool RGB squared errors over visible vertices and frames 1–4, take the relative RMS per trial and average eight trials with independent ray offsets. The first three scores use ceiling bounce as the denominator. The final column divides that same error by the total diffuse reference RMS. Neither measure describes final screen pixels. The resident control starts with the crate in its final pose, so it measures the remaining sampling and solver error without a move.
 
-Near the old position, live error was still 132.13% at frame 12 and 42.52% at frame 240. About three quarters of visible vertices kept exactly the same raw RGB through frames 1–4, even in the resident control. Unchanged RGB alone cannot identify a lighting error. The next useful comparison refreshes receivers near both positions as well as the crate, with a distant control and a separate GPU cost measurement. Other moves and circuit changes still need independent trials.
+Near the old position, live error was still 132.13% at frame 12 and 42.52% at frame 240. About three quarters of visible vertices kept exactly the same raw RGB through frames 1–4, even in the resident control. Unchanged RGB alone cannot identify a lighting error.
 
 [Protocol and limits](https://github.com/monstercameron/nept/blob/3a10605066106b3a0e7afd0625b0ec2eadc66bc5/research/mover_bounce/AFTERMATH.md) · [Original scores](https://github.com/monstercameron/nept/blob/3a10605066106b3a0e7afd0625b0ec2eadc66bc5/research/mover_bounce/results/m2-partial-scores.json) · [Recovery data](mover-context/crate-out.json)
 
 From the research folder run `python -m unittest test_mover_recovery`. To reproduce the table, run [mover_recovery.py](mover_recovery.py) on the generated `scratch/m2/crate-out.json` with its sibling `.f32` capture. The analyzer reads raw indirect RGB before filtering. The dense reference uses 4,096 paths in the final pose.
+
+## Completed motion and switch tests
+
+The [full study](https://github.com/monstercameron/nept/blob/0a5a5bfa3b3ce966dfae1078980564af497a5880/research/mover_bounce/AFTERMATH.md) ran all registered events with eight ray offsets on the same renderer revision. A jump refreshes its vertices once. A moving prop refreshes them on each frame of motion. Compare ceiling bounce at visible vertices over the first four frames. Paired numbers show raw values followed by the one-ring filtered result.
+
+| Event family | Live error relative to resident | Reduction from 24 new rays per vertex |
+| --- | ---: | ---: |
+| Three crate moves | 2.2× / 2.1× | 38% / 37% |
+| Bottle and can in flight | 3.4× / 5.6× | 54% / 63% |
+| Disc, wheel and belt | 1.7× / 1.5× | 14% / 14% |
+| Circuit cuts | 1.4× / 1.2× | No refresh tested |
+
+The machinery family missed the one-third threshold. Looking at individual events afterwards, the disc improved by 49% raw while both wheel and belt got worse. A four-ray refresh hurt seven of eight motion events. Ceiling bounce fell to zero on full blackout. The uncompressed empty-room field beat the 24-ray method on all three crates, the bottle, can and disc, but it already failed the settled comparison above. These results support investigating selective refresh. They do not justify replacing the live solver.
+
+The [separate follow-up](https://github.com/monstercameron/nept/blob/0a5a5bfa3b3ce966dfae1078980564af497a5880/research/mover_bounce/results/f1-scores.json) refreshed the crate and static surfaces within one metre of both positions once. Raw error fell from 49.8% to 21.6% on the crate, 130.6% to 35.0% at the old spot and 61.8% to 44.1% at the new spot. The distant control held at 19.3%. The new spot improved by 29%, short of the one-third target. The radius matched the scoring region and only one move was tested. This involved 2,856 bounce rays in one frame. No GPU time, direct-light error, flicker or display improvement was measured. The demo keeps the current refresh schedule.
 
 ## Decision recorded before testing
 
