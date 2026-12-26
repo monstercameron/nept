@@ -1,7 +1,7 @@
 # Can a sliding net of light samples follow a moving shadow?
 
 **Status: dev tuning and audit are done; the comparison with adding points and all test
-splits are still to run.** Results so far are in `results/`; a write-up follows.
+splits are still to run.** See "Dev results".
 
 A 48 x 48 net of light samples covers a plane. Its points may slide toward shadow
 edges but keep their neighbours. We ask whether that gives a better picture than
@@ -73,7 +73,9 @@ error in the frame-to-frame change, and frames to settle after an event.
 
 Lag is measured twice. Image lag is the past moment the picture most resembles.
 Placement lag is the moment the points would suit best if given that moment's light.
-A negative placement lag means the points lead the shadow.
+A negative placement lag means the points lead the shadow. Placement lag is not read
+for `appear` and `vanish`: an empty field is easy to draw, so it wins for the wrong
+reason. Those scenes are judged by the error in the six frames from the event on.
 
 Time excludes light queries, which are timed separately. It is NumPy on a CPU, so it
 only supports comparisons between these methods.
@@ -100,6 +102,59 @@ resampling scenes. The main comparison is on moving scenes with hard edges.
    stay below 1.
 
 `slide_current_*` may beat all of these and still prove nothing about a usable method.
+
+## Dev results
+
+Tuning scenes 0 to 13, 2,304 queries per frame. Mean light error, with the ratio to
+fixed points in brackets. The first five rows after `fixed` are each the best of 12
+settings on these same scenes, so they are optimistic. No timing has been measured.
+
+| Method | Hard, moving | Penumbra, moving | Still | All |
+|---|---:|---:|---:|---:|
+| `fixed` | 0.793% | 0.410% | 0.519% | 0.590% |
+| `slide_plain_5` | 0.449% (0.57) | 0.219% (0.53) | 0.218% (0.42) | 0.318% (0.54) |
+| `slide_plain_40` | 0.308% (0.39) | 0.149% (0.36) | 0.155% (0.30) | 0.218% (0.37) |
+| `slide_plain_150` | 0.298% (0.38) | 0.145% (0.35) | 0.155% (0.30) | 0.212% (0.36) |
+| `slide_multi_5` | 0.290% (0.37) | 0.140% (0.34) | 0.155% (0.30) | 0.206% (0.35) |
+| `slide_predict_5` | 0.240% (0.30) | 0.121% (0.30) | 0.140% (0.27) | 0.175% (0.30) |
+| `slide_predict_40` | 0.232% (0.29) | 0.117% (0.28) | 0.138% (0.27) | 0.169% (0.29) |
+| `slide_current_40`, sees current light | 0.231% (0.29) | 0.116% (0.28) | 0.136% (0.26) | 0.168% (0.28) |
+| `fixed_96`, 4 times the queries | 0.391% (0.49) | 0.133% (0.32) | 0.208% (0.40) | 0.254% (0.43) |
+
+- **Sliding has room.** Decision 1 passes on dev.
+- **The rival is still open.** Decision 2 needs the adding-points method.
+- **A learned solver is not justified.** `slide_predict_5` is 3.4% worse than the best
+  causal method, and decision 3 asked for 10%. Five classical steps with a predicted
+  target nearly match a net placed with current light.
+- **The tuning grid may be too small.** The best contrast was the highest offered, 16.
+
+**Spring energy is a poor guide to light error.** Over 56 audited frames per method,
+the median rank correlation across steps was -0.43 for `slide_plain_150` and -0.12 for
+`slide_predict_40`. A useful guide would be near +1. A target from current light did
+not repair it (-0.31 and -0.22). More steps still reduced light error on average. The
+energy can rise on the way to the solved net because stiffness changes as points move.
+The last step was typically 2 to 3% worse than the best one.
+
+**Placing points directly on image error is precise but brittle.** `headroom.py direct`
+searches point positions against the light of one frame, which it is allowed to see.
+Eight scenes, one frame each, 400 rounds. The same net is then scored on later frames
+without moving.
+
+| Edges | Net | Same frame | 1 frame later | 2 frames later |
+|---|---|---:|---:|---:|
+| hard | fixed | 0.991% | 0.983% | 0.986% |
+| hard | springs | 0.303% | 0.379% | 0.718% |
+| hard | direct, started from springs | 0.069% | 0.840% | 0.852% |
+| penumbra | fixed | 0.538% | 0.550% | 0.535% |
+| penumbra | springs | 0.147% | 0.190% | 0.322% |
+| penumbra | direct, started from springs | 0.044% | 0.578% | 0.774% |
+
+The spring target limits accuracy more than the solver does. A learned placement would
+have to be trained on the next frame's light from past samples; trained on the current
+frame, it would likely learn these brittle nets. We did not test whether moving a direct
+net along with the shadow keeps its gain.
+
+Scoring at 384 and at 1,152 pixels agreed to within 0.5% of the error on four scenes.
 
 ## Learned stage, only if the gates pass
 
