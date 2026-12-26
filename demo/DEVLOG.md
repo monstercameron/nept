@@ -311,3 +311,19 @@ The flashlight, muzzle, fire and sparks need an immediate response. Each active 
 I compared the rolling irradiance average with cached links at four fixed poses using the native WebGPU renderer, 448 × 252, 96 frames per steady state. With all 12 circuits cut simultaneously, the rear view's first frame differed from its own final 14-frame mean by 13.38 display levels RMS before and 0.58 after. The firing line changed from 4.23 to 1.18. This measures settling speed against each method's own output. It does not establish physical accuracy. Reproduce the current side with `node tools/quality/response.mjs blackout src/range/renderer.js 448 96`. The earlier ablations and throughput figures above predate these changes.
 
 The live demo targets 30 Hz with a 180° shutter. It includes sight focus, exposure control, HDR effects, surface relief and attached impact marks. Projectiles lose energy to drag and contacts. Chain sections follow the suspended discs. NeDO fabric and Jolt objects react as a blast front reaches them. All 22 effect clips match the NEON-3D source bank. See [game controls](GAMEPLAY.md), [capture instructions](tools/quality/README.md) and [asset terms](../THIRD_PARTY.md).
+
+## 2026-12-26 — Optional full display speed
+
+Use U to remove the 30 Hz presentation cap or start with `?range&fps=max`.
+The tour consumes elapsed time and subdivides long frames for physics.
+The 180° shutter spans half of the measured interval at full speed.
+The default 30 Hz mode still uses a fixed 1/60 s exposure.
+
+The [native 1080p tour](results/quality/tour/max-1080.json) submitted 3,601
+frames in 43.52 seconds, including the 60-second wrap at the end. The
+simulation ran at 60 steps per simulated second. All 29 shots hit their
+targets, including two hits on cloth. The median GPU time was 8.26 ms
+and the 95th percentile was 16.91 ms. About 5.2% of the measured frames
+missed 16.67 ms. This is an offline WebGPU throughput measurement.
+It excludes browser display and HUD work. Reproduce with TOUR_MAX=1,
+TOUR_PROFILE=1 and `node tools/quality/tour.mjs max-1080 60 1920`.

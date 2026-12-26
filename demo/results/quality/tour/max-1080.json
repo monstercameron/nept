@@ -1,0 +1,517 @@
+{
+  "budgetHz": 60,
+  "summary": {
+    "tag": "max-1080",
+    "rate": 60,
+    "unlocked": true,
+    "motionBlur": true,
+    "width": 1920,
+    "height": 1080,
+    "drawn": 3601,
+    "clothSteps": 3601,
+    "laps": 1,
+    "seconds": 43.5209256,
+    "maxTurn": 4.952483872463639,
+    "maxTurnAt": 9.266666666666666,
+    "wall": 0.37003306296016136,
+    "clothShots": 2,
+    "fired": 29,
+    "onTarget": 29,
+    "misses": []
+  },
+  "all": {
+    "frames": 3570,
+    "total": {
+      "mean": 9.3392,
+      "median": 8.257536,
+      "p95": 16.908288
+    },
+    "cloth": {
+      "mean": 0.3756,
+      "median": 0.32768,
+      "p95": 0.589824
+    },
+    "beamDepth": {
+      "mean": 0.1432,
+      "median": 0.131072,
+      "p95": 0.393216
+    },
+    "seedReturns": {
+      "mean": 0.1593,
+      "median": 0.131072,
+      "p95": 0.32768
+    },
+    "spreadReturns": {
+      "mean": 0.234,
+      "median": 0.262144,
+      "p95": 0.524288
+    },
+    "gather": {
+      "mean": 2.0404,
+      "median": 1.900544,
+      "p95": 2.62144
+    },
+    "exchange": {
+      "mean": 0.1128,
+      "median": 0.065536,
+      "p95": 0.196608
+    },
+    "estimate": {
+      "mean": 0.1262,
+      "median": 0.131072,
+      "p95": 0.262144
+    },
+    "impulseDepth": {
+      "mean": 0.0404,
+      "median": 0,
+      "p95": 0.262144
+    },
+    "gunShadow": {
+      "mean": 0.0007,
+      "median": 0,
+      "p95": 0
+    },
+    "transientColor": {
+      "mean": 0.1654,
+      "median": 0,
+      "p95": 0.98304
+    },
+    "geometry": {
+      "mean": 1.9568,
+      "median": 1.572864,
+      "p95": 3.93216
+    },
+    "trace": {
+      "mean": 1.1517,
+      "median": 1.048576,
+      "p95": 1.900544
+    },
+    "reconstruct": {
+      "mean": 0.2503,
+      "median": 0.196608,
+      "p95": 0.393216
+    },
+    "composite": {
+      "mean": 0.787,
+      "median": 0.65536,
+      "p95": 1.31072
+    },
+    "bloom": {
+      "mean": 0.2942,
+      "median": 0.262144,
+      "p95": 0.524288
+    },
+    "finish": {
+      "mean": 0.3797,
+      "median": 0.32768,
+      "p95": 0.589824
+    },
+    "temporal": {
+      "mean": 0.388,
+      "median": 0.32768,
+      "p95": 0.524288
+    },
+    "present": {
+      "mean": 0.3238,
+      "median": 0.262144,
+      "p95": 0.720896
+    },
+    "overBudgetPct": 5.21
+  },
+  "events": {
+    "frames": 12,
+    "total": {
+      "mean": 10.098,
+      "median": 9.437184,
+      "p95": 12.255232
+    },
+    "cloth": {
+      "mean": 0.3386,
+      "median": 0.32768,
+      "p95": 0.393216
+    },
+    "beamDepth": {
+      "mean": 0.1638,
+      "median": 0.131072,
+      "p95": 0.393216
+    },
+    "seedReturns": {
+      "mean": 0.1638,
+      "median": 0.131072,
+      "p95": 0.32768
+    },
+    "spreadReturns": {
+      "mean": 0.2458,
+      "median": 0.32768,
+      "p95": 0.458752
+    },
+    "gather": {
+      "mean": 2.9491,
+      "median": 2.818048,
+      "p95": 3.735552
+    },
+    "exchange": {
+      "mean": 0.3004,
+      "median": 0.262144,
+      "p95": 0.393216
+    },
+    "estimate": {
+      "mean": 0.1256,
+      "median": 0.131072,
+      "p95": 0.131072
+    },
+    "impulseDepth": {
+      "mean": 0.0546,
+      "median": 0,
+      "p95": 0.196608
+    },
+    "gunShadow": {
+      "mean": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "transientColor": {
+      "mean": 0.1748,
+      "median": 0,
+      "p95": 0.32768
+    },
+    "geometry": {
+      "mean": 1.9606,
+      "median": 1.6384,
+      "p95": 2.752512
+    },
+    "trace": {
+      "mean": 1.2015,
+      "median": 1.114112,
+      "p95": 1.441792
+    },
+    "reconstruct": {
+      "mean": 0.2403,
+      "median": 0.196608,
+      "p95": 0.32768
+    },
+    "composite": {
+      "mean": 0.7318,
+      "median": 0.65536,
+      "p95": 0.917504
+    },
+    "bloom": {
+      "mean": 0.2949,
+      "median": 0.262144,
+      "p95": 0.32768
+    },
+    "finish": {
+      "mean": 0.3604,
+      "median": 0.32768,
+      "p95": 0.524288
+    },
+    "temporal": {
+      "mean": 0.3277,
+      "median": 0.32768,
+      "p95": 0.393216
+    },
+    "present": {
+      "mean": 0.3878,
+      "median": 0.32768,
+      "p95": 0.589824
+    },
+    "overBudgetPct": 8.33
+  },
+  "flashlight": {
+    "frames": 2472,
+    "total": {
+      "mean": 7.9978,
+      "median": 7.86432,
+      "p95": 10.48576
+    },
+    "cloth": {
+      "mean": 0.3165,
+      "median": 0.32768,
+      "p95": 0.524288
+    },
+    "beamDepth": {
+      "mean": 0.206,
+      "median": 0.196608,
+      "p95": 0.393216
+    },
+    "seedReturns": {
+      "mean": 0.2229,
+      "median": 0.262144,
+      "p95": 0.393216
+    },
+    "spreadReturns": {
+      "mean": 0.319,
+      "median": 0.32768,
+      "p95": 0.524288
+    },
+    "gather": {
+      "mean": 1.6123,
+      "median": 1.572864,
+      "p95": 2.031616
+    },
+    "exchange": {
+      "mean": 0.0968,
+      "median": 0.065536,
+      "p95": 0.131072
+    },
+    "estimate": {
+      "mean": 0.1017,
+      "median": 0.065536,
+      "p95": 0.131072
+    },
+    "impulseDepth": {
+      "mean": 0.0455,
+      "median": 0,
+      "p95": 0.262144
+    },
+    "gunShadow": {
+      "mean": 0.0007,
+      "median": 0,
+      "p95": 0
+    },
+    "transientColor": {
+      "mean": 0.1549,
+      "median": 0,
+      "p95": 0.917504
+    },
+    "geometry": {
+      "mean": 1.6047,
+      "median": 1.507328,
+      "p95": 2.162688
+    },
+    "trace": {
+      "mean": 1.1178,
+      "median": 1.048576,
+      "p95": 1.835008
+    },
+    "reconstruct": {
+      "mean": 0.2201,
+      "median": 0.196608,
+      "p95": 0.32768
+    },
+    "composite": {
+      "mean": 0.6575,
+      "median": 0.589824,
+      "p95": 0.917504
+    },
+    "bloom": {
+      "mean": 0.2749,
+      "median": 0.262144,
+      "p95": 0.32768
+    },
+    "finish": {
+      "mean": 0.3266,
+      "median": 0.32768,
+      "p95": 0.458752
+    },
+    "temporal": {
+      "mean": 0.3483,
+      "median": 0.32768,
+      "p95": 0.458752
+    },
+    "present": {
+      "mean": 0.2748,
+      "median": 0.262144,
+      "p95": 0.524288
+    },
+    "overBudgetPct": 0.65
+  },
+  "day": {
+    "frames": 1086,
+    "total": {
+      "mean": 12.3841,
+      "median": 10.616832,
+      "p95": 22.28224
+    },
+    "cloth": {
+      "mean": 0.5104,
+      "median": 0.393216,
+      "p95": 1.507328
+    },
+    "beamDepth": {
+      "mean": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "seedReturns": {
+      "mean": 0.0142,
+      "median": 0,
+      "p95": 0.065536
+    },
+    "spreadReturns": {
+      "mean": 0.0404,
+      "median": 0,
+      "p95": 0.32768
+    },
+    "gather": {
+      "mean": 3.0049,
+      "median": 2.359296,
+      "p95": 10.878976
+    },
+    "exchange": {
+      "mean": 0.1472,
+      "median": 0.131072,
+      "p95": 0.32768
+    },
+    "estimate": {
+      "mean": 0.1821,
+      "median": 0.131072,
+      "p95": 0.458752
+    },
+    "impulseDepth": {
+      "mean": 0.0288,
+      "median": 0,
+      "p95": 0.196608
+    },
+    "gunShadow": {
+      "mean": 0.0007,
+      "median": 0,
+      "p95": 0
+    },
+    "transientColor": {
+      "mean": 0.1892,
+      "median": 0,
+      "p95": 0.98304
+    },
+    "geometry": {
+      "mean": 2.7584,
+      "median": 2.490368,
+      "p95": 4.849664
+    },
+    "trace": {
+      "mean": 1.2284,
+      "median": 1.114112,
+      "p95": 2.031616
+    },
+    "reconstruct": {
+      "mean": 0.3191,
+      "median": 0.262144,
+      "p95": 0.589824
+    },
+    "composite": {
+      "mean": 1.0826,
+      "median": 0.917504,
+      "p95": 2.686976
+    },
+    "bloom": {
+      "mean": 0.3381,
+      "median": 0.32768,
+      "p95": 0.589824
+    },
+    "finish": {
+      "mean": 0.5007,
+      "median": 0.458752,
+      "p95": 0.65536
+    },
+    "temporal": {
+      "mean": 0.479,
+      "median": 0.393216,
+      "p95": 0.851968
+    },
+    "present": {
+      "mean": 0.4347,
+      "median": 0.262144,
+      "p95": 1.048576
+    },
+    "overBudgetPct": 15.56
+  },
+  "muzzle": {
+    "frames": 145,
+    "total": {
+      "mean": 9.8684,
+      "median": 8.781824,
+      "p95": 17.235968
+    },
+    "cloth": {
+      "mean": 0.3575,
+      "median": 0.32768,
+      "p95": 0.458752
+    },
+    "beamDepth": {
+      "mean": 0.1523,
+      "median": 0.131072,
+      "p95": 0.393216
+    },
+    "seedReturns": {
+      "mean": 0.1618,
+      "median": 0.131072,
+      "p95": 0.262144
+    },
+    "spreadReturns": {
+      "mean": 0.3498,
+      "median": 0.32768,
+      "p95": 0.589824
+    },
+    "gather": {
+      "mean": 1.9842,
+      "median": 1.835008,
+      "p95": 2.424832
+    },
+    "exchange": {
+      "mean": 0.1184,
+      "median": 0.065536,
+      "p95": 0.131072
+    },
+    "estimate": {
+      "mean": 0.1202,
+      "median": 0.131072,
+      "p95": 0.196608
+    },
+    "impulseDepth": {
+      "mean": 0.1754,
+      "median": 0.196608,
+      "p95": 0.262144
+    },
+    "gunShadow": {
+      "mean": 0.0176,
+      "median": 0,
+      "p95": 0.065536
+    },
+    "transientColor": {
+      "mean": 0.5089,
+      "median": 0.393216,
+      "p95": 1.179648
+    },
+    "geometry": {
+      "mean": 1.8983,
+      "median": 1.572864,
+      "p95": 3.735552
+    },
+    "trace": {
+      "mean": 1.1964,
+      "median": 1.114112,
+      "p95": 1.900544
+    },
+    "reconstruct": {
+      "mean": 0.2463,
+      "median": 0.196608,
+      "p95": 0.393216
+    },
+    "composite": {
+      "mean": 0.7959,
+      "median": 0.65536,
+      "p95": 1.114112
+    },
+    "bloom": {
+      "mean": 0.2662,
+      "median": 0.262144,
+      "p95": 0.32768
+    },
+    "finish": {
+      "mean": 0.3851,
+      "median": 0.32768,
+      "p95": 0.524288
+    },
+    "temporal": {
+      "mean": 0.3937,
+      "median": 0.32768,
+      "p95": 0.458752
+    },
+    "present": {
+      "mean": 0.2847,
+      "median": 0.262144,
+      "p95": 0.524288
+    },
+    "overBudgetPct": 6.9
+  }
+}
