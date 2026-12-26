@@ -1,7 +1,8 @@
 # Can a sliding net of light samples follow a moving shadow?
 
-**Status: dev tuning and audit are done; the comparison with adding points and all test
-splits are still to run.** See "Dev results".
+**Status: stopped. Sliding cuts light error to about 0.29 of fixed points, but adding points
+near edges does better with the same light samples.** The test splits were never opened, and
+no network was trained.
 
 A 48 x 48 net of light samples covers a plane. Its points may slide toward shadow
 edges but keep their neighbours. We ask whether that gives a better picture than
@@ -114,7 +115,53 @@ resampling scenes. The main comparison is on moving scenes with hard edges.
 
 `slide_current_*` may beat all of these and still prove nothing about a usable method.
 
-## Dev results
+## Verdict: adding points beats sliding
+
+The combined run used 28 dev scenes that no sliding or adding-points setting was tuned
+on. Every method had 2,304 queries per frame and was scored at 457 x 457 pixels.
+
+| Method | Light error, all | Hard, moving | Ratio to fixed, all | Query calls per frame | Time per frame |
+|---|---:|---:|---:|---:|---:|
+| `fixed` | 0.608% | 0.786% | 1.00 | 1 | 0.0 ms |
+| `slide_multi_5` | 0.202% | 0.279% | 0.33 | 1 | 8.2 ms |
+| `slide_predict_5` | 0.173% | 0.236% | 0.29 | 1 | 12.8 ms |
+| `slide_predict_40`, best causal net | 0.167% | 0.226% | 0.27 | 1 | 91.2 ms |
+| `adaptive_history` | 0.135% | 0.186% | 0.22 | 1 | 44.3 ms |
+| `adaptive_reuse`, the rival | 0.117% | 0.160% | 0.19 | 9.9 | 19.2 ms |
+
+Paired error ratios with 95% intervals. Above 1, sliding is worse.
+
+| Sliding method | Against | Hard, moving | All | Scenes sliding wins |
+|---|---|---:|---:|---:|
+| `slide_predict_5` | `adaptive_reuse` | 1.48 [1.37, 1.61] | 1.48 [1.41, 1.56] | 0 of 28 |
+| `slide_predict_40` | `adaptive_reuse` | 1.42 [1.33, 1.52] | 1.43 [1.37, 1.49] | 0 of 28 |
+| `slide_predict_5` | `adaptive_history` | 1.27 [1.19, 1.35] | 1.28 [1.22, 1.34] | 0 of 28 |
+| `slide_predict_40` | `adaptive_history` | 1.21 [1.14, 1.29] | 1.24 [1.18, 1.29] | 1 of 28 |
+
+- **Decision 2 says stop.** The best causal net has 43% more error than the rival. The
+  test splits were not opened.
+- **The rival does not win just by looking at the current frame.** `adaptive_history`
+  places every point before seeing current light, as the nets do, and still wins.
+- **A better solver would not be enough for this spring target.** A net that sees free
+  current light reaches 0.173%, still behind `adaptive_history`. Another placement
+  target was not tried as a causal method.
+- **Sliding's remaining advantages are small.** It keeps its triangles, asks for light
+  once per frame, and `slide_predict_5` takes less time than `adaptive_reuse`. Times are
+  medians over two scenes on one CPU thread, without light queries. They say nothing
+  about a GPU, where about ten dependent query calls may cost more.
+
+Error in the six frames from each event, four scenes per event:
+
+| Method | stop | reverse | appear | vanish |
+|---|---:|---:|---:|---:|
+| `slide_predict_5` | 0.261% | 0.286% | 0.444% | 0.015% |
+| `adaptive_history` | 0.186% | 0.212% | 0.323% | 0.017% |
+| `adaptive_reuse` | 0.159% | 0.143% | 0.165% | 0.013% |
+
+Full tables, including privileged methods and ablations, are in
+[results/dev-report.md](results/dev-report.md).
+
+## Earlier dev results, on the tuning scenes
 
 Tuning scenes 0 to 13, 2,304 queries per frame. Mean light error, with the ratio to
 fixed points in brackets. The first five rows after `fixed` are each the best of 12
@@ -133,7 +180,7 @@ settings on these same scenes, so they are optimistic. No timing has been measur
 | `fixed_96`, 4 times the queries | 0.391% (0.49) | 0.133% (0.32) | 0.208% (0.40) | 0.254% (0.43) |
 
 - **Sliding has room.** Decision 1 passes on dev.
-- **The rival is still open.** Decision 2 needs the adding-points method.
+- **The rival was still open at this point.** The verdict above settles decision 2.
 - **A learned solver is not justified.** `slide_predict_5` is 3.4% worse than the best
   causal method, and decision 3 asked for 10%. Five classical steps with a predicted
   target nearly match a net placed with current light.
@@ -169,7 +216,7 @@ Scoring at 384 and at 1,152 pixels agreed to within 0.5% of the error on four sc
 
 ## Learned stage, only if the gates pass
 
-Not written yet. The plan: a small network with coarse levels takes the force, the
+Not written, because decision 2 failed. The plan was: a small network with coarse levels takes the force, the
 last force, the last move, the last two sets of samples and the target at each point.
 It proposes a change to the force plus one step length for the net. It runs 5 times
 per frame and uses the same guard.

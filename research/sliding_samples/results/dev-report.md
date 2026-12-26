@@ -338,6 +338,27 @@
 | Method | Light error % | Against fixed [95%] (wins) | Edge % | Swept % | Flicker % | Image lag | Placement lag | Settle | Query calls |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
 
+### Median time per frame, NumPy on CPU
+
+| Method | Method ms | Query ms |
+|---|---:|---:|
+| fixed | 0.01 | 0.21 |
+| slide_plain_5 | 5.87 | 0.21 |
+| slide_plain_40 | 33.56 | 0.22 |
+| slide_plain_150 | 120.32 | 0.23 |
+| slide_multi_5 | 8.22 | 0.20 |
+| slide_predict_5 | 12.77 | 0.20 |
+| slide_predict_40 | 91.16 | 0.20 |
+| slide_current_5 | 9.01 | 0.72 |
+| slide_current_40 | 104.71 | 0.77 |
+| adaptive_pilot | 16.20 | 1.02 |
+| adaptive_reuse | 19.20 | 1.11 |
+| adaptive_history | 44.26 | 0.23 |
+| adaptive_oracle | 13.35 | 176.28 |
+| adaptive_pilot_nolead | 19.19 | 1.04 |
+| adaptive_history_still | 51.95 | 0.30 |
+| adaptive_reuse_unlimited | 22.57 | 1.08 |
+
 ### Does energy track error? Dev scenes, medians over frames
 
 | Method | Edges | Energy rank | Energy with current light | Force rank | Distance rank | Best step | Regret of last step % |
