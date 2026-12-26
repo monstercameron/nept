@@ -14,6 +14,30 @@ The proposal came with a useful warning. Five spring steps reportedly made a mov
 
 **Location information has a price.** A thin shadow can sit between every sample. A lighting-only method cannot tell this case from a uniformly lit surface until it observes the shadow. Test a shadow appearing at an unseen location as well as one moving smoothly. Count scouting queries. A variant with projected caster bounds can be useful in a game, but it must expose those bounds to every competitor and account for computing them.
 
+### Why a tightly clustered grid can lose
+
+Consider a straight, unit-contrast hard shadow in a one-dimensional cross section. Put the predicted edge at zero. Take four fresh measurements at −H, −b, b and H and linearly interpolate. The true edge is at x, with |x| < H. If it falls between two consecutive samples a and c, the area of absolute error is the sum of two triangles,
+
+\[
+E(x) = \frac{(x-a)^2 + (c-x)^2}{2(c-a)}.
+\]
+
+While the two inner points straddle the edge this becomes b/2 + x²/(2b). Moving the points closer together shortens the ramp. But when the edge exits that pair, interpolation suddenly spans the much wider gap to the outer point. The image can pop even when the sample positions move smoothly.
+
+For an illustrative prediction error uniform on [−s,s], the expected area for b ≥ s is b/2 + s²/(6b). For 0 < b < s, integrating over the inner gap and the two outer gaps gives
+
+\[
+\mathbb E[E] = \frac{1}{s}\left(\frac{2b^2}{3}+\frac{(s-b)^3}{3(H-b)}+\frac{(s-b)(H-s)}{2}\right).
+\]
+
+| Four samples, s = 0.1 H | Fraction of edges between the inner pair | Expected absolute error area / H |
+| --- | ---: | ---: |
+| Uniform spacing, b = H/3 | 100% | 0.1717 |
+| Inner pair covers prediction uncertainty, b = 0.1 H | 100% | 0.0667 |
+| Tighter cluster, b = 0.05 H | 50% | 0.2421 |
+
+These are analytic values for a single edge. The 2D benchmark has corners, penumbrae and changing motion. The example suggests a specific control for a learned placement method. Estimate how far recent edge predictions missed, then spread samples along the edge normal to cover that uncertainty. Check the first frames after direction changes. A network that only increases density at the predicted location can produce a worse picture than uniform spacing.
+
 ## Comparison rules
 
 | Method | What the comparison isolates |
@@ -34,6 +58,10 @@ The proposal came with a useful warning. Five spring steps reportedly made a mov
 **Decision.** Drop this five-step learned variant if it fails to beat both the fixed grid and causal insertion at the same sample budget on held-out motion. Require stable local detail and no invalid triangles. A quality win earns an equal-time comparison against spending the extra milliseconds on more samples. Only a whole-frame shoothouse comparison can support an FPS claim.
 
 ### Shared benchmark protocol
+
+The [initial sliding implementation](https://github.com/monstercameron/nept/tree/8ef1f635353e4a80f0904ed71252eac4608c05ad/research/sliding_samples) and [adaptive insertion implementation](https://github.com/monstercameron/nept/tree/ce4c7fe1a1228a333abd92d6b694f5ee7f07ac81/research/sliding_control) define the comparisons before tuning. Both run on the CPU. The five-step learned method remains conditional on the development results.
+
+The history-only insertion method predicts edge motion from the previous two frames and spreads samples over recent prediction uncertainty. It can submit all queries in one batch, like the sliding grid. Two other controls pay for current pilot samples, with one also rechecking old light. They can require up to 24 dependent query batches. Report the best development-selected causal control and the one-batch comparison separately. Free access to a current image disqualifies a method from ranking.
 
 Both implementations target the same 48-frame sequences. The first eight frames warm up history. Changes such as a reversal or disappearance occur at frame 28. Hold out shape and motion separately and together. Freeze settings after development.
 

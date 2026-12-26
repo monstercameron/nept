@@ -4,6 +4,13 @@ NePT is a Python and CUDA experiment in learning iterative corrections to diffus
 
 Read the [research log](DEVLOG.md) for the motivation, equations, controls, measurements and caveats of all seventeen experiments.
 
+## Current light transport studies
+
+- [Sliding samples](SLIDING.md) asks whether moving 2,304 light queries can sharpen a moving shadow. The benchmark charges each pilot and recheck.
+- [Photon relaxation](PHOTONS.md) found that spreading photons with the frozen cloth network degraded all four fresh images.
+- [Smoke lighting](SCATTERING.md) compares diffusion solvers and tests the world-space lighting used for muzzle smoke.
+- [Shoothouse measurements](TRANSPORT.md) covers renderer changes with image comparisons, timings and ablations.
+
 ## Selected results
 
 All of these come from the log. Timings were taken on one RTX Spark N1X and exclude window drawing.
