@@ -6,9 +6,27 @@
 
 The proposal came with a useful warning. Five spring steps reportedly made a moving shadow worse, a long solve helped, and an insertion rule with access to current lighting did slightly better still. We do not have the original scenes, solver or metric. These observations motivate a new test. They are excluded from the measured results.
 
-## First measurements on 14 tuning scenes
+## Paired result on 28 fresh development scenes
 
-The [CPU benchmark and data](https://github.com/monstercameron/nept/tree/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples) show a **70% reduction in mean light error** with five predictive steps at the same query count. The grid estimates motion from its last two reconstructions, moves its samples toward the predicted edge, then measures fresh light in one batch. These are synthetic shadows on one plane. We chose settings on these same 14 scenes, so the results are optimistic. The adaptive insertion comparison and the 52 final test scenes remain open.
+**Stop the sliding solver study before training.** Inserting samples near edges beat the best sliding method in all 28 scenes. Even when both methods had to place every sample before seeing any light from the new frame, insertion won 27 of 28. The 52 final test scenes remain sealed. These are synthetic moving shadows on a plane.
+
+All methods below used 2,304 queries each frame. We scored each on the same 457 × 457 pixel centers in development scenes 14–41. The error is the mean absolute difference as a fraction of reference light, averaged over 40 scored frames per scene, then over scenes. Lower is better.
+
+| Method | Mean light error | Mean query batches per frame |
+| --- | ---: | ---: |
+| Fixed 48 × 48 grid | 0.608% | 1 |
+| Predictive sliding, 5 steps | 0.173% | 1 |
+| Predictive sliding, 40 steps | 0.167% | 1 |
+| Insert from history | 0.135% | 1 |
+| Insert with current measurements and rechecks | 0.117% | 9.9 |
+
+On the primary subset of 12 moving hard shadows, 40-step sliding had 1.42 times the error of insertion with rechecks (95% paired bootstrap interval 1.33–1.52). Against history-only insertion the ratio was 1.21 (1.14–1.29). Five-step sliding lost every scene to both controls. The small gain from another 35 steps suggests that speeding up the spring solve alone would leave the main quality gap intact. We did not train a network or measure a change in game FPS.
+
+**When a shadow appears**, the last frame has little information about its shape. Over the first six frames of four appearances, five-step sliding averaged 0.444% error, history-only insertion 0.323% and insertion with fresh measurements 0.165%. A GPU implementation has to pay for nearly ten dependent batches to get that last result. The one-batch method is the more useful first candidate for a real-time comparison. Its cost includes updating connectivity and reconstructing the surface.
+
+## Earlier measurements on 14 tuning scenes
+
+The [CPU benchmark and data](https://github.com/monstercameron/nept/tree/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples) show a **70% reduction in mean light error** with five predictive steps at the same query count. The grid estimates motion from its last two reconstructions, moves its samples toward the predicted edge, then measures fresh light in one batch. We chose settings on these same 14 scenes, so the results are optimistic.
 
 | Method | Queries per frame | Moving hard edges | Moving soft edges | All 14 scenes |
 | --- | ---: | ---: | ---: | ---: |
@@ -20,7 +38,7 @@ The [CPU benchmark and data](https://github.com/monstercameron/nept/tree/e6c27a2
 | 40 steps with motion prediction | 2,304 | 0.232% | 0.117% | 0.169% |
 | Fixed 96 × 96 | 9,216 | 0.391% | 0.133% | 0.254% |
 
-**Decision on learning.** Five predictive steps came within about 3.4% of the longer causal solve. We set a 10% gap as one reason to train a learned update. The [energy audit](https://github.com/monstercameron/nept/blob/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples/results/audit.json) also found only 2–3% typical excess error at the last step relative to the best intermediate step. Both checks favor keeping the classical solver for now. The performance cost of finding these sample positions remains unmeasured.
+**Decision on learning.** Five predictive steps came within about 3.4% of the longer causal solve. We set a 10% gap as one reason to train a learned update. The [energy audit](https://github.com/monstercameron/nept/blob/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples/results/audit.json) also found only 2–3% typical excess error at the last step relative to the best intermediate step. Neither check justified training.
 
 **Which objective matters?** In 56 audited frames per method, median rank correlation between spring energy and light error was −0.43 for 150 plain steps and −0.12 for 40 predictive steps. Recomputing the target from current light did little to help. The spring stiffness changes as the samples move, so a smaller energy value is an unreliable stopping rule.
 
@@ -97,7 +115,7 @@ These are analytic values for a single edge. The 2D benchmark has corners, penum
 
 ### Shared benchmark protocol
 
-The [initial sliding implementation](https://github.com/monstercameron/nept/tree/8ef1f635353e4a80f0904ed71252eac4608c05ad/research/sliding_samples) and [adaptive insertion implementation](https://github.com/monstercameron/nept/tree/ce4c7fe1a1228a333abd92d6b694f5ee7f07ac81/research/sliding_control) define the comparisons before tuning. Both run on the CPU. The five-step learned method remains conditional on the development results.
+The [initial sliding implementation](https://github.com/monstercameron/nept/tree/8ef1f635353e4a80f0904ed71252eac4608c05ad/research/sliding_samples) and [adaptive insertion implementation](https://github.com/monstercameron/nept/tree/ce4c7fe1a1228a333abd92d6b694f5ee7f07ac81/research/sliding_control) define the comparisons before tuning. Both run on the CPU. The [paired runner and stopping rules](https://github.com/monstercameron/nept/tree/ed4ca4a9f608b53fa44b54bcdc3963666c62827c/research/sliding_samples) specify the common scoring resolution and require sliding to beat insertion before proceeding.
 
 The history-only insertion method predicts edge motion from the previous two frames and spreads samples over recent prediction uncertainty. It can submit all queries in one batch, like the sliding grid. Two other controls pay for current pilot samples, with one also rechecking old light. They can require up to 24 dependent query batches. Report the best development-selected causal control and the one-batch comparison separately. Free access to a current image disqualifies a method from ranking.
 
