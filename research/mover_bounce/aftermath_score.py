@@ -53,8 +53,10 @@ for path in sorted(root.glob('*.json')):
     info, data = read(path)
     tag, seen = np.array(info['tags']), np.array(info['seen'], bool)
     sets = {'visible': (tag == 0) & seen, 'all': tag == 0, 'old spot': (tag == 1) & seen,
-            'new spot': (tag == 2) & seen, 'far room': (tag == 3) & seen}
+            'new spot': (tag == 2) & seen, 'far room': (tag == 3) & seen, 'ring 1-2 m': (tag == 4) & seen}
     entry = dict(family=info['family'], seconds=info['seconds'], sets={})
+    if 'near' in info:
+        entry['cost'] = info['cost']
     for name, use in sets.items():
         if use.sum() >= 6:
             entry['sets'][name] = dict(n=int(use.sum()), **score(info, data, use))
@@ -63,7 +65,7 @@ for path in sorted(root.glob('*.json')):
     for name, row in entry['sets'].items():
         extra = ', '.join(f'{k} {100*v:.1f}%' for k, v in row.items() if isinstance(v, float))
         print(f"  {name}, {row['n']} vertices. {extra}")
-        for arm in ('live', 'refresh-4', 'refresh-24', 'resident'):
+        for arm in ('live', 'refresh-4', 'refresh-24', 'near-24', 'resident'):
             if arm + '/raw' in row:
                 r = row[arm + '/raw']
                 print(f"    {arm:11}{100*r['pooled']:7.1f}% [{100*r['low']:.1f}-{100*r['high']:.1f}]   "
@@ -72,6 +74,8 @@ for path in sorted(root.glob('*.json')):
 print('\nDecision rules, visible receivers, events weighted equally')
 rules = {}
 for family in dict.fromkeys(e['family'] for e in report.values()):
+    if family == 'follow-up':  # Post hoc, outside the registered rules.
+        continue
     rules[family] = {}
     rows = [e['sets']['visible'] for k, e in report.items()
             if e['family'] == family and not k.startswith('total') and k != 'blackout' and 'visible' in e['sets']]

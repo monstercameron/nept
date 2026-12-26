@@ -78,3 +78,18 @@ To finish, run one job at a time with over 4.5 GB free, in this order: `crate-ba
 node aftermath.mjs m2 crate-back
 python aftermath_score.py m2
 ```
+
+## Follow-up plan: refresh the floor too
+
+**Written 26 December 2026, after the registered scores were seen and before this run.** It is post hoc, covers one event and sits outside the decision rules. It cannot change their outcome.
+
+**Question.** Refreshing only the moved crate leaves the floor stale. Does one refresh of the crate and the static surfaces near it fix both?
+
+- **Event.** `crate-out`, with the same eight replicates, reference, camera and arms (tag `f1`).
+- **New arm, near 24.** On frame 1 only, the crate and every static vertex within 1 m of its old or new center cast 24 new rays and drop their old bounce.
+- **Receivers.** The crate, the floor at both spots and the far room, as before. A ring 1 to 2 m from the spots is added, because the new arm does not refresh it.
+- **Frames.** The registered ones plus 30, 60 and 120, to show how long the error lasts.
+- **It works here if** pooled error over frames 1–4 falls by at least one third against live at the crate, the old spot and the new spot, in both signals, and the far room moves by less than one point.
+- **Cost** is given as vertices and rays against an ordinary frame, not as time.
+
+The patched shader must again match production exactly with its switches off.

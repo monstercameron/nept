@@ -15,6 +15,11 @@ const jump = (group, shift) => ({ group, shift });
 // groups: first and last scored object, also the range the refresh arms force.
 export const events = {
   'crate-out': { family: 'crate', groups: [26, 26], jump: jump(26, [-2, 0, 2]), eye: [2.2, 0.5, 7] },
+  // Post hoc follow-up. Also refreshes static vertices within `near` metres of both spots.
+  'crate-out-near': {
+    family: 'follow-up', groups: [26, 26], jump: jump(26, [-2, 0, 2]), eye: [2.2, 0.5, 7],
+    near: 1, reads: [1, 2, 3, 4, 12, 30, 60, 120, 240],
+  },
   'crate-back': { family: 'crate', groups: [26, 26], jump: jump(26, [-2, 0, 2]), reverse: true, eye: [3.4, 0.6, 6.9] },
   'crate-drop': { family: 'crate', groups: [23, 23], jump: jump(23, [-2, -0.9195, 1.75]), eye: [-1.2, 0.4, 6.6] },
   bottle: { family: 'flight', groups: [8, 8], throw: { v: [0.6, 2, 3.5], spin: 6 }, eye: [-1.1, 0.4, 2.9] },
@@ -96,11 +101,12 @@ async function measure(name, event, kind) {
   const mask = event.mask ?? 0,
     moving = Boolean(event.throw || event.run);
   const at = (i) => list[Math.min(i, 12)];
+  const seenFrames = event.reads ?? reads;
   const scored = moving ? 4 : 12; // Pose used for visibility, witnesses and the resident arm.
   const a = lab.attributes;
   const reference = { ...dense, mask, flags: 3 | (total ? 0 : flags.noPracticals) };
 
-  // Candidate rows. Tags: 0 moved object or rigid prop, 1 old spot, 2 new spot, 3 far room.
+  // Candidate rows. Tags: 0 moved object or rigid prop, 1 old spot, 2 new spot, 3 far room, 4 ring at 1-2 m.
   const center = (pose) => {
     const [g] = event.groups,
       c = lab.groups[g].home.toArray(),
@@ -119,7 +125,7 @@ async function measure(name, event, kind) {
     if (Math.hypot(a[v * 12 + 4], a[v * 12 + 5], a[v * 12 + 6]) < 0.01) continue;
     if (id === 1 && !(v >= lab.cloth[0] && v < lab.cloth[1])) {
       const d = (spots ?? []).map((s) => Math.hypot(...s.map((x, k) => x - a[v * 12 + k])));
-      const tag = d[0] < 1 && d[0] <= d[1] ? 1 : d[1] < 1 ? 2 : d.every((x) => x > 3) && far() < 0.04 ? 3 : -1;
+      const tag = d[0] < 1 && d[0] <= d[1] ? 1 : d[1] < 1 ? 2 : d.every((x) => x > 3) && far() < 0.04 ? 3 : event.near && Math.min(...d) < 2 ? 4 : -1;
       if (tag > 0) rows.push(v), tags.push(tag);
     } else if (event.groups ? id >= event.groups[0] && id <= event.groups[1] : id > 1 && id < lab.groups.length)
       rows.push(v), tags.push(0);
@@ -170,18 +176,39 @@ async function measure(name, event, kind) {
   if (event.groups && !total)
     for (const [arm, power] of [['refresh-4', 2], ['refresh-24', 12]])
       arms[arm] = { ...arms.live, frames: (i) => ({ pose: at(i), mask, force: force(i, power) }) };
+  if (event.near) {
+    const spheres = spots.flatMap((s) => [...s, event.near]);
+    arms['near-24'] = {
+      ...arms.live,
+      frames: (i) => ({ pose: at(i), mask, force: i === 1 ? [...force(1, 12), ...spheres] : [] }),
+    };
+  }
   // Alternate arm order between phases.
   const chosen = total ? phases.slice(0, 1) : phases;
   for (const [p, warmup] of chosen.entries())
     for (const arm of p % 2 ? Object.keys(arms).reverse() : Object.keys(arms))
-      (await lab.play({ ...arms[arm], warmup, salt: p, reads, rows })).forEach((x, i) =>
-        answers.push([`${arm}/${p}/${reads[i]}`, x]),
+      (await lab.play({ ...arms[arm], warmup, salt: p, reads: seenFrames, rows })).forEach((x, i) =>
+        answers.push([`${arm}/${p}/${seenFrames[i]}`, x]),
       );
   await lab.dispose();
   const chunk = rows.length * 24;
   writeFileSync(file + '.f32', Buffer.concat(answers.map(([, x]) => Buffer.from(x.buffer, x.byteOffset, chunk))));
+  // Vertices forced once, against the vertices the schedule visits in an ordinary frame.
+  const cost = { object: 0, near: 0, nearCloth: 0, perFrame: 0 };
+  for (let v = 0; v < lab.vertices; v++) {
+    const id = a[v * 12 + 3];
+    if (id >= lab.groups.length) continue;
+    const { kind } = lab.groups[id];
+    cost.perFrame += 1 / (!id ? 4 : kind >= 14 && kind <= 22 ? 3 : 12);
+    if (event.groups && id >= event.groups[0] && id <= event.groups[1]) cost.object++;
+    if (event.near && id === 1 && spots.some((s) => Math.hypot(...s.map((x, k) => x - a[v * 12 + k])) < event.near)) {
+      cost.near++;
+      if (v >= lab.cloth[0] && v < lab.cloth[1]) cost.nearCloth++;
+    }
+  }
   const info = {
-    name, ...event, total, mask, moving, scored, reads, phases: chosen, reference, paths: 4096, spots,
+    cost,
+    name, ...event, total, mask, moving, scored, reads: seenFrames, phases: chosen, reference, paths: 4096, spots,
     rows, tags, groups: rows.map((v) => a[v * 12 + 3]), seen: [...seen], arrays: answers.map(([k]) => k),
     revision, adapter: lab.adapter, seconds: (performance.now() - start) / 1000,
   };
