@@ -1,0 +1,9 @@
+test_guard_never_accepts_a_higher_energy (test_manifold.Learned.test_guard_never_accepts_a_higher_energy) ... ok
+test_network_step_matches_native (test_manifold.Learned.test_network_step_matches_native) ... ok
+test_residual_only_optimizer_matches_native_over_many_steps (test_manifold.Learned.test_residual_only_optimizer_matches_native_over_many_steps) ... ok
+test_torch_system_matches_native (test_manifold.Learned.test_torch_system_matches_native) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 7.620s
+
+OK

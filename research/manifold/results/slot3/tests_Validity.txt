@@ -1,0 +1,9 @@
+test_independent_tracer_confirms_accepted_paths (test_manifold.Validity.test_independent_tracer_confirms_accepted_paths) ... ok
+test_occluded_roots_are_produced_and_rejected (test_manifold.Validity.test_occluded_roots_are_produced_and_rejected) ... ok
+test_solvers_agree_on_the_same_roots (test_manifold.Validity.test_solvers_agree_on_the_same_roots) ... ok
+test_wrong_branch_roots_are_produced_and_rejected (test_manifold.Validity.test_wrong_branch_roots_are_produced_and_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.430s
+
+OK
