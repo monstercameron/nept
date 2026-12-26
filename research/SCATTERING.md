@@ -4,6 +4,8 @@
 
 A learned update earns a place only when the complete method reaches comparable image quality sooner on unseen inputs. Count setup, network evaluation, neighborhood construction, reconstruction and fallback work. Separate CPU and GPU results. The following are proposed studies. No prototype speedup or novelty is claimed.
 
+**What transfers from cloth?** [Zhou et al., Neural Deformable Optimizer](https://arxiv.org/abs/2612.31513) report a roughly 100-fold lower cloth solver residual than VBD at the same wall time. The test here borrows their idea of a shared update with short history. The cloth result measures a particular residual. It gives no numerical prediction for frame rate or image error in a lighting solver.
+
 ## 1. Multiple scattering inside moving smoke
 
 **Why start here.** The range already computes [ceiling light shafts and distance haze](../demo/src/range/range.wgsl). Its [smoke shader](../demo/src/range/transients.wgsl) samples the irradiance buffer behind the particle and adds local transient lights at the particle center. This can make a smoke puff change color when the camera moves past a bright surface. A world-space volume could reduce that dependency and carry light into the interior of a plume. Test that prediction by changing only the background behind a fixed plume.
