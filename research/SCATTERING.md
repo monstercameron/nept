@@ -14,6 +14,12 @@ The fully nonlinear multigrid iteration stalled on these probes. Freezing the di
 
 **Where learning enters.** The prototype tests a correction to the previous frame once per cell at the start of the solve. It trains against converged fields. NeDO’s repeated, energy-trained update remains a separate question. The correction has to save more time in subsequent sweeps than it costs to compute features, evaluate the network and check the residual. A lower residual alone cannot establish a better image.
 
+**Can one setting handle the whole sequence?** Choosing the best solver and step count separately for each clip assumes advance knowledge of the next lighting change. As a second check, use one solver and step count across all six clips for each initialization strategy. Include all 15 moving frames per clip, especially frame 8 when the flash cuts out. Exclude the common initial reference frame.
+
+1. Measure the relative L2 error of scattered light in the grid against the converged diffusion solution. The two targets are 5% and 1%. Require the worst of 90 moving frames to fall strictly below the target because saved errors are rounded. Reject incomplete data and require every larger tested step count of the same solver to pass too.
+2. Among passing schedules, compare the mean of the six median solve times, giving every clip equal weight. Also report the largest clip p95 and the frame with the worst error. A failed schedule cannot win on time.
+3. This comparison still selects a schedule after seeing results. A deployment test would freeze the schedule and replay new trajectories. Report image error against path tracing separately.
+
 **Why start here.** The range already computes [ceiling light shafts and distance haze](../demo/src/range/range.wgsl). Its [smoke shader](../demo/src/range/transients.wgsl) samples the irradiance buffer behind the particle and adds local transient lights at the particle center. This can make a smoke puff change color when the camera moves past a bright surface. A world-space volume could reduce that dependency and carry light into the interior of a plume. Test that prediction by changing only the background behind a fixed plume.
 
 **What to solve.** For fixed optical properties, the underlying radiative transfer equation is linear in radiance. Flux-limited diffusion (FLD) introduces a nonlinear approximation by adjusting the diffusion coefficient with the local field and its gradient. It loses directional information. Keep the narrow flashlight beam and single scattering on a directional path. Use FLD for diffuse multiple scattering where a cloud is optically thick enough to warrant it. Do not assume a training energy exists. A smaller equation residual can still give a worse picture.
@@ -28,6 +34,8 @@ The fully nonlinear multigrid iteration stalled on these probes. Freezing the di
 ## 2. Robust reconstruction from image gradients
 
 [Initial implementation and test plan](https://github.com/monstercameron/nept/tree/463b8359157a9bbf1cda9887b91420e5e3e3d670/research/gradient/l1) · Untimed at this checkpoint. Give the faster solver any spare time for additional light samples. Compare the resulting images as well as convergence to each solver’s objective.
+
+**Timing boundary.** The initial [benchmark](https://github.com/monstercameron/nept/blob/463b8359157a9bbf1cda9887b91420e5e3e3d670/research/gradient/l1/race.py) adds GPU sampling and reconstruction times. It builds variance weights on the CPU and uploads them outside that measurement. Include those costs before drawing conclusions about end-to-end speed, especially when comparing fixed and variance weights.
 
 The [earlier weighted L2 study](https://github.com/monstercameron/nept/tree/research/opus-gradient/research/gradient) found that the network was never fastest in eight tests. L1 penalizes large gradient errors less aggressively than squared error, so it may handle rare bright outliers differently.
 
