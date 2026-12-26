@@ -6,6 +6,26 @@
 
 The proposal came with a useful warning. Five spring steps reportedly made a moving shadow worse, a long solve helped, and an insertion rule with access to current lighting did slightly better still. We do not have the original scenes, solver or metric. These observations motivate a new test. They are excluded from the measured results.
 
+## First measurements on 14 tuning scenes
+
+The [CPU benchmark and data](https://github.com/monstercameron/nept/tree/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples) show a **70% reduction in mean light error** with five predictive steps at the same query count. The grid estimates motion from its last two reconstructions, moves its samples toward the predicted edge, then measures fresh light in one batch. These are synthetic shadows on one plane. We chose settings on these same 14 scenes, so the results are optimistic. The adaptive insertion comparison and the 52 final test scenes remain open.
+
+| Method | Queries per frame | Moving hard edges | Moving soft edges | All 14 scenes |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed 48 × 48 | 2,304 | 0.793% | 0.410% | 0.590% |
+| Five plain steps | 2,304 | 0.449% | 0.219% | 0.318% |
+| 150 plain steps | 2,304 | 0.298% | 0.145% | 0.212% |
+| Five steps with a preconditioner | 2,304 | 0.290% | 0.140% | 0.206% |
+| Five steps with motion prediction | 2,304 | 0.240% | 0.121% | 0.175% |
+| 40 steps with motion prediction | 2,304 | 0.232% | 0.117% | 0.169% |
+| Fixed 96 × 96 | 9,216 | 0.391% | 0.133% | 0.254% |
+
+**Decision on learning.** Five predictive steps came within about 3.4% of the longer causal solve. We set a 10% gap as one reason to train a learned update. The [energy audit](https://github.com/monstercameron/nept/blob/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples/results/audit.json) also found only 2–3% typical excess error at the last step relative to the best intermediate step. Both checks favor keeping the classical solver for now. The performance cost of finding these sample positions remains unmeasured.
+
+**Which objective matters?** In 56 audited frames per method, median rank correlation between spring energy and light error was −0.43 for 150 plain steps and −0.12 for 40 predictive steps. Recomputing the target from current light did little to help. The spring stiffness changes as the samples move, so a smaller energy value is an unreliable stopping rule.
+
+In a separate [eight-scene diagnostic](https://github.com/monstercameron/nept/blob/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples/results/direct.json), an optimizer saw the true current image for 400 rounds. It cut hard-edge error from 0.303% to 0.069% in that frame. Holding the resulting positions for one more frame raised error to 0.840%, versus 0.379% for the spring positions. This diagnostic has privileged access and is excluded from the rankings. A future learned placement test should use past observations to minimize error on the next frame and compare against simply shifting the grid with the predicted edge.
+
 ## Why the problem is interesting
 
 **Positions change the approximation.** Moving a photon after it lands changes where power is deposited. Moving a lighting query changes where we evaluate a function. A renderer can trace from the new location and interpolate measurements over the surface without moving energy from one patch to another. In a connected grid, integrate error over physical area. An unweighted average over vertices would give extra influence to regions where the algorithm put more points.
