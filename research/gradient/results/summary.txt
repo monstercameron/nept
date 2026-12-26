@@ -1,0 +1,55 @@
+
+**4 samples per pixel**: steps, then solve time in ms
+
+| Method | Step cost | doorway | slats | spheres | room1001 |
+|---|---:|---:|---:|---:|---:|
+| jacobi_pcg | 1.01 | 17, 6.3 | 13, 4.8 | 21, 7.7 | 23, 8.5 |
+| mgpcg_v01 | 1.30 | miss | 6, 3.4 | 9, 4.8 | miss |
+| mgpcg_v02 | 2.21 | 11, 8.8 | 4, 3.1 | 7, 5.5 | 12, 9.6 |
+| mgpcg_v11 | 2.62 | 12, 11.7 | 4, 4.0 | 5, 5.0 | 10, 9.7 |
+| mgpcg_v22 | 2.93 | 8, 9.0 | 2, 2.6 | 3, 3.7 | 6, 6.9 |
+| const_local | 1.44 | 9, 4.9 | 7, 3.9 | 12, 6.5 | 12, 6.5 |
+| const_v1 | 3.51 | 10, 12.9 | 3, 4.0 | 4, 5.3 | 9, 11.7 |
+| net_local | 1.47 | 9, 5.3 | 7, 4.2 | 11, 6.4 | 12, 6.9 |
+| net_v1 | 2.97 | 9, 9.9 | 3, 3.4 | 4, 4.5 | 7, 7.7 |
+| net_v1_dist | 3.18 | 10, 11.7 | 3, 3.6 | 4, 4.8 | 8, 9.4 |
+
+doorway: noisy_primal 33.69, plain_same_paths 15.08, fixed_weights_converged 3.95, converged 3.44, reference noise 0.52, best early stop (2.96283308416605, 'const_local', 22)
+slats: noisy_primal 32.56, plain_same_paths 14.54, fixed_weights_converged 6.75, converged 6.02, reference noise 0.51, best early stop (6.018873304128647, 'net_local', 36)
+spheres: noisy_primal 25.92, plain_same_paths 11.59, fixed_weights_converged 2.89, converged 2.34, reference noise 0.40, best early stop (2.3081639781594276, 'const_local', 32)
+room1001: noisy_primal 40.93, plain_same_paths 18.16, fixed_weights_converged 3.12, converged 2.21, reference noise 0.64, best early stop (2.0550603047013283, 'net_local', 23)
+
+**16 samples per pixel**: steps, then solve time in ms
+
+| Method | Step cost | doorway | slats | spheres | room1001 |
+|---|---:|---:|---:|---:|---:|
+| jacobi_pcg | 1.01 | 20, 7.4 | 8, 3.0 | 18, 6.6 | 30, 11.0 |
+| mgpcg_v01 | 1.30 | 11, 5.8 | 4, 2.5 | 8, 4.4 | miss |
+| mgpcg_v02 | 2.21 | 8, 6.4 | 3, 2.3 | 5, 3.9 | 11, 8.8 |
+| mgpcg_v11 | 2.62 | 10, 9.7 | 2, 2.1 | 4, 4.0 | 10, 9.7 |
+| mgpcg_v22 | 2.93 | 6, 6.9 | 1, 1.6 | 2, 2.6 | 5, 5.8 |
+| const_local | 1.44 | 11, 5.9 | 4, 2.3 | 10, 5.4 | 16, 8.6 |
+| const_v1 | 3.51 | 9, 11.7 | 2, 2.7 | 4, 5.3 | 8, 10.4 |
+| net_local | 1.47 | 11, 6.4 | 4, 2.6 | 10, 5.8 | 16, 9.0 |
+| net_v1 | 2.97 | 7, 7.7 | 2, 2.3 | 3, 3.4 | 7, 7.7 |
+| net_v1_dist | 3.18 | 7, 8.3 | 2, 2.5 | 3, 3.6 | 7, 8.3 |
+
+doorway: noisy_primal 16.75, plain_same_paths 7.56, fixed_weights_converged 2.02, converged 1.59, reference noise 0.52, best early stop (1.495641190558672, 'net_local', 23)
+slats: noisy_primal 16.26, plain_same_paths 7.29, fixed_weights_converged 3.45, converged 3.22, reference noise 0.51, best early stop (3.2219432294368744, 'mgpcg_v01', 8)
+spheres: noisy_primal 13.02, plain_same_paths 5.79, fixed_weights_converged 1.50, converged 1.24, reference noise 0.40, best early stop (1.2377215549349785, 'const_local', 34)
+room1001: noisy_primal 20.42, plain_same_paths 9.12, fixed_weights_converged 1.68, converged 1.16, reference noise 0.64, best early stop (1.1698282323777676, 'net_local', 31)
+
+base 5.82 ms, range [2.339499998092651, 8.395299994945526]
+jacobi_pcg: n=8 2.96 ms quartiles 0.47-0.55, n=32 11.75 ms quartiles 1.84-2.05
+mgpcg_v01: n=2 1.53 ms quartiles 0.23-0.34, n=10 5.32 ms quartiles 0.86-1.18
+mgpcg_v02: n=2 1.54 ms quartiles 0.26-0.29, n=10 7.96 ms quartiles 1.22-1.40
+mgpcg_v11: n=2 2.12 ms quartiles 0.30-0.37, n=10 9.75 ms quartiles 1.56-1.97
+mgpcg_v22: n=2 2.64 ms quartiles 0.41-0.51, n=10 11.17 ms quartiles 1.64-2.09
+const_local: n=8 4.38 ms quartiles 0.73-0.82, n=32 16.95 ms quartiles 2.45-3.40
+const_v1: n=2 2.72 ms quartiles 0.44-0.54, n=10 12.94 ms quartiles 2.00-2.44
+net_local: n=8 4.75 ms quartiles 0.73-0.87, n=32 17.57 ms quartiles 2.63-3.41
+net_v1: n=2 2.29 ms quartiles 0.38-0.43, n=10 10.95 ms quartiles 1.67-2.07
+net_v1_dist: n=2 2.48 ms quartiles 0.39-0.46, n=10 11.72 ms quartiles 1.92-2.11
+sample gradient: n=4 5.97 ms quartiles 0.99-1.15
+sample plain: n=4 1.40 ms quartiles 0.20-0.27
+sample plain same paths: n=20 5.55 ms quartiles 0.90-0.97
