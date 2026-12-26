@@ -71,7 +71,7 @@ def evaluate(folder):
         base = folder / method
         timing = timings(base, cfg)
         table = None
-        if method != "sparse":
+        if method in ("affine","pairs"):
             table = np.fromfile(dataset / (method + ".bin"), dtype="<f2").reshape(n, 24, 4)
             terms = 19 if method == "pairs" else 13
             table = table[:, :terms, :3].transpose(1, 0, 2).astype("f").reshape(terms, -1)

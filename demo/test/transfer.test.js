@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { directHistory } from '../tools/quality/direct-history.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { testMasks, trainingMasks, transferShader, markRelit } from '../tools/quality/transfer.mjs';
@@ -39,4 +40,16 @@ test('native response tables leave direct lighting and weapon transport live', (
   }
   assert.throws(() => transferShader(src, 17), /coefficients/);
   assert.throws(() => transferShader(src.replace('let reset=', 'let modified='), 19), /layout/);
+});
+
+test('direct-light trials retain the geometry cursor and isolate partial outages',()=>{
+  const src=readFileSync(new URL('../src/range/transport.wgsl',import.meta.url),'utf8');
+  for(const mode of ['age','strata']){
+    const code=directHistory(src,mode);
+    assert.ok(code.includes('encoded<1. && !first && !switched && !refresh'));
+    assert.ok(code.includes('select(samples/256.,1.+light.a,screenShadow)'));
+    assert.equal(code.includes('let ds=vec3f(0.,0.,.59);'),mode==='strata');
+    assert.equal(code.slice(code.indexOf('fn linkedEnergy')),src.slice(src.indexOf('fn linkedEnergy')));
+  }
+  assert.throws(()=>directHistory(src,'other'),/Unknown fixture/);
 });
