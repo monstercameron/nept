@@ -226,7 +226,12 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 </table>
 <p>The display network accounts for most of the gain. The extra reflection estimate barely moved the final image. For shadows, the deployed filter reduced visibility RMSE by 10.7% against the original hand-written rule on five other camera paths. It did not win everywhere: RGB error rose on one of the five. The projection and history checks around these networks follow familiar temporal reconstruction practice [<a href="#ref-svgf">7</a>, <a href="#ref-taa">8</a>]. No comparison with a published denoiser has been run.</p>
 
-<h3>Performance, including the bad news</h3>
+<h3 id="relighting">When a ceiling light switches off</h3>
+<p>A hanging target stayed too dark after a switch because the shader gave its new direct-light samples the age of the geometric ray cache. Each surface now tracks the fixture it sampled. Switching to a different fixture triggers four fresh samples. The shader then returns to two per visit.</p>
+<p>At 1080p, the average display error after 24 frames fell from 1.47 to 1.13 levels out of 255 over ten light configurations at a fixed pose. Frame-to-frame variation increased slightly. This improvement came from how the shader reuses samples. The neural weights stayed the same.</p>
+<p>We also adjusted how the strips distribute light directly beneath them. In four short native runs with a moving camera, the original shader averaged 52.1 FPS and the revised lighting averaged 51.0 FPS. The runs varied too much to claim a speed gain. The <a href="https://github.com/monstercameron/nept/blob/main/research/TRANSPORT.md">light transport report</a> includes matched images, timings, the shadow test and five follow-up studies. Press U in the range to toggle the default 30 Hz cap.</p>
+
+<h3>Earlier performance measurements</h3>
 <p>An early optimization pass cut the range&rsquo;s median GPU span at 1080p from 15.34 to 5.44 ms, mainly through better ray traversal and scheduling. The renderer has since gained a second sample plane, a learned resolve, denser lighting, cloth, the flashlight and individually switched lights. The following measurements predate the current 30 Hz presentation cap, cached diffuse links, moving-light bounce and lens effects.</p>
 <table>
 <caption>Native WebGPU tour at 1920 &times; 1080, 3,570 frames after warmup</caption>
