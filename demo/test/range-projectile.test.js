@@ -8,6 +8,7 @@ import { projectile, flightStep, advance, contact, launchSpeed, roundMass } from
 import { Transients, maxLights } from '../src/range/transients.js';
 import { blast, stepOrdnance } from '../src/range/ordnance.js';
 import { maxBlasts } from '../src/range/blasts.js';
+import { replayEffects } from '../tools/quality/replay-effects.mjs';
 import { barrelTip } from '../src/range/flashlight.js';
 import { first, count } from '../src/range/banner-mesh.js';
 const file = (name) => readFileSync(new URL('../public/range/' + name, import.meta.url));
@@ -199,6 +200,24 @@ test('a burning vent follows its puncture and its light ends at detonation', () 
   g.reset();
   pass.pack(g.frame, g.poses, g);
   assert.equal(pass.lights, 0);
+});
+
+test('delayed A/B replay preserves every light and particle after a cylinder detonates', () => {
+  const g = new InteractiveRange(assets);
+  const tank = g.groups[16];
+  shoot(g, tank.center);
+  tick(g, 12);
+  const frame = g.frame.slice();
+  const frozen = replayEffects(g);
+  const pass = new Transients();
+  const original = pass.pack(frame, g.poses, g).slice();
+  assert.equal(frozen.groups.length, 1);
+  assert.equal(frozen.groups[0].id, tank.id);
+  tank.jet.origin.x += 1;
+  tank.jet.direction.negate();
+  tick(g, 72);
+  assert.ok(tank.broken);
+  assert.deepEqual(pass.pack(frame, g.poses, frozen), original);
 });
 
 test('fuel jet density and plume velocities are independent of simulation frequency', () => {

@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tourProfile } from './tour-profile.mjs';
 import { fixedRules } from './fixed-rules.mjs';
+import { replayEffects } from './replay-effects.mjs';
 import { InteractiveRange } from '../../src/range/gameplay.js';
 import { createRangePhysics } from '../../src/range/physics.js';
 import { RangeTour } from '../../src/range/tour.js';
@@ -57,15 +58,7 @@ for (let first = 0; first < frames; first += 60) {
       frame,
       info,
       transforms: game.transforms.slice(),
-      fx: {
-        fx: game.fx.map((b) =>
-          b.shard ? { ...b, p: b.p.clone(), v: b.v.clone(), axis: b.axis?.clone() } : b,
-        ),
-        zoom: game.zoom,
-        blasts: game.blasts.map((b) => ({ ...b })),
-        marks: game.marks.slice(),
-        bodies: game.bodies.map((b) => ({ ...b, p: b.p.clone(), axis: b.axis?.clone() })),
-      },
+      fx: replayEffects(game),
       events,
     });
   }
