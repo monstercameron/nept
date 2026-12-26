@@ -1,5 +1,6 @@
 // Error of the live ceiling bounce in the frames after a move or a switch.
-// node aftermath.mjs <tag> <check | total | family[,family]>
+// node aftermath.mjs <tag> <check | event | total-event>
+// One job per process, so its GPU device and memory are gone before the next.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -27,10 +28,9 @@ export const events = {
 };
 
 const [tag, choice] = process.argv.slice(2);
-const families = [...new Set(Object.values(events).map((e) => e.family))];
-const wanted = (choice ?? '').split(',');
-if (!/^[a-z0-9_-]+$/i.test(tag ?? '') || !wanted.every((w) => ['check', 'total', ...families].includes(w)))
-  throw Error('Usage: node aftermath.mjs <tag> <check|total|' + families.join('|') + '>');
+const names = Object.keys(events);
+if (!/^[a-z0-9_-]+$/i.test(tag ?? '') || !['check', ...names, ...names.map((n) => 'total-' + n)].includes(choice))
+  throw Error('Usage: node aftermath.mjs <tag> <check|[total-]' + names.join('|[total-]') + '>');
 const dir = here + 'scratch/' + tag + '/';
 mkdirSync(dir, { recursive: true });
 const revision = execFileSync('git', ['-C', here, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -190,29 +190,26 @@ async function measure(name, event, kind) {
   console.log(file.split('/').at(-1), tags.filter((t) => !t).length, 'receivers,', shown, 'visible,', info.seconds.toFixed(1) + ' s');
 }
 
-for (const item of wanted) {
-  if (item === 'check') {
-    // With its switch off, the control build must equal the production build.
-    const out = [];
-    for (const control of [false, true]) {
-      const lab = await open({ probe: 'ceiling', control });
-      const list = poses(lab, events['crate-out']);
-      const rows = Array.from({ length: lab.vertices }, (_, i) => i);
-      out.push(
-        await lab.play({
-          warm: list[0], warmMask: 0, warmup: 61, reads: [1, 2, 3, 4, 12, 40], rows,
-          frames: (i) => ({ pose: list[Math.min(i, 12)], mask: i < 6 ? 0 : 4 }),
-        }),
-      );
-      await lab.dispose();
-    }
-    const worst = out[0].map((x, i) => x.reduce((m, v, j) => Math.max(m, Math.abs(v - out[1][i][j])), 0));
-    const result = { identical: worst.every((w) => w === 0), worst, revision };
-    writeFileSync(dir + 'check.json', JSON.stringify(result, null, 2));
-    console.log('patched against production, largest difference per read', worst);
-    if (!result.identical) process.exit(1);
-  } else if (item === 'total') {
-    for (const name of ['crate-out', 'bottle', 'cut-2', 'blackout']) await measure(name, events[name], 'total');
-  } else for (const [name, event] of Object.entries(events)) if (event.family === item) await measure(name, event);
-}
+if (choice === 'check') {
+  // With its switch off, the control build must equal the production build.
+  const out = [];
+  for (const control of [false, true]) {
+    const lab = await open({ probe: 'ceiling', control });
+    const list = poses(lab, events['crate-out']);
+    const rows = Array.from({ length: lab.vertices }, (_, i) => i);
+    out.push(
+      await lab.play({
+        warm: list[0], warmMask: 0, warmup: 61, reads: [1, 2, 3, 4, 12, 40], rows,
+        frames: (i) => ({ pose: list[Math.min(i, 12)], mask: i < 6 ? 0 : 4 }),
+      }),
+    );
+    await lab.dispose();
+  }
+  const worst = out[0].map((x, i) => x.reduce((m, v, j) => Math.max(m, Math.abs(v - out[1][i][j])), 0));
+  const result = { identical: worst.every((w) => w === 0), worst, revision };
+  writeFileSync(dir + 'check.json', JSON.stringify(result, null, 2));
+  console.log('patched against production, largest difference per read', worst);
+  if (!result.identical) process.exit(1);
+} else if (choice.startsWith('total-')) await measure(choice.slice(6), events[choice.slice(6)], 'total');
+else await measure(choice, events[choice]);
 process.exit(0);
