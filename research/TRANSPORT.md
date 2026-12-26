@@ -25,6 +25,20 @@ Spatial accuracy improved. Temporal variation rose slightly. These timings show 
 
 [Measurements](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/direct-history.json) · [Reproduction](https://github.com/monstercameron/nept/blob/research/transport-controls/demo/tools/quality/TRANSFER.md) · [Full-speed demo](https://monstercameron.github.io/nept/demo/?range&fps=max)
 
+## Ceiling strip distribution
+
+The old strip profile put very little light on surfaces directly beneath the diffuser. The revised profile adds a central lobe to all twelve ceiling fixtures. The change affects the whole room and leaves lamp, muzzle and flashlight behavior alone. The table above isolates the history change before this second adjustment.
+
+Run `node tools/range-proof.mjs still walk bench cleared` from the demo folder. The bottle casts a shadow on a patch of wood. The test removes the bottle, then measures the same pixels after eight frames and again after 192 frames. A second patch on the same plank checks for changes outside the shadow.
+
+| Bottle removal at 1280 × 720 | Previous profile | Revised profile | Acceptance |
+| --- | ---: | ---: | ---: |
+| Settled contrast in display levels | 4.36 | 27.61 | At least 15 |
+| Error after eight frames as a share of contrast | 11.8% | 2.8% | At most 10% |
+| Control drift as a share of contrast | 9.2% | 1.9% | At most 15% |
+
+This tests response and visibility. The light distribution is an artistic choice, without measured fixture photometry.
+
 ## Research branches
 
 Each report links to its own experiments. The timings below come from different workloads and should only be compared within each study.

@@ -171,7 +171,8 @@ fn stripSpectrum(p:vec3f,source:vec3f)->vec3f{
   // Every strip uses the same symmetric distribution along its axis.
   let d=source-p;
   let t=abs(d.z)*inverseSqrt(.12+d.y*d.y+.08*d.x*d.x);
-  let intensity=.11+2.25*smoothstep(.31,.63,t)*(1.-smoothstep(1.17,2.1,t));
+  // Keep a central lobe directly under the diffuser as well as angled light.
+  let intensity=.2+1.05*(1.-smoothstep(.23,.54,t))+1.95*smoothstep(.37,.74,t)*(1.-smoothstep(1.12,2.,t));
   return tubeTint(source)*intensity;
 }
 fn illuminate(p:vec3f,n:vec3f,source:vec3f,seed:u32,receiver:bool,shift:f32,
