@@ -15,6 +15,25 @@ node tools/quality/lamps.mjs response src/range/renderer.js - 11,7,14,16,4,18,28
 
 Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original fixture test used 100 frames. The on/off pairs share pose, clock and ray phases. The fixture or prop's projected bounds plus a small margin are excluded. Percent residual is the remaining luma discrepancy divided by the current on/off signal on nearby affected surfaces. Off-screen or near-empty regions fail the test.
 
+## Does flashlight bounce reach the sights?
+
+Run `node tools/quality/weapon-return.mjs sight-v1` with a fresh tag. Replay the seed-23 tour at 30 Hz with physics and cloth. Freeze six poses after the last circuit goes dark. For each comparison reset the lighting history and suppress flashes and particles. Use 23 identical warmup frames followed by a single measurement at 960 × 540. Only the weapon's return calculation changes. At 56.9 seconds switch the beam off twice after priming the cache with different light and require identical incident light and display values.
+
+| Arm | What changes on the gun |
+| --- | --- |
+| live | Standard 16 candidates, one visibility ray, 5 m cutoff |
+| none | Remove the beam's indirect contribution |
+| reach | Remove the distance fade and cutoff |
+| reach32 | Average two disjoint groups of 16 without the cutoff |
+| dense | Check each eligible first hit out of 128 for visibility, without the cutoff |
+| dense5 | Same exhaustive sum with the standard fade and cutoff |
+
+The dense reference reuses the same 128 emitted rays, geometry, material approximation and vertex smoothing. It isolates the connection estimator. It cannot measure missing higher bounces or error from the choice of emitted rays. Compare dense5 against dense to separate distance bias from sampling noise.
+
+The report measures linear incident RGB RMS error and pre-temporal display RMS error in 8-bit units. The position and incident buffers use the first coverage sample. The displayed image combines both samples. The sights crop includes gun pixels in the central 15% of image width between 38% and 65% of image height when zoom exceeds 0.9. It can include the slide. Every comparison requires identical first-sample geometry and unchanged incident light off the weapon.
+
+Before trying a runtime change, require at least one display level of RMS error in the sights crop on average and a candidate that cuts mean error there by at least a quarter without increasing mean whole-gun error. Weight each pose equally. A passing candidate still needs a moving comparison for flicker and frame cost. Leave the renderer alone if there is too little signal to explain the dark sights.
+
 ## Does a burning cylinder light its surroundings?
 
 Run `node tools/quality/fuel-light.mjs` from `demo/`. It fires at the cylinder on the front bench, freezes the pose before detonation and looks down from the side. The ceiling circuits and flashlight are off. The pilot flame is visible in every image. The comparison removes sparks, the muzzle pulse and debris so that they cannot supply a second source.
