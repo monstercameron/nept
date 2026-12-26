@@ -100,6 +100,11 @@ def main(name, seed, LEARNED):
         c = grid[pick[arm]][0]
         arms[f"learned {arm}"] = (c, arm)
         arms[f"same start, no {arm} network"] = (dict(c, net_steps=0), None)
+    if any(a.startswith("grad") for a in LEARNED):  # uniform random starts, where this optimizer converged best
+        arms["random starts, capped Newton"] = (dict(solver=0, maxit=32, cap=.35), None)
+        arms["random starts, backtracking"] = (dict(solver=1, maxit=20), None)
+        for arm in LEARNED:
+            arms[f"random starts, {arm} + Newton"] = (dict(solver=0, maxit=8, net_steps=32, handover=.1), arm)
     arms["identical settings (noise check)"] = (dict(arms[f"same start, no {LEARNED[0]} network"][0]), None)
     result = dict(scene=name, weights=seed, picked=pick, tries=tries, families={})
     X = np.random.default_rng(3).uniform(-.5, .5, 2 * p["k"])
@@ -108,7 +113,7 @@ def main(name, seed, LEARNED):
     for family in ("ripple", "choppy", "hammered"):
         q = problems(name, 20, 3, 5000, family)
         R, new = reference(q, 1000)
-        rows = finish(measure(q, R, arms, tries, 21, nets), "classical, fastest discovery", np.random.default_rng(1))
+        rows = finish(measure(q, R, arms, tries, 21 if len(arms) < 8 else 11, nets), "classical, fastest discovery", np.random.default_rng(1))
         result["families"][family] = dict(roots=R.count.tolist(), new=new, arms=rows)
         print(f"\n{name}/{family}: {int((R.count > 0).sum())}/{q['n']} problems with paths, mean {R.count.mean():.1f}, max {R.count.max()}")
         print(f"{'arm':34s}{'us/try':>7}{'valid%':>7}{'us/valid':>9}{'iter':>6}{'eval':>6}{'t50':>8}{'t90':>9}{'eval90':>8}  t90 vs classical (95%)  tie at us/eval")
