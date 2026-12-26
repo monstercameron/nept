@@ -94,9 +94,14 @@ fn teachDirect(@builtin(global_invocation_id) tid:vec3u){
     y/=f32(taps);sum+=y;D[i*channels+k]=vec4f(y,0.);
   }
   if (T.flags&1u)!=0u{
-    // illuminate() clamps the sum of active tubes to 12.
-    let s=min(sum,vec3f(12.))/max(sum,vec3f(1e-9));
-    for(var k=0u;k<12u;k++){D[i*channels+k]=vec4f(D[i*channels+k].rgb*s,0.);}
+    // illuminate() clamps the sum of active tubes to 12. For a primary tube
+    // sampled along its length, gather() then swaps the clamped estimate for
+    // the unclamped running mean. Only the other tubes feel the limit.
+    var primary=vec3f(0);var own=12u;
+    for(var k=0u;k<12u;k++){if treatment(p,n,k)==1u{own=k;primary=D[i*channels+k].rgb;}}
+    let rest=sum-primary;
+    let s=max(min(sum,vec3f(12.))-primary,vec3f(0))/max(rest,vec3f(1e-9));
+    for(var k=0u;k<12u;k++){if k!=own{D[i*channels+k]=vec4f(D[i*channels+k].rgb*s,0.);}}
   }
   D[i*channels+12u]=vec4f(practicalTint*practicalEnergy(p,n),0.);
 }
