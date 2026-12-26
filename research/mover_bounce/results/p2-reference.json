@@ -1,0 +1,282 @@
+{
+  "part": "reference",
+  "clock": 2,
+  "count": 18403,
+  "singles": [
+    2,
+    5,
+    6
+  ],
+  "masks": [
+    0,
+    4091,
+    4063,
+    4031,
+    4095
+  ],
+  "gains": {
+    "live": 0.924832,
+    "handoff": 0.462416
+  },
+  "revision": "2791d3d0595c444c479c1d30b14fd62ed327287a",
+  "adapter": "D3D12 driver version 32.0.16.2147",
+  "references": {
+    "full-capped-0": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 0,
+        "flags": 3,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-live-0": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 0,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-capped-4091": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4091,
+        "flags": 3,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-live-4091": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4091,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-capped-4063": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4063,
+        "flags": 3,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-live-4063": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4063,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-capped-4031": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4031,
+        "flags": 3,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-live-4031": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4031,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-capped-4095": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4095,
+        "flags": 3,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-live-4095": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "live",
+        "mask": 4095,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-nearest": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "nearest",
+        "mask": 0,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "room-nearest": {
+      "solve": {
+        "movers": false,
+        "cloth": false,
+        "mode": "nearest",
+        "mask": 0,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "full-plain": {
+      "solve": {
+        "movers": true,
+        "cloth": true,
+        "mode": "plain",
+        "mask": 0,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "room-plain": {
+      "solve": {
+        "movers": false,
+        "cloth": false,
+        "mode": "plain",
+        "mask": 0,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "room-nearest-cloth": {
+      "solve": {
+        "movers": false,
+        "cloth": true,
+        "mode": "nearest",
+        "mask": 0,
+        "flags": 0,
+        "gain": 0.924832,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    },
+    "handoff": {
+      "solve": {
+        "movers": false,
+        "cloth": false,
+        "mode": "plain",
+        "mask": 0,
+        "flags": 0,
+        "gain": 0.462416,
+        "seed": 1,
+        "taps": 16,
+        "rays": 8,
+        "burn": 12,
+        "keep": 64
+      },
+      "paths": 1024
+    }
+  },
+  "seconds": 21.4938159
+}
