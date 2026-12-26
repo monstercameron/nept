@@ -89,7 +89,15 @@ Each report links to its own experiments. The timings below come from different 
 
 ## Circuit mixer and lights-out test plan
 
-**Open question.** Can a stored bounce field keep the room stable during a dimmer sweep, a circuit failure and a moving occluder? The [first fixed-pose experiment](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/range-transfer.md) found 14.63% indirect error on props with simple addition and 6.73% with a fitted intercept and twelve coefficients. Its lighting profile predates the revised ceiling strips. It tested binary masks at one pose. Neither result answers the motion question.
+**Decision after the first motion test.** Keep live lighting in the playable range. The fixed mixer was accurate enough to investigate further in a stationary room. After a crate moved, it kept lighting the floor as though the crate were still there. [Full study](https://github.com/monstercameron/nept/blob/aab0aa6297164336ec26ea4d90bffe4479ba51f2/research/transport_controls/circuit-mixer.md) · [Measurement data](https://github.com/monstercameron/nept/blob/aab0aa6297164336ec26ea4d90bffe4479ba51f2/research/transport_controls/circuit-mixer.json)
+
+The test measured raw indirect light before display filtering. The fitted table had 6.8% error across nine held-out outages in a stationary room. After the crate moved 2.8 m, error on static surfaces within a metre of its old position reached 182% on average across four outages. At its new position the error was 80%. The two regions covered just 5.8 m² of about 2,200 m², so the room average hid the problem. A fresh solve brought those errors down to 13% and 6%. The live solver also struggled at the old position.
+
+The mixer pass alone averaged 0.050 ms. A full rebuild of thirteen round states took roughly ten seconds. A follow-up could retain the current and next state while repairing stale regions near moved objects. Whether this saves full-frame time or reduces visible flicker remains open. The trial used one camera and one crate relocation. It did not exercise a reset transition, gunfire or broken lamps.
+
+### Original question
+
+Can a stored bounce field keep the room stable during a dimmer sweep, a circuit failure and a moving occluder? The [first fixed-pose experiment](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/range-transfer.md) found 14.63% indirect error on props with simple addition and 6.73% with a fitted intercept and twelve coefficients. Its lighting profile predates the revised ceiling strips. It tested binary masks at one pose. Neither result answers the motion question.
 
 - **Storage.** For the measured 174,891 vertices, twelve 8-byte RGB half-float records with padding take 16,789,536 bytes. A constant lamp field brings the total to 18,188,664 bytes. Those are coefficient sizes. A hybrid renderer also needs visibility data, moving-object state and any correction buffers.
 - **Runtime.** The [revised tour](../demo/results/quality/relighting/fixture-1080.json) spent 3.06 of 17.32 mean GPU milliseconds on gather, exchange and estimate combined. The mixer would cover part of that work. Direct visibility, reflections and most pixel shading remain. Report complete frames and switch-frame outliers alongside any faster surface pass.
