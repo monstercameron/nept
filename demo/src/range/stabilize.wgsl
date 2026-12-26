@@ -31,7 +31,9 @@ fn sharpHistory(uv:vec2f)->vec4f{
 
 @fragment fn temporal(@builtin(position) pixel:vec4f)->@location(0) vec4f{
   let q=vec2i(pixel.xy);
-  let now=clamp(textureLoad(displayNow,q,0).rgb,vec3f(0),vec3f(1));
+  let data=textureLoad(displayNow,q,0);
+  let now=clamp(data.rgb,vec3f(0),vec3f(1));
+  if data.a < -1.5 {return vec4f(now,0.);}
   let fresh=vec4f(now,1.);
   if f.gi.y==0u{return fresh;}
   let p=textureLoad(positionMap,q,0);

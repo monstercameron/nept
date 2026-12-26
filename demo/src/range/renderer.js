@@ -373,7 +373,9 @@ export async function createRangeRenderer(canvas, assets, fail) {
                   format: target,
                   blend: {
                     color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
-                    alpha: { srcFactor: 'zero', dstFactor: 'one' },
+                    // Composite starts at one. Retain the fraction of the
+                    // underlying surface still visible through all particles.
+                    alpha: { srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' },
                   },
                 },
               ]

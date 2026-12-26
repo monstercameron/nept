@@ -103,6 +103,25 @@ Opacity stayed identical. With both sources blocked the new smoke contribution w
 
 For a small puff, a cheaper comparison is [six-way lighting](https://unity.com/blog/engine-platform/realistic-smoke-with-6-way-lighting-in-vfx-graph). Each puff stores its appearance when lit from six directions. At runtime, combine those responses using the actual light direction. [Li et al. (2026), pp. 6 and 8](https://arxiv.org/pdf/2604.03748#page=6) predict the maps from a camera-dependent volume pass. At 512 × 512 they report 2 ms to build the guide, 1.2 ms for inference, under 0.3 ms to draw, and an additional 0.8 ms for object shadows. They time fluid simulation separately and describe failures on unfamiliar shadows. Their single-bounce training setup and approximate external shadows make this a visual baseline. Compare moving occluders and changing light directions against a multiple-scattering reference before inferring transport accuracy.
 
+### Keeping moving smoke out of the wall’s history
+
+The [display filter](../demo/src/range/resolve.wgsl) can keep 97.8% of the previous image at a stationary pixel. Smoke is drawn after geometry, so a puff in front of a wall inherits the wall's zero velocity. A changing flash can reset that history for a moment. A puff moving on its own can disappear into the average and leave a trail.
+
+The [particle blend](../demo/src/range/renderer.js) now stores the fraction of visible background in the existing HDR alpha channel. Each layer multiplies it by one minus opacity. When either coverage sample obscures more than about 0.4% of the background, the [finish pass](../demo/src/range/range.wgsl) flags the pixel. The temporal filter uses its current color and records zero prior samples, so the background can return immediately on the next frame. Pressure fronts that displace the image by more than a quarter pixel in either axis also set the flag.
+
+The [paired native test](../demo/tools/quality/particle-history.mjs) replays a stationary 640 × 360 view with and without a drifting puff. It compares the puff’s contribution before and after temporal filtering, in RGB RMS levels on a 0–255 scale. The baseline disables the coverage flag. After 56 warmup frames, the puff moves for 12 frames and is then removed. The union of the affected pixels covers 4,079 pixels.
+
+| Measurement | Default before | Default with flag | Hand-written before | Hand-written with flag |
+| --- | ---: | ---: | ---: | ---: |
+| Error on arrival | 63.15 | 2.11 | 57.29 | 1.13 |
+| Error across all 12 frames | 46.27 | 1.97 | 42.32 | 0.76 |
+| Residual on first clear frame | 6.66 | 1.46 | 12.04 | 0.69 |
+| Residual on eighth clear frame | 5.65 | 0.65 | 10.24 | 0.64 |
+
+The side regions were unchanged in both runs. Rejected pixels lose temporal noise reduction, which can expose noise on the underlying surface or on persistent decals. Additive sparks have zero opacity and rely on existing flash handling. The test measures the response to one puff, excluding lens effects and camera motion. The [reproduction guide](../demo/tools/quality/README.md#does-moving-smoke-leave-a-trail) gives both commands.
+
+A separate 60-second native tour at 1280 × 720 with 30 simulation frames per second and motion blur completed 1,801 frames including reset. It hit all 29 targets including both fabric shots. This verifies gameplay with the new filter. It does not establish a frame-rate gain.
+
 ## 2. Robust reconstruction from image gradients
 
 [Initial implementation and test plan](https://github.com/monstercameron/nept/tree/463b8359157a9bbf1cda9887b91420e5e3e3d670/research/gradient/l1) · Untimed at this checkpoint. Give the faster solver any spare time for additional light samples. Compare the resulting images as well as convergence to each solver’s objective.

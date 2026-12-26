@@ -338,18 +338,24 @@ fn displayCurve(input:vec3f)->vec3f{
   let q=vec2i(pixel.xy);
   var sum=vec3f(0);
   var disagreement=0.;
+  var transmission=1.;
   for(var i=0;i<coverageSamples;i++){
     // Tone-map before averaging so thin emissive edges keep their coverage.
-    var hdr=textureLoad(scene,q+vec2i(0,i*i32(f.size.y)),0).rgb;
+    var layer=textureLoad(scene,q+vec2i(0,i*i32(f.size.y)),0);
     if f.controls.y>0. && any(warp!=vec3f(0)){
       let st=vec2f(uv.x,(uv.y+f32(i))/f32(coverageSamples));
-      hdr=textureSampleLevel(scene,linear,st,0.).rgb;
-      hdr+=warp.z*(hdr+vec3f(.025,.018,.013)*lum(hdr));
+      layer=textureSampleLevel(scene,linear,st,0.);
     }
+    transmission=min(transmission,layer.a);
+    var hdr=layer.rgb;
+    if warp.z>0. {hdr+=warp.z*(hdr+vec3f(.025,.018,.013)*lum(hdr));}
     hdr+=halo*bloomScale;
     let sampleColor=displayCurve(hdr*exposure);
     if i==1 {disagreement=abs(lum(sum-sampleColor));}
     sum+=sampleColor;
   }
-  return vec4f(sum/f32(coverageSamples),disagreement);
+  // A particle or pressure front moves independently of the G-buffer.
+  // Reserve a value outside the signed range used by the research probes.
+  let overlay=transmission<.996 || any(abs(warp.xy)*f.size.xy>vec2f(.25));
+  return vec4f(sum/f32(coverageSamples),select(disagreement,-2.,overlay));
 }

@@ -4,6 +4,8 @@
   let q=vec2i(pixel.xy);
   let data=textureLoad(displayNow,q,0);
   let now=clamp(data.rgb,vec3f(0),vec3f(1));
+  // A zero sample count also rejects this color on the first uncovered frame.
+  if data.a < -1.5 {return vec4f(now,0.);}
   let p=textureLoad(positionMap,q,0);
   let normal=textureLoad(normalMap,q,0);
   let velocity=normal.zw;
