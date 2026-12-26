@@ -110,3 +110,61 @@ extern "C" __global__ void up(const T* a, const T* b, T* phi, int x, int y, int 
   }
   phi[i] = max(phi[i]+T(damp)*sum, T(.1)*phi[i]);
 }
+
+// Residual and its scale, the sum of what a cell gains from its source and what it loses.
+extern "C" __global__ void gauge(const T* phi, const T* D, const T* q, const T* sa, T* r, T* scale, int x, int y,
+                                 int z, double h, double wall) {
+  Grid g(x, y, z, h, wall);
+  int i = blockIdx.x*blockDim.x+threadIdx.x, c[3];
+  if (i >= g.size()) return;
+  g.at(i, c);
+  T diag, off;
+  g.row(phi, D, D[i], sa[i], i, c, diag, off);
+  r[i] = q[i]+off-diag*phi[i];
+  scale[i] = q[i]+diag*phi[i];
+}
+
+__device__ T change(T a, T b) { return (a-b)/max(a+b, T(1e-20)); }
+
+// Shared per-cell network. With dump it writes its inputs for training, so both paths use the same code.
+#define INPUTS 13
+#define WIDTH 16
+extern "C" __global__ void learned(const T* phi, const T* before, const T* q, const T* q0, const T* st, const T* st0,
+    const T* sa, const T* D, const T* r, const T* scale, const T* r1, const T* s1, const T* r2, const T* s2, const T* r3,
+    const T* s3, const T* r4, const T* s4, const T* st2, const float* w, T* out, float* dump, int x, int y, int z,
+    double h, int write) {
+  int i = blockIdx.x*blockDim.x+threadIdx.x;
+  if (i >= x*y*z) return;
+  int cx = i/(y*z), cy = i/z%y, cz = i%z;
+  const T* rs[4] = {r1, r2, r3, r4};
+  const T* ss[4] = {s1, s2, s3, s4};
+  float f[INPUTS];
+  f[0] = r[i]/max(scale[i], T(1e-20));
+  for (int l = 1; l < 5; l++) {
+    int j = ((cx>>l)*(y>>l)+(cy>>l))*(z>>l)+(cz>>l);
+    f[l] = rs[l-1][j]/max(ss[l-1][j], T(1e-20));
+    if (l == 2) f[5] = log1p(st2[j]*T(4*h));
+  }
+  f[6] = change(q[i], q0[i]);
+  f[7] = change(st[i], st0[i]);
+  f[8] = change(phi[i], before[i]);
+  f[9] = 3*D[i]*st[i];
+  f[10] = log1p(st[i]*T(h));
+  f[11] = sa[i]/st[i];
+  f[12] = q[i]/max(scale[i], T(1e-20));
+  if (write) { for (int k = 0; k < INPUTS; k++) dump[i*INPUTS+k] = f[k]; return; }
+  // Rows of weights and biases in the order PyTorch lists them.
+  float a[WIDTH], b[WIDTH], o = 0;
+  const float *w1 = w, *b1 = w1+WIDTH*INPUTS, *w2 = b1+WIDTH, *b2 = w2+WIDTH*WIDTH, *w3 = b2+WIDTH;
+  for (int k = 0; k < WIDTH; k++) {
+    a[k] = b1[k];
+    for (int m = 0; m < INPUTS; m++) a[k] += w1[k*INPUTS+m]*f[m];
+    a[k] = max(a[k], 0.f);
+  }
+  for (int k = 0; k < WIDTH; k++) {
+    b[k] = b2[k];
+    for (int m = 0; m < WIDTH; m++) b[k] += w2[k*WIDTH+m]*a[m];
+    o += w3[k]*max(b[k], 0.f);
+  }
+  out[i] = phi[i]*exp(2.5f*tanh(o+w3[WIDTH]));
+}

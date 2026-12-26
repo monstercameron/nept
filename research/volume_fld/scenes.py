@@ -1,4 +1,4 @@
-"""Procedural moving plumes and lamps. Every scene is a pure function of kind, seed and frame. UNTESTED."""
+"""Procedural moving plumes and lamps. Every scene is a pure function of kind, seed and frame."""
 import math
 import random
 

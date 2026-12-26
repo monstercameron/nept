@@ -1,67 +1,65 @@
-"""Shared per-cell correction of the start value. It never changes the equation or its fixed point. UNTESTED."""
+"""Shared per-cell correction of the start value, 513 weights, evaluated in one kernel.
+
+It never changes the equation or its fixed point. The corrected field is used only if its residual is smaller.
+"""
 import torch
 from torch import nn
 
-from fld import TINY, limiter, gradient2, prolong, restrict
-
-FEATURES = 15
-REACH = 2.5                 # largest log factor
-
-
-def balance(a, b):
-    """Bounded relative difference of nonnegative fields."""
-    return (a-b)/(a+b).clamp_min(TINY)
-
-
-def features(levels, q, last):
-    """Dimensionless inputs. last holds phi, the phi before it, q and the extinction of the last frame.
-
-    Returns features (cells, FEATURES), the floored start value and the squared residual of the plain start."""
-    fine = levels[0]
-    phi = last["phi"]
-    base = phi.clamp_min(1e-3*phi.mean())
-    R = gradient2(phi, fine.h).sqrt()/(fine.st*phi).clamp_min(TINY)
-    diag, off = fine.terms(phi, limiter(R, fine.kind)/fine.st)
-    gain, loss = q+off, diag*phi
-    cols = [balance(gain, loss), balance(q, last["q"]), balance(fine.st, last["st"]),
-            balance(phi, last["before"]), R/(1+R), torch.log1p(fine.st*fine.h), fine.sa/fine.st,
-            q/(q+off).clamp_min(TINY)]
-    # Restricted residuals carry the slow error that one cell cannot see.
-    r, scale, a, b, st = gain-loss, q+loss, q, last["q"], fine.st
-    for i in range(1, 4):
-        r, scale, a, b, st = (restrict(v) for v in (r, scale, a, b, st))
-        cols.append(prolong(r/scale.clamp_min(TINY), phi))
-        if i > 1:
-            cols.append(prolong(balance(a, b), phi))
-    cols.append(prolong(torch.log1p(st*8*fine.h), phi))
-    cols.append(balance(q.mean(), last["q"].mean()).expand_as(phi))
-    x = torch.stack([c.reshape(-1) for c in cols], 1)
-    return x, base, ((gain-loss)**2).sum()
+INPUTS, WIDTH, REACH = 13, 16, 2.5
 
 
 class Correction(nn.Module):
-    def __init__(self, width=24):
+    def __init__(self):
         super().__init__()
-        self.net = nn.Sequential(nn.Linear(FEATURES, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(),
-                                 nn.Linear(width, 1))
+        self.net = nn.Sequential(nn.Linear(INPUTS, WIDTH), nn.ReLU(), nn.Linear(WIDTH, WIDTH), nn.ReLU(),
+                                 nn.Linear(WIDTH, 1))
         nn.init.zeros_(self.net[-1].weight)
         nn.init.zeros_(self.net[-1].bias)
 
     def forward(self, x):
         return REACH*torch.tanh(self.net(x))[:, 0]
 
-    @torch.no_grad()
-    def start(self, levels, q, last):
-        """Corrected start, or the plain one if its residual is smaller. No device wait."""
-        x, base, plain = features(levels, q, last)
-        phi = base*torch.exp(self(x)).view_as(base)
-        return torch.where((levels[0].residual(phi, q)**2).sum() < plain, phi, last["phi"])
+    def packed(self):
+        return torch.cat([p.detach().reshape(-1) for p in self.parameters()]).float().contiguous()
+
+
+class Starter:
+    """Buffers and launches for the learned start. Medium must be set on the solver first."""
+
+    def __init__(self, solver, weights):
+        self.s, self.weights = solver, weights
+        self.scale = [torch.zeros_like(g.r) for g in solver.grids]
+        self.rough = [torch.zeros_like(g.r) for g in solver.grids]
+        self.out = torch.zeros_like(solver.grids[0].r)
+        self.dump = torch.zeros(solver.grids[0].n, INPUTS, device=self.out.device)
+
+    def launch(self, item, last, write):
+        s, g = self.s, self.s.grids[0]
+        phi, q = last["phi"], item["q"]
+        s.coef(g, phi)
+        s.run("gauge", g.n, phi, g.D, q, g.sa, self.rough[0], self.scale[0], *g.shape, g.h, s.wall)
+        pairs = []
+        for l, c in enumerate(s.grids[1:], 1):
+            s.run("down", c.n, self.rough[l-1], self.scale[l-1], self.rough[l], self.scale[l], self.scale[l], *c.shape)
+            pairs += [self.rough[l], self.scale[l]]
+        s.run("learned", g.n, phi, last["before"], q, last["q"], g.st, last["st"], g.sa, g.D, self.rough[0],
+              self.scale[0], *pairs, s.grids[2].st, self.weights, self.out, self.dump, *g.shape, g.h, int(write))
+
+    def inputs(self, item, last):
+        self.launch(item, last, True)
+        return self.dump.clone()
+
+    def start(self, item, last):
+        """Corrected start, or the old field where the check rejects it. Returns the choice without a device wait."""
+        self.launch(item, last, False)
+        plain = self.rough[0].square().sum()
+        ok = self.s.residual(self.out, item["q"]).square().sum() < plain
+        return torch.where(ok, self.out, last["phi"]), ok
 
 
 def loss_fn(model, x, base, target, weight):
     """Relative error of the scattered light, plus a small log term for dim cells."""
     log = model(x)
-    phi = base*torch.exp(log)
-    main = (weight*(phi-target)**2).sum()/(weight*target**2).sum()
-    want = torch.log(target.clamp_min(TINY)/base).clamp(-REACH, REACH)
+    main = (weight*(base*torch.exp(log)-target)**2).sum()/(weight*target**2).sum()
+    want = torch.log(target.clamp_min(1e-20)/base.clamp_min(1e-20)).clamp(-REACH, REACH)
     return main+.02*((log-want)**2).mean()

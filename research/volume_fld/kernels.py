@@ -36,6 +36,8 @@ class Solver:
             shape, h = tuple(n//2 for n in shape), 2*h
 
     def run(self, name, n, *args):
+        if any(isinstance(a, torch.Tensor) and a.dtype != self.dtype for a in args):
+            raise TypeError(f"{name} needs {self.dtype}")
         kernel(name, self.dtype)((((n+255)//256), 1, 1), (256, 1, 1), list(args))
 
     def medium(self, st, sa):

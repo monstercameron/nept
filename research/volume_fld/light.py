@@ -1,4 +1,4 @@
-"""Direct light, view integration and a volumetric path tracer on the same interpolated medium. UNTESTED.
+"""Direct light, view integration and a volumetric path tracer on the same interpolated medium.
 
 The path tracer reads the same baked direct fluence as the diffusion source. Its difference to FLD is therefore the
 error of the diffusion model and grid, not of the direct light.

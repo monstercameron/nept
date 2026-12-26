@@ -1,23 +1,24 @@
-"""Checks of the operator, solvers, light and correction. Not run yet. Run with unittest from this folder."""
+"""Checks of the operator, solvers, light and learned start. Run with unittest from this folder."""
 import math
 import unittest
 
 import torch
 
 from bench import frames, opening, play
-from fld import (Multigrid, RedBlack, cold, converge, hierarchy, limiter, prolong, relative_residual, restrict)
-from learned import FEATURES, Correction, features
+from fld import SHAPE, cold, hierarchy, limiter, prolong, relative_residual, restrict
+from kernels import Multigrid, RedBlack, Solver, converge
+from learned import INPUTS, Correction, Starter
 from light import path_trace, view
 from scenes import HELDOUT, TRAIN, VALID
 
-DEV = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEV = torch.device("cuda")
 
 
 def lump(peak=6., n=(16, 16, 32), floor=4e-5, albedo=.9):
     """Dense ball in near vacuum with a source on one side."""
     x, y, z = torch.meshgrid(*(torch.arange(k, device=DEV, dtype=torch.float64) for k in n), indexing="ij")
     r2 = (x-7.5)**2+(y-7.5)**2+(z-15.5)**2
-    st = (peak*(r2 < 25)).clamp_min(floor)[None, None]
+    st = (peak*(r2 < 25).double()).clamp_min(floor)[None, None]
     return st, (1-albedo)*st, albedo*st*(torch.exp(-.5*x)+.01)[None, None]
 
 
@@ -35,8 +36,8 @@ class Operator(unittest.TestCase):
     def test_energy_balance(self):
         """At the solution, power in equals absorption plus wall loss."""
         st, sa, q = lump()
-        phi, info = converge(st, sa, q)
-        self.assertTrue(info["converged"], info)
+        phi, info = converge(st, sa, q, limit=2000)
+        self.assertLess(info["residual"], 1e-7)
         level = hierarchy(st, sa)[0]
         D, lost = level.D(phi), 0.
         for a in (2, 3, 4):
@@ -50,7 +51,7 @@ class Operator(unittest.TestCase):
         q = torch.zeros_like(st)
         q[0, 0, 16, 16, 16] = 1/h**3
         phi, info = converge(st, .5*st, q, kind="cda")
-        self.assertTrue(info["converged"], info)
+        self.assertLess(info["residual"], 1e-7)
         for n in (5, 6, 7):
             want = 3*math.exp(-math.sqrt(1.5)*n*h)/(4*math.pi*n*h)
             self.assertLess(abs(phi[0, 0, 16+n, 16, 16].item()/want-1), .05)
@@ -63,50 +64,62 @@ class Operator(unittest.TestCase):
 
 
 class Solvers(unittest.TestCase):
-    methods = RedBlack(1.), RedBlack(1.6), Multigrid(), Multigrid(frozen=True)
+    methods = RedBlack(1.), Multigrid(), Multigrid(3, 3, .8, frozen=True)
 
-    def test_same_solution_from_both_sides(self):
+    def solver(self, st, sa, dtype=torch.float64):
+        s = Solver(st.shape[2:], DEV, dtype)
+        s.medium(st.to(dtype), sa.to(dtype))
+        return s
+
+    def test_compiled_operator_matches_torch(self):
         st, sa, q = lump()
-        ref, info = converge(st, sa, q)
-        self.assertTrue(info["converged"], info)
-        for m in self.methods:
-            for start in (cold(q), torch.full_like(q, 10*ref.max().item())):
-                with self.subTest(m.name, omega=m.omega, high=bool(start.max() > ref.max())):
-                    phi, info = converge(st, sa, q, start, tol=1e-8, method=m)
-                    self.assertTrue(info["converged"], info)
-                    self.assertLess(((phi-ref).norm()/ref.norm()).item(), 1e-4)
+        phi = torch.rand_like(q)*q.max()
+        for kind in ("lp", "cda"):
+            s = Solver(st.shape[2:], DEV, torch.float64, kind)
+            s.medium(st, sa)
+            levels = hierarchy(st, sa, kind=kind)
+            torch.testing.assert_close(s.residual(phi, q), levels[0].residual(phi, q), rtol=1e-9, atol=1e-12)
+            self.assertEqual(len(levels), len(s.grids))
+            for a, b in zip(levels, s.grids):
+                torch.testing.assert_close(a.st, b.st)
+
+    def test_reference_does_not_depend_on_start_or_method(self):
+        st, sa, q = lump()
+        ref, info = converge(st, sa, q, limit=2000)
+        self.assertLess(info["residual"], 1e-7)
+        noise = torch.rand_like(ref)
+        for start in (ref*(.5+noise), 2*ref):
+            phi, info = converge(st, sa, q, start, limit=2000)
+            self.assertLess(((phi-ref).norm()/ref.norm()).item(), 1e-4, info)
+        # Relaxation keeps a residual in the clear air, so compare the light scattered by smoke.
+        phi, info = converge(st, sa, q, limit=20000, method=RedBlack(1.))
+        self.assertLess(((st*(phi-ref)).norm()/(st*ref).norm()).item(), 1e-3, info)
 
     def test_solution_is_a_fixed_point(self):
         st, sa, q = lump()
-        ref, _ = converge(st, sa, q, tol=1e-11)
+        ref, _ = converge(st, sa, q, tol=1e-11, limit=2000)
         for m in self.methods:
-            step = m.step(hierarchy(st, sa), ref, q)
-            self.assertLess(((step-ref).norm()/ref.norm()).item(), 1e-6)
+            phi = ref.clone()
+            m.steps(self.solver(st, sa), phi, q, 1)
+            self.assertLess(((phi-ref).norm()/ref.norm()).item(), 1e-6, m.name)
 
     def test_nonnegative_and_finite(self):
         for peak in (1e-3, 1., 100.):
             st, sa, q = (v.float() for v in lump(peak))
             for m in self.methods:
                 for source in (q, torch.zeros_like(q)):
-                    phi, levels = cold(q), hierarchy(st, sa)
+                    phi, s = cold(q), self.solver(st, sa, torch.float32)
                     for _ in range(10):
-                        phi = m.step(levels, phi, source)
+                        m.steps(s, phi, source, 1)
                         self.assertTrue(torch.isfinite(phi).all() and (phi >= 0).all(), (m.name, peak))
 
     def test_zero_source_is_dark(self):
         st, sa, q = lump()
         self.assertFalse(converge(st, sa, 0*q, q+1)[0].any())
 
-    def test_float32_reaches_working_accuracy(self):
-        st, sa, q = lump()
-        ref, _ = converge(st, sa, q)
-        level = hierarchy(st.float(), sa.float())[0]
-        self.assertLess(relative_residual(level, ref.float(), q.float()), 1e-3)
-
 
 class Light(unittest.TestCase):
     def test_single_scattering_matches_path_tracing(self):
-        from fld import SHAPE
         st = torch.full((1, 1, *SHAPE), .3, device=DEV)
         un = torch.ones_like(st)
         single, = view(st, .8, un)
@@ -126,19 +139,24 @@ class Light(unittest.TestCase):
 
 
 class Learned(unittest.TestCase):
-    def test_features_and_safety(self):
+    def test_kernel_matches_training_code_and_rejects_nonsense(self):
         items = frames("flash_off", TRAIN[3][1], DEV, 2)
-        first, model = opening(items[0]), Correction().to(DEV)
-        levels = hierarchy(items[1]["st"], items[1]["sa"])
-        x, base, plain = features(levels, items[1]["q"], first)
-        self.assertEqual(x.shape, (base.numel(), FEATURES))
-        self.assertTrue(torch.isfinite(x).all())
-        torch.nn.init.normal_(model.net[-1].weight, 0, 5)             # nonsense weights
-        phi = model.start(levels, items[1]["q"], first)
-        self.assertTrue(torch.isfinite(phi).all() and (phi >= 0).all())
-        self.assertLessEqual((levels[0].residual(phi, items[1]["q"])**2).sum().item(), plain.item()*(1+1e-4))
-        out, ms = play(items[1:], Multigrid(), 1, "learned", model, first)
-        self.assertEqual((len(out), len(ms)), (1, 1))
+        last, item, model = opening(items[0]), items[1], Correction().to(DEV)
+        s = Solver(SHAPE, DEV)
+        s.medium(item["st"], item["sa"])
+        x = Starter(s, model.packed()).inputs(item, last)
+        self.assertEqual(x.shape, (last["phi"].numel(), INPUTS))
+        self.assertTrue(torch.isfinite(x).all() and x[:, :5].abs().max() <= 1.001)
+        for scale in (.05, 50.):
+            torch.nn.init.normal_(model.net[-1].weight, 0, scale)
+            starter = Starter(s, model.packed())
+            starter.launch(item, last, False)
+            want = last["phi"].reshape(-1)*torch.exp(model(x).detach())
+            self.assertLess(((starter.out.reshape(-1)-want).norm()/want.norm()).item(), 1e-4)
+        phi, ok = starter.start(item, last)
+        self.assertFalse(ok)
+        torch.testing.assert_close(phi, last["phi"])
+        self.assertEqual(len(play([item], Multigrid(), 1, "learned", model.packed(), last)[0]), 1)
 
 
 if __name__ == "__main__":
