@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { summarize } from '../tools/quality/paired-summary.mjs';
+import { summarize, verifyCoverage } from '../tools/quality/paired-summary.mjs';
 
 function fixture() {
   const meta = {
@@ -36,6 +36,16 @@ test('paired traversal summary excludes both warmups and balances the order of o
   assert.equal(row.total.candidateSecondMs, 1);
   assert.equal(row.total.candidate.p95, 11);
   assert.equal(row.renderFps.base, 100);
+  assert.equal(row.outsideGpuMsPerBlock.base.mean, 0);
+  assert.equal(row.sharedAtlas, false);
+  meta.createTrialFirst = true;
+  meta.sharedAtlas = true;
+  meta.runs.direction.blocks[2] = 1200;
+  const stalled = summarize(meta, data);
+  assert.equal(stalled.outsideGpuMsPerBlock.candidate.mean, 220);
+  assert.equal(stalled.total.deltaMs, row.total.deltaMs);
+  assert(stalled.renderFps.candidate < row.renderFps.candidate);
+  assert(stalled.createTrialFirst && stalled.sharedAtlas);
   meta.reverse = true;
   assert.equal(summarize(meta, data).total.candidateFirstMs, 1);
 });
@@ -50,4 +60,22 @@ test('reject readback timings, missing frame data, invalid timestamps and differ
   assert.throws(() => summarize(meta, data), /Invalid timing/);
   data.direction.pop();
   assert.throws(() => summarize(meta, data));
+});
+
+test('pixel reports require regular samples, flashes and every light switch, without timings', () => {
+  const { meta, data } = fixture();
+  meta.verify = true;
+  for (const rows of Object.values(data)) {
+    rows[9].flash = 1;
+    rows[10].switched = true;
+    for (const row of rows.slice(10)) row.mask = 3;
+  }
+  meta.checked = [0, 60, 120, 180].flatMap((i) => [0, 13, 26, 39, 52, 59].map((j) => i + j));
+  assert.throws(() => verifyCoverage(meta, data), /Incomplete/);
+  meta.checked.splice(1, 0, 9, 10);
+  const row = verifyCoverage(meta, data);
+  assert.equal(row.exactRgbaFrames, 26);
+  assert.equal(row.switches, 1);
+  assert.equal(row.flashFrames, 1);
+  assert(!('renderFps' in row));
 });

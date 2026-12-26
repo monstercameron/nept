@@ -15,6 +15,7 @@ const trial = ['spatial', 'direction', 'first', 'spatial+first', 'direction+firs
 );
 const verify = process.env.PAIR_VERIFY === '1';
 const reverse = process.env.PAIR_REVERSE === '1';
+const createTrialFirst = trial && process.env.PAIR_CREATE_TRIAL_FIRST === '1';
 if (verify && !trial) throw Error('Pixel equality is for traversal comparisons only');
 const width = Number(widthText),
   height = (width * 9) / 16,
@@ -34,7 +35,7 @@ const tour = new RangeTour(game, 23);
 const runs = [];
 const checked = [];
 const sharedAtlas = trial && process.env.PAIR_SEPARATE !== '1' ? {} : undefined;
-for (const mode of ['learned', control]) {
+for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control]) {
   const dir = out + '/' + mode;
   mkdirSync(dir);
   let timer,
@@ -72,6 +73,8 @@ for (const mode of ['learned', control]) {
     : null;
   runs.push({ mode, dir, renderer, timer, blocks: [], output, read, setupMs });
 }
+// Control creation order independently of the alternating submission order.
+if (createTrialFirst) runs.reverse();
 async function compare(run, index, baseline) {
   const {
     read,
@@ -146,7 +149,7 @@ for (let first = 0; first < frames; first += 60) {
 }
 game.physics.dispose();
 const report = { width, height, seed: 23, frames, shots, blockFrames: 60, excludedBlocks: 1, runs: {} };
-if (trial) Object.assign(report, { reverse, verify, checked, sharedAtlas: !!sharedAtlas });
+if (trial) Object.assign(report, { reverse, verify, checked, sharedAtlas: !!sharedAtlas, createTrialFirst });
 for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
   await timer.save(dir, { mode, width, height, frames, shots });
   const data = JSON.parse(readFileSync(dir + '/frames.json'));
@@ -166,6 +169,7 @@ for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
   };
   if (trial) {
     const row = report.runs[mode];
+    row.vertices = total;
     row.setupMs = setupMs;
     const measured = data.slice(60);
     const quantile = (vs, q) => vs[Math.floor((vs.length - 1) * q)];

@@ -15,6 +15,46 @@ function stats(values) {
   return { mean: mean(values), median: quantile(0.5), p95: quantile(0.95) };
 }
 
+// A successful readback run contains one index per exact RGBA match. Rebuild
+// the expected set from the recorded events so dropped images cannot pass.
+export function verifyCoverage(meta, data) {
+  assert.equal(meta.verify, true);
+  const [base, trial] = Object.keys(data);
+  assert.equal(base, 'learned');
+  assert.equal(Object.keys(data).length, 2);
+  assert.equal(data[base].length, meta.frames);
+  assert.equal(data[trial].length, meta.frames);
+  const expected = [];
+  let switches = 0,
+    flashFrames = 0;
+  for (const [i, row] of data[base].entries()) {
+    assert.equal(row.time, i / 60);
+    for (const key of ['time', 'mask', 'switched', 'lamp', 'flash'])
+      assert(key in row && row[key] === data[trial][i][key], 'Different state at ' + i);
+    const switched = row.mask !== (data[base][i - 1]?.mask ?? 0);
+    assert.equal(switched, row.switched);
+    if (switched) switches++;
+    if (row.flash > 0) flashFrames++;
+    if ([0, 13, 26, 39, 52, 59].includes(i % 60) || switched || row.flash > 0) expected.push(i);
+  }
+  assert.deepEqual(meta.checked, expected, 'Incomplete pixel comparison');
+  const { width, height, frames, shots, seed, sharedAtlas, createTrialFirst, reverse } = meta;
+  return {
+    width,
+    height,
+    frames,
+    shots,
+    seed,
+    sharedAtlas,
+    createTrialFirst,
+    reverse,
+    trial,
+    switches,
+    flashFrames,
+    exactRgbaFrames: expected.length,
+  };
+}
+
 export function summarize(meta, data) {
   const { frames, blockFrames, excludedBlocks, verify, reverse } = meta;
   assert.equal(verify, false, 'Need a timing run without pixel readback');
@@ -46,6 +86,8 @@ export function summarize(meta, data) {
     shots: meta.shots,
     trial,
     reverse,
+    sharedAtlas: meta.sharedAtlas ?? false,
+    createTrialFirst: meta.createTrialFirst ?? false,
     measuredFrames: frames - blockFrames,
     setupMs: meta.runs[trial].setupMs,
   };
@@ -72,19 +114,29 @@ export function summarize(meta, data) {
   }
   const fps = (mode) => (1000 * blockFrames) / mean(meta.runs[mode].blocks.slice(excludedBlocks));
   result.renderFps = { base: fps(base), candidate: fps(trial) };
+  // Capture stalls between submitted frames. Include every block in elapsed
+  // throughput even when it contains a long wait outside GPU timestamps.
+  const gap = (mode) =>
+    stats(
+      meta.runs[mode].blocks.slice(excludedBlocks).map((ms, i) => {
+        const start = (i + excludedBlocks) * blockFrames;
+        return ms - data[mode].slice(start, start + blockFrames).reduce((s, r) => s + r.total, 0);
+      }),
+    );
+  result.outsideGpuMsPerBlock = { base: gap(base), candidate: gap(trial) };
   return result;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const tags = process.argv.slice(2);
-  assert(tags.length, 'Pass one or more paired.mjs timing tags');
+  assert(tags.length, 'Pass one or more paired.mjs tags');
   const rows = tags.map((tag) => {
     const load = (file) => JSON.parse(readFileSync(resolve('.research/range-quality', tag, file), 'utf8'));
     const meta = load('paired.json');
     const data = Object.fromEntries(
       Object.keys(meta.runs).map((mode) => [mode, load(mode + '/frames.json')]),
     );
-    return { tag, ...summarize(meta, data) };
+    return { tag, ...(meta.verify ? verifyCoverage(meta, data) : summarize(meta, data)) };
   });
   console.log(JSON.stringify(rows, null, 2));
 }
