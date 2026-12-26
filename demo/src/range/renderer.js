@@ -296,7 +296,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
     estimate: [0, 1, 3, 6, 13, 17, 18, 19, 49, 51],
     impulseDepth: [1, 14, 15, 16, 36, 37],
     gunShadow: [0, 2, 36],
-    transientColor: [0, 1, 7, 8, 9, 13, 21, 36, 38, 39, 40],
+    transientColor: [0, 1, 7, 8, 9, 13, 14, 15, 16, 21, 35, 36, 38, 39, 40],
     geometry: [0, 1, 2, 3, 4, 5, 6, 19, 20, 27, 35, 45],
     trace: [0, 1, 3, 6, 7, 8, 9, 13, 14, 15, 16, 20, 21, 35],
     reconstruct:

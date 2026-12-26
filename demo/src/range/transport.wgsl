@@ -138,7 +138,7 @@ fn lightSample(p:vec3f,n:vec3f,delta:vec3f)->f32{
 }
 // Only the modeled lamps emit warm local light. Movable fixtures use their
 // current rigid transform, the wall sconces use the exported bulb positions.
-fn practicalEnergy(p:vec3f,n:vec3f)->f32{
+fn practicalAt(p:vec3f,n:vec3f,inAir:bool)->f32{
   let lamps=array<vec3f,7>(
     (objects[4].m*vec4f(-2.42,-.09,4.81,1.)).xyz,
     (objects[18].m*vec4f(2.42,-.69,4.61,1.)).xyz,
@@ -151,12 +151,14 @@ fn practicalEnergy(p:vec3f,n:vec3f)->f32{
   for(var i=0;i<7;i++){
     let r=lamps[i]-p;
     let d2=dot(r,r);
-    if d2<10.&&powers[i]>0.&&dot(n,r)>0.{
-      energy+=powers[i]*(1.-smoothstep(4.,10.,d2))*lightSample(p,n,r);
+    if d2<10.&&powers[i]>0.&&(inAir||dot(n,r)>0.){
+      let facing=select(n,r*inverseSqrt(max(d2,1e-8)),inAir);
+      energy+=powers[i]*(1.-smoothstep(4.,10.,d2))*lightSample(p,facing,r);
     }
   }
   return practicalPower*energy;
 }
+fn practicalEnergy(p:vec3f,n:vec3f)->f32{return practicalAt(p,n,false);}
 fn tubeTint(p:vec3f)->vec3f{
   return mix(vec3f(1.,.80,.62),vec3f(.62,.88,1.),smoothstep(4.,16.,p.z));
 }
@@ -174,6 +176,28 @@ fn stripSpectrum(p:vec3f,source:vec3f)->vec3f{
   // Keep a central lobe directly under the diffuser as well as angled light.
   let intensity=.2+1.05*(1.-smoothstep(.23,.54,t))+1.95*smoothstep(.37,.74,t)*(1.-smoothstep(1.12,2.,t));
   return tubeTint(source)*intensity;
+}
+// Incident light at the center of an airborne puff. Gas has no surface
+// cosine. Average two fixed points along each live tube to soften crossings.
+fn gasIrradiance(p:vec3f)->vec3f{
+  var energy=practicalTint*practicalAt(p,vec3f(0),true);
+  var live=0xfffu&~u32(f.anim.w);
+  while live!=0u{
+    let i=firstTrailingBit(live);
+    live&=live-1u;
+    let source=vec3f(select(-3.1,3.1,(i&1u)!=0u),2.70,stripRows[i>>1u]);
+    let d=source-p;
+    if d.y<=0.||dot(d,d)>=110.{continue;}
+    let a=d-vec3f(0,0,.59);
+    let b=d+vec3f(0,0,.59);
+    let taps=lightSample(p,normalize(a),a)+lightSample(p,normalize(b),b);
+    energy+=stripSpectrum(p,source)*(.5*stripPower*tubeFalloff(d)*taps);
+  }
+  if f.beamOrigin.w>0.{
+    let d=f.beamOrigin.xyz-p;
+    energy+=beamEnergy(p,d*inverseSqrt(max(dot(d,d),1e-8)));
+  }
+  return min(vec3f(1.1),energy);
 }
 fn illuminate(p:vec3f,n:vec3f,source:vec3f,seed:u32,receiver:bool,shift:f32,
               fresh:bool,sampled:ptr<function,vec3f>)->vec4f{

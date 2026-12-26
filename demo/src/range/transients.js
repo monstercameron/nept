@@ -136,7 +136,7 @@ export class Transients {
       }
     }
     if (flash > 0) this.add(this.tip, 0.178, stationary, 1, flash, 0, 0, 1 - flash, frame[77]);
-    // The fragment shader uses the leading light count to illuminate smoke.
+    // The gas vertex shader uses the leading light count to illuminate smoke.
     if (this.count) this.data[15] = this.lights;
     return this.data.subarray(0, stride * this.count);
   }

@@ -108,6 +108,7 @@ struct EffectVertex {
   @location(2) @interpolate(flat) depth:f32,
   @location(3) @interpolate(flat) center:vec3f,
   @location(4) @interpolate(flat) normal:vec3f,
+  @location(5) @interpolate(flat) incident:vec3f,
 }
 @vertex fn effectQuad(@builtin(vertex_index) vertex:u32,@builtin(instance_index) index:u32)->EffectVertex {
   let item=effects[index];
@@ -153,7 +154,9 @@ struct EffectVertex {
     }
     xy+=corners*max(plane*radius/p.w,vec2f(1.4)/f.size.xy);
   }
-  return EffectVertex(vec4f(xy,0,1),uv,index,p.w,center,normal);
+  var incident=vec3f(0);
+  if (kind==3u||kind==10u)&&p.w>=.035 {incident=smokeLight(center);}
+  return EffectVertex(vec4f(xy,0,1),uv,index,p.w,center,normal,incident);
 }
 
 fn plumeNoise(st:vec2f)->f32{
@@ -213,21 +216,24 @@ fn smallBody(item:Transient,uv:vec2f,gap:f32,q:vec2i)->vec4f{
   return vec4f(light,1.);
 }
 
-// Integrate short-lived lights at the advected particle center. The
-// background irradiance adds diffuse fill only, never an ambient pedestal.
-fn smokeLight(p:vec3f,q:vec2i)->vec3f {
-  var sum=min(vec3f(1.1),textureLoad(irradianceMap,q,0).rgb);
+// The vertex stage supplies one flat color across the quad. Transient
+// lights use the same visibility maps as the surrounding surfaces.
+fn smokeLight(p:vec3f)->vec3f {
+  var sum=gasIrradiance(p);
   for(var i=0u;i<u32(effects[0].extra.w);i++){
     let light=effects[i];
     let d=p-light.center.xyz;
     let d2=dot(d,d);
+    if d2>=light.center.w*light.center.w {continue;}
+    var visibility=1.;
+    if d2>1e-6 {visibility=pulseVisibility(i,d*inverseSqrt(d2),sqrt(d2),1.);}
     let window=max(0.,1.-d2/(light.center.w*light.center.w));
-    sum+=light.tint.rgb*(window*window/(.48+d2));
+    sum+=light.tint.rgb*(visibility*window*window/(.48+d2));
   }
   return sum;
 }
 
-fn driftingGas(item:Transient,uv:vec2f,q:vec2i,gap:f32)->vec4f{
+fn driftingGas(item:Transient,uv:vec2f,incident:vec3f,gap:f32)->vec4f{
   let age=item.tint.w;
   let cloud=item.velocity.w==10.;
   let fuel=item.velocity.w==5.;
@@ -254,7 +260,7 @@ fn driftingGas(item:Transient,uv:vec2f,q:vec2i,gap:f32)->vec4f{
     let t=heat*burn;
     let flame=vec3f(1.,.034+.31*t*t,.002+.104*pow(t,4.));
     let emission=flame*item.tint.r*burn*(.21+1.38*n);
-    let soot=vec3f(.053,.043,.033)*min(vec3f(2.7,1.26,.8),smokeLight(item.center.xyz,q));
+    let soot=vec3f(.053,.043,.033)*min(vec3f(2.7,1.26,.8),incident);
     let opacity=item.tint.b*density;
     return vec4f(opacity*(emission+soot),opacity);
   }
@@ -263,7 +269,7 @@ fn driftingGas(item:Transient,uv:vec2f,q:vec2i,gap:f32)->vec4f{
     return vec4f(item.tint.r*hot*density*(.45+1.75*n),0.);
   }
   let alpha=density*(1.-age)*(.36+.44*n);
-  let scattered=item.tint.rgb*min(smokeLight(item.center.xyz,q),vec3f(4.2));
+  let scattered=item.tint.rgb*min(incident,vec3f(4.2));
   return vec4f(scattered*alpha,alpha);
 }
 
@@ -322,7 +328,7 @@ fn pressureWarp(uv:vec2f)->vec3f{
   if kind==8u||kind==9u{return smallBody(item,uv,gap,q);}
   if kind==10u||kind==3u||kind==5u{
     if radius>=1.||gap < -item.center.w||(point.w==1. && gap<0.){discard;}
-    return driftingGas(item,uv,q,gap);
+    return driftingGas(item,uv,s.incident,gap);
   }
   if gap<0. {discard;}
   if kind==1u {
