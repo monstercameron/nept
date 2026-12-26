@@ -44,12 +44,25 @@ test('native response tables leave direct lighting and weapon transport live', (
 
 test('direct-light trials retain the geometry cursor and isolate partial outages', () => {
   const src = readFileSync(new URL('../src/range/transport.wgsl', import.meta.url), 'utf8');
+  assert.throws(() => directHistory(src, 'age'), /already integrated/);
+  // Exact replacement sites from transport.wgsl at 1533d69, before main
+  // acquired its own per-fixture counter and four acquisition samples.
+  const historical = `    let offset=(strip.z-source.z)*.5;
+    y=white*(.5*stripPower*tubeFalloff(d))*(lightSample(p,n,l-p)+lightSample(p,n,r-p));
+  let cursor=select(u32(old.pose.w),0u,refresh);
+  let a=max(1./(1.+min(125.,f32(cursor))),select(.22,.26,id==0u)*moving);
+  let power=pack2x16float(vec2f(1.+light.a,practicalEnergy(origin,n)));
+fn linkedEnergy(l:vec2u,reset:bool)->vec3f{`;
   for (const mode of ['age', 'strata']) {
-    const code = directHistory(src, mode);
+    const code = directHistory(historical, mode);
+    assert.ok(code.includes('let cursor=select(u32(old.pose.w),0u,refresh);'));
     assert.ok(code.includes('encoded<1. && !first && !switched && !refresh'));
     assert.ok(code.includes('select(samples/256.,1.+light.a,screenShadow)'));
     assert.equal(code.includes('let ds=vec3f(0.,0.,.59);'), mode === 'strata');
-    assert.equal(code.slice(code.indexOf('fn linkedEnergy')), src.slice(src.indexOf('fn linkedEnergy')));
+    assert.equal(
+      code.slice(code.indexOf('fn linkedEnergy')),
+      historical.slice(historical.indexOf('fn linkedEnergy')),
+    );
   }
   assert.throws(() => directHistory(src, 'other'), /Unknown fixture/);
 });

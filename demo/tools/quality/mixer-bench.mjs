@@ -52,7 +52,10 @@ new Float32Array(args).set(powers);
 new Uint32Array(args, 48).set([n, 3, 4]);
 new Float32Array(args)[15] = 0.375;
 const uniform = upload(args, GPUBufferUsage.UNIFORM);
-const inputs = { affine: [1, upload(affine, GPUBufferUsage.STORAGE)], fade: [2, upload(round, GPUBufferUsage.STORAGE)] };
+const inputs = {
+  affine: [1, upload(affine, GPUBufferUsage.STORAGE)],
+  fade: [2, upload(round, GPUBufferUsage.STORAGE)],
+};
 const size = n * 16;
 const result = device.createBuffer({ size, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
 const read = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -61,11 +64,20 @@ const read = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBuf
 // gave rates above plausible memory bandwidth, so do not use that.
 const reps = 2000;
 const querySet = device.createQuerySet({ type: 'timestamp', count: 2 });
-const stamps = device.createBuffer({ size: 256 * reps, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
-const times = device.createBuffer({ size: 256 * reps, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+const stamps = device.createBuffer({
+  size: 256 * reps,
+  usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
+});
+const times = device.createBuffer({
+  size: 256 * reps,
+  usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+});
 const passes = {};
 for (const [name, [binding, buffer]] of Object.entries(inputs)) {
-  const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: name } });
+  const pipeline = await device.createComputePipelineAsync({
+    layout: 'auto',
+    compute: { module, entryPoint: name },
+  });
   const group = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [
@@ -76,7 +88,9 @@ for (const [name, [binding, buffer]] of Object.entries(inputs)) {
   });
   passes[name] = (enc, timed) => {
     const p = enc.beginComputePass(
-      timed ? { timestampWrites: { querySet, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } } : undefined,
+      timed
+        ? { timestampWrites: { querySet, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } }
+        : undefined,
     );
     p.setPipeline(pipeline);
     p.setBindGroup(0, group);
@@ -98,7 +112,13 @@ const expect = {
     return 0.375 * at(3) + 0.625 * at(4);
   },
 };
-const report = { vertices: n, passes_timed: reps, timestamp_step_ms: 0.065536, adapter: adapter.info?.description, passes: {} };
+const report = {
+  vertices: n,
+  passes_timed: reps,
+  timestamp_step_ms: 0.065536,
+  adapter: adapter.info?.description,
+  passes: {},
+};
 for (const name of Object.keys(passes)) {
   const enc = device.createCommandEncoder();
   passes[name](enc);

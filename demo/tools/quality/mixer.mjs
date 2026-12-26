@@ -13,9 +13,7 @@ export function progression(order) {
 }
 // States with 2 to 10 failures are held out. The first and last steps of any
 // order are single-circuit states, which every additive basis must contain.
-export const heldOut = [
-  ...new Set(Object.values(orders).flatMap((o) => progression(o).slice(2, 11))),
-];
+export const heldOut = [...new Set(Object.values(orders).flatMap((o) => progression(o).slice(2, 11)))];
 export function fitMasks() {
   const reserved = new Set(heldOut.flatMap((m) => [m, m ^ 4095]));
   const singles = Array.from({ length: 12 }, (_, i) => [1 << i, 4095 ^ (1 << i)]).flat();

@@ -104,6 +104,11 @@ approximate departures from linearity in the particular light estimators.
 
 ## Reference reuse and direct lighting
 
+Use revision `0ee4419` for this historical replay, including its original
+renderer and tool versions. Current main already tracks direct samples by
+fixture and stratifies fresh samples. Applying the older shader edits a
+second time would invalidate the baseline, so the tool rejects that input.
+
 Set `TRANSFER_REUSE=1` for a stationary capture. This caches deterministic
 fixture and lamp terms in the observation slope while all six diffuse
 directions change on every visit. A mask change restarts the field.

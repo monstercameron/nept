@@ -2,6 +2,8 @@
 // Leave the diffuse cache, active strip selection and spatial filter intact.
 export function directHistory(code, mode) {
   if (!['age', 'strata'].includes(mode)) throw Error('Unknown fixture trial');
+  if (code.includes('let history=f32((fixture<<7u)|samples)/2048.;'))
+    throw Error('Direct sample history already integrated. Replay the historical trials at 0ee4419.');
   function replace(anchor, sub) {
     if (!code.includes(anchor) || code.indexOf(anchor) !== code.lastIndexOf(anchor))
       throw Error('Unexpected direct lighting shader at ' + anchor);

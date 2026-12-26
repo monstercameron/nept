@@ -13,7 +13,11 @@ import { fingerprint } from './transport-settings.mjs';
 import { orders, progression, fitMasks, heldOut, encodeDim, dimmable, place, blocker } from './mixer.mjs';
 
 const [tag, mode, shaderPath, part] = process.argv.slice(2);
-if (!/^[a-z0-9_-]+$/i.test(tag ?? '') || !['parity', 'fit', 'refa', 'refb', 'live'].includes(mode) || !shaderPath)
+if (
+  !/^[a-z0-9_-]+$/i.test(tag ?? '') ||
+  !['parity', 'fit', 'refa', 'refb', 'live'].includes(mode) ||
+  !shaderPath
+)
   throw Error('Expected TAG parity|fit|refa|refb|live TRANSPORT.wgsl');
 if (part && !['rest', 'blocker'].includes(part)) throw Error('Unknown part');
 if (freemem() < 4 * 2 ** 30) throw Error('Under 4 GB of memory is free. Not starting.');
@@ -90,7 +94,15 @@ const setPose = (pose) => {
   game.transforms.set(rest);
   place(game.transforms, pose);
 };
-const record = { mode, poseHash, shader: fingerprint(Buffer.from(trial)), orders, blocker, groups: game.groups.length, seconds: {} };
+const record = {
+  mode,
+  poseHash,
+  shader: fingerprint(Buffer.from(trial)),
+  orders,
+  blocker,
+  groups: game.groups.length,
+  seconds: {},
+};
 
 if (mode === 'parity') {
   // Cached fixture terms against a full evaluation, same seed. The second
@@ -136,7 +148,12 @@ if (mode === 'parity') {
   ];
   for (const s of ['refa', 'refb'])
     jobs.push(
-      [s, 'rest', 192, [...on([...new Set([0, 4095, ...Object.values(orders).flatMap(progression)])]), ...dimmed]],
+      [
+        s,
+        'rest',
+        192,
+        [...on([...new Set([0, 4095, ...Object.values(orders).flatMap(progression)])]), ...dimmed],
+      ],
       [s, 'moved', 192, on(scatter)],
       [s, 'gone', 192, on(scatter)],
     );
@@ -191,7 +208,8 @@ if (mode === 'parity') {
       const count = k ? frames : 192;
       for (let i = 1; i <= count; i++) {
         t.renderer.draw(game.frame, game.transforms);
-        if (keep.includes(k ? i : i - count + frames)) await t.save(dir + '/' + k + '-' + (k ? i : i - count + frames) + '.f32');
+        if (keep.includes(k ? i : i - count + frames))
+          await t.save(dir + '/' + k + '-' + (k ? i : i - count + frames) + '.f32');
         else if (++clock % 8 === 0) await t.device.queue.onSubmittedWorkDone();
       }
     }
@@ -199,5 +217,8 @@ if (mode === 'parity') {
   }
   t.device.destroy();
 }
-writeFileSync(root + '/' + mode + (part === 'blocker' ? '-blocker' : '') + '.json', JSON.stringify(record, null, 2));
+writeFileSync(
+  root + '/' + mode + (part === 'blocker' ? '-blocker' : '') + '.json',
+  JSON.stringify(record, null, 2),
+);
 process.exit(0);
