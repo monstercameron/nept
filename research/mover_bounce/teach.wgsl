@@ -112,9 +112,9 @@ fn teachCombine(@builtin(global_invocation_id) tid:vec3u){
   for(var c=0u;c<channels;c++){totalOut[i+c]=vec4f(D[i+c].rgb+I[i+c].rgb,0.);}
 }
 // One cosine-weighted link, following makeLink() and linkedEnergy().
-fn gatherLink(from:vec3f,n:vec3f,a:f32,own:u32){
+fn gatherLink(start:vec3f,n:vec3f,a:f32,own:u32){
   let dir=cosine(n,a,6.2831853*draw01());
-  var p=from;var hit=rangeHit(p,dir,20.,false);
+  var p=start;var hit=rangeHit(p,dir,20.,false);
   if (T.flags&24u)!=0u{
     // Pass through the selected props, up to a bounded number of surfaces.
     for(var k=0u;k<32u&&hit.ids.x!=0u;k++){
