@@ -1,0 +1,8 @@
+test_constraint_is_the_gradient_of_optical_path_length (test_manifold.Geometry.test_constraint_is_the_gradient_of_optical_path_length) ... ok
+test_flat_mirror_and_flat_water_have_the_textbook_solution (test_manifold.Geometry.test_flat_mirror_and_flat_water_have_the_textbook_solution) ... ok
+test_jacobians_match_finite_differences (test_manifold.Geometry.test_jacobians_match_finite_differences) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.276s
+
+OK
