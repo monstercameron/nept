@@ -19,7 +19,7 @@ The novelty of a learned FLD solver is **not** claimed. What was found on 2026-1
 | [Koerner et al. 2018](https://arxiv.org/abs/1807.00410) | P_N method for rendering, compared with FLD. Calls the FLD closure ad hoc | Limits of the model |
 | [Stals 2003](https://etna.ricam.oeaw.ac.at/vol.15.2003/pp78-93.dir/pp78-93.pdf) | Inexact Newton-multigrid against FAS for radiation diffusion. **Newton-multigrid was faster**, because FAS evaluates the diffusivity many times | Why a lagged-coefficient multigrid is also tested |
 | [Farmer et al. 2024](https://arxiv.org/abs/2405.04003) | Fourier neural operator corrects an analytic Marshak wave toward the numerical **flux-limited diffusion** solution | Closest learned FLD work found. A 1D surrogate, not a start value inside a solver |
-| [Song et al. 2026](https://arxiv.org/abs/2604.23265) | Learned multigrid (MgNet) as a preconditioner for the transport equation. Authors report at least 10x over conventional preconditioners in the diffusive regime | Learned multigrid for radiation exists |
+| [Song et al. 2026](https://arxiv.org/abs/2604.23265) | Learned multigrid (MgNet) as a GMRES preconditioner for a 2D discrete transport equation, 32 x 32 cells and 4 directions. The claimed 10x is an **iteration count** against block Jacobi (Figure 5, roughly 120 to 12), not time | Learned multigrid for radiation exists. Not 3D, not FLD |
 | [NOWS 2025](https://arxiv.org/abs/2511.02481) | Neural operators supply warm starts for Krylov solvers | The learned start value idea is known |
 | [Learned smoothers 2021](https://arxiv.org/abs/2102.12071) | Neural multigrid smoothers for linear variable-coefficient diffusion | Related |
 | [MRPNN 2023](https://sites.cs.ucsb.edu/~lingqi/publications/paper_mrpnn.pdf), [six-way lightmaps 2026](https://arxiv.org/abs/2604.03748) | Networks predict multiple scattering directly, the second for real-time smoke | Rivals that skip the solve |
@@ -28,7 +28,8 @@ Depth of reading: the 2014 paper's method in full; Stals' conclusion; abstracts 
 search summaries for NOWS, the learned smoothers, MRPNN and six-way lightmaps. arXiv metadata searches for "flux-limited
 diffusion" with "neural" or "machine learning" returned zero entries, yet the 2024 paper above exists. An empty search is
 therefore weak evidence. No learned start value for a 3D FLD solve was found, which does not show that none exists.
-Speedups in the table are the authors' and do not carry over to this problem.
+Speedups in the table are the authors' and do not carry over. The 2014 paper's 0.7 s for its fluid scene (Figure 9)
+includes ray marching and source generation, not the solve alone.
 
 ## Model
 
@@ -68,8 +69,8 @@ smaller residual, corrected or plain, is kept. The network changes the start onl
 
 1. **Tune** relaxation factors and sweep counts on training scenes for every method, not only for ours.
 2. **Train** on training scenes with references from the same operator. Choose the seed on validation scenes.
-3. **Solve** the held-out scenes: `thick`, `thin`, `transition`, `flash_off` and `jet`, a plume shape missing from
-   training. Seeds are disjoint. 16 frames at 30 Hz.
+3. **Solve** the held-out scenes: `thick`, `thin`, `transition`, `flash_off`, `jet` (a plume shape missing from training)
+   and `sharp` (a moving dense block with one-cell edges and a clear channel). Seeds are disjoint. 16 frames at 30 Hz.
 4. **Render** against volumetric path tracing with the same density interpolation, direct light and walls.
 5. **Fallback**: scale one plume from clear to dense and record when single scattering suffices.
 
