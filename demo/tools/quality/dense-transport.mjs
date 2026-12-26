@@ -9,6 +9,7 @@ export function denseTransport(code, salt, field = 'camera', primary = 'live', f
   if (!['live', 'fixed', 'fixed-material', 'linear'].includes(primary))
     throw Error('Unknown primary selection');
   if (!Number.isInteger(salt) || salt < 0 || salt > 0xffffffff) throw Error('Expected a u32 salt');
+  if (frozen && primary !== 'live') throw Error('Fixture cache requires the live lighting model');
   function locate(anchor, from = 0) {
     const index = code.indexOf(anchor, from);
     if (index < 0 || code.indexOf(anchor, index + 1) !== -1)
@@ -55,12 +56,12 @@ export function denseTransport(code, salt, field = 'camera', primary = 'live', f
   // contributions in the otherwise unused slope field. Only the primary
   // strip sample and the six diffuse directions change between visits.
   if (frozen) {
-    if (primary !== 'live') throw Error('Fixture cache requires the live lighting model');
     const store = '*sampled=select(y,vec3f(0),receiver);';
     const extra = 'y+=stripSpectrum(p,center)*stripPower';
     const cap = 'return vec4f(min(y,vec3f(12)),select(';
-    for(const line of [store,extra,cap]) locate(line);
-    code=code.replace(store, 'if f.gi.x==0u {')
+    for (const line of [store, extra, cap]) locate(line);
+    code = code
+      .replace(store, 'if f.gi.x==0u {')
       .replace(extra, '*sampled=(*sampled)+stripSpectrum(p,center)*stripPower')
       .replace(cap, '}\n  return vec4f(min(y+(*sampled),vec3f(12)),select(');
   }

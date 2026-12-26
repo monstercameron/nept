@@ -25,7 +25,7 @@ const { renderer } = await openRange(128, 72, {
   dense: true,
   articulated: true,
   transportOnly: true,
-  transformShader: (code) => denseTransport(code, salt, 'camera','live',frozen),
+  transformShader: (code) => denseTransport(code, salt, 'camera', 'live', frozen),
   observeIndirect(buffer) {
     solved = buffer;
   },
@@ -50,15 +50,25 @@ const start = performance.now();
 for (const [j, off] of masks.entries()) {
   renderer.restart();
   game.frame[75] = off;
+  let previousBatch;
   for (let i = 0; i < steps; i++) {
     renderer.draw(game.frame, game.transforms);
-    if (i % 8 === 7) await device.queue.onSubmittedWorkDone();
+    if (i % 8 === 7) {
+      // Keep a second batch ready while the GPU finishes the first one.
+      // Both use the same ordered queue and one frozen pose. The final map
+      // waits for the complete solve before changing the mask.
+      const submitted = device.queue.onSubmittedWorkDone();
+      if (!frozen) await submitted;
+      else if (previousBatch) await previousBatch;
+      previousBatch = submitted;
+    }
   }
   const enc = device.createCommandEncoder();
   enc.copyBufferToBuffer(solved, 0, read, 0, solved.size);
   enc.copyBufferToBuffer(camera, 0, read, solved.size, camera.size);
   device.queue.submit([enc.finish()]);
   await read.mapAsync(GPUMapMode.READ);
+  await previousBatch;
   const values = new Float32Array(read.getMappedRange());
   if (!values.every(Number.isFinite)) throw Error('Nonfinite field on mask ' + off);
   writeFileSync(dir + '/' + off + '.f32', new Uint8Array(values.buffer, 0, solved.size));

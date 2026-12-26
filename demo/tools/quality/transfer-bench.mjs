@@ -35,9 +35,9 @@ if (freeze(game, width, height) !== meta.poseHash) throw Error('Camera or scene 
 const frames = (1 + testMasks.length * cycles) * steps;
 const snapshots = [1, 4, steps];
 const screenSteps = [1, 2, 3, 4, steps - 1, steps];
-const directTest=process.env.TRANSFER_DIRECT==='1';
-const targets = directTest ? ['sparse','age','strata'] : ['sparse', 'affine', 'pairs'];
-const out = root + (directTest?'/direct-':'/bench-') + width + '-' + steps + '-' + cycles;
+const directTest = process.env.TRANSFER_DIRECT === '1';
+const targets = directTest ? ['sparse', 'age', 'strata'] : ['sparse', 'affine', 'pairs'];
+const out = root + (directTest ? '/direct-' : '/bench-') + width + '-' + steps + '-' + cycles;
 mkdirSync(out, { recursive: true });
 writeFileSync(
   out + '/settings.json',
@@ -63,7 +63,8 @@ async function create(name) {
     },
     ...(target ? { field: {} } : { profile: (device, keys) => (timer = tourProfile(device, keys, frames)) }),
   };
-  if (directTest && !target && name!=='sparse') options.transformShader=code=>directHistory(code,name);
+  if (directTest && !target && name !== 'sparse')
+    options.transformShader = (code) => directHistory(code, name);
   if (model) {
     options.seedLinks = (device, buffer) => {
       const table = readFileSync(root + '/' + name + '.bin');
