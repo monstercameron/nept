@@ -26,6 +26,24 @@ The [CPU benchmark and data](https://github.com/monstercameron/nept/tree/e6c27a2
 
 In a separate [eight-scene diagnostic](https://github.com/monstercameron/nept/blob/e6c27a246501287aa60e223826168d89606ee6ce/research/sliding_samples/results/direct.json), an optimizer saw the true current image for 400 rounds. It cut hard-edge error from 0.303% to 0.069% in that frame. Holding the resulting positions for one more frame raised error to 0.840%, versus 0.379% for the spring positions. This diagnostic has privileged access and is excluded from the rankings. A future learned placement test should use past observations to minimize error on the next frame and compare against simply shifting the grid with the predicted edge.
 
+## Adding samples where the light changes
+
+The [adaptive control and frozen settings](https://github.com/monstercameron/nept/tree/cffbc433abef312239042be335729d70ccf5eefa/research/sliding_control) passed 21 unit tests. The method splits triangles at their longest edges and checks that both sides of a shared edge agree. An initial set of measurements can locate a new shadow. A history-only variant must choose every position before seeing the current frame.
+
+These are separate **tuning** results on scenes 0–13. Each method tried twelve settings. A batch can contain many light queries. More dependent batches mean more occasions where the GPU must finish one set of measurements before the next positions are known.
+
+| Method | Mean error | Moving hard edges | Mean batches per frame |
+| --- | ---: | ---: | ---: |
+| Pilot measurements, then refine | 0.115% | 0.153% | 10.2 |
+| Pilot measurements plus rechecked history | 0.114% | 0.153% | 9.7 |
+| Place from history alone | 0.139% | 0.192% | 1.0 |
+
+The rechecked-history method narrowly won selection. Its margin over pilots alone was just 0.0005 percentage points before rounding. The one-batch version is a separate comparison with the same information available to the sliding grid. A fourth method with free access to the current image is excluded from the rankings.
+
+**Scoring correction.** At 256 × 256 some pixel centers landed exactly on sampling vertices, hiding interpolation errors. On a six-scene check, the original winner measured 0.121% at 256 and 0.181% at 1,423. At 384 the bias went the other way for the new setting, with 0.167% versus 0.145% at 1,423. The researcher withdrew the original run and repeated tuning at 457, which measured 0.146% on that check.
+
+**Decision before the paired run.** Use 457 × 457 scoring for every method on fresh development scenes 14–41 and the later test split. The 2,304-query budget stays fixed. Freeze both sets of settings. Keep the 52 test scenes sealed until the development comparison is reviewed. The sliding table above used 256, so comparing its 0.175% directly with 0.114% cannot establish a win. Neither score measures FPS.
+
 ## Why the problem is interesting
 
 **Positions change the approximation.** Moving a photon after it lands changes where power is deposited. Moving a lighting query changes where we evaluate a function. A renderer can trace from the new location and interpolate measurements over the surface without moving energy from one patch to another. In a connected grid, integrate error over physical area. An unweighted average over vertices would give extra influence to regions where the algorithm put more points.

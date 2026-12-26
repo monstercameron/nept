@@ -2,7 +2,9 @@
 
 26 December 2026 · [Research index](README.md) · [Live transport results](TRANSPORT.md)
 
-**Status at registration.** Offline teacher and validation work is assigned to a dedicated researcher. The playable renderer is unchanged. No comparison with the live WebGPU solver has run for this study.
+**First implementation.** The [offline teacher, path tracer, comparison harness and probe grid](https://github.com/monstercameron/nept/tree/62b3937075cea5f87a28857b5ef29aa664405d65/research/mover_bounce) are ready for initial validation. They use the range's WGSL through native WebGPU. The first checks cover a constant field and direct fixture lighting. Training and runtime integration wait for the settled comparison. No measured result for this candidate is available yet.
+
+Source review identified 18,403 mover vertices and a separate 2,688 fabric vertices within the shell group. The offline implementation excludes rest-pose cloth from static training. It supports both the proposed per-path gain of 0.462416 and the effective 0.924832 implied by the live sum over pairs. Check each bounce separately. A final scale factor cannot correct a multiplier that compounds with depth.
 
 **Question.** Can a moving bottle, crate or hanging disc pick up the right ceiling bounce on the first frame at its new position? Train a small network offline with a path tracer. Evaluate the network at a world position and normal, then sum the RGB responses for the live ceiling circuits. A regular grid can store the same information. The experiment has to decide whether either method earns its cost.
 
