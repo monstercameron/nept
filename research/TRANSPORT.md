@@ -75,6 +75,8 @@ After 128 warmup frames, we measured 180 more frames at 960 × 540 in each of fi
 
 ## Research branches
 
+[Next experiments in smoke lighting, robust gradient reconstruction and caustics](SCATTERING.md) covers the published evidence and the tests that could rule out each approach.
+
 Each report links to its own experiments. The timings below come from different workloads and should only be compared within each study.
 
 | Study | What we learned |

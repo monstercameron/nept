@@ -1,0 +1,32 @@
+# Where could learned light transport steps save time?
+
+26 December 2026 · Research questions and experiment plan · [Measured shoothouse results](TRANSPORT.md)
+
+A learned update earns a place only when the complete method reaches comparable image quality sooner on unseen inputs. Count setup, network evaluation, neighborhood construction, reconstruction and fallback work. Separate CPU and GPU results. The following are proposed studies. No prototype speedup or novelty is claimed.
+
+## 1. Multiple scattering inside moving smoke
+
+**Why start here.** The range already computes [ceiling light shafts and distance haze](../demo/src/range/range.wgsl). Its [smoke shader](../demo/src/range/transients.wgsl) samples the irradiance buffer behind the particle and adds local transient lights at the particle center. This can make a smoke puff change color when the camera moves past a bright surface. A world-space volume could reduce that dependency and carry light into the interior of a plume. Test that prediction by changing only the background behind a fixed plume.
+
+**What to solve.** For fixed optical properties, the underlying radiative transfer equation is linear in radiance. Flux-limited diffusion (FLD) introduces a nonlinear approximation by adjusting the diffusion coefficient with the local field and its gradient. It loses directional information. Keep the narrow flashlight beam and single scattering on a directional path. Use FLD for diffuse multiple scattering where a cloud is optically thick enough to warrant it. Do not assume a training energy exists. A smaller equation residual can still give a worse picture.
+
+- Start with 48 × 16 × 96 cells, or 73,728 unknowns per scalar channel. On an illustrative 16 × 4 × 32 metre volume, cells are about 33 × 25 × 33 cm. Check a denser local grid around the plume before drawing conclusions about small muzzle puffs.
+- Compare relaxed red-black iterations, nonlinear multigrid using the full approximation scheme, and a shared cell update conditioned on current and previous residuals and the previous step. Include a tuned constant update. Use the same discretization and boundary conditions. Check that empty air and an extinguished source cannot create light.
+- Separate **solver error** against the converged discrete FLD solution from **image error** against an independently integrated volumetric reference. Compare single scattering alone, especially through thin haze. Check for light leaks across walls, camera-dependent color, lag after a flash and missing bright features.
+- Split by plume and source trajectory. Test dense clouds, sparse haze, sharp transitions, a source switching off and a previously empty region filling with smoke. Report cold and warm starts and time to matched error. Drop the learned update if it loses to multigrid. If the converged approximation makes the image worse, reconsider the approximation itself.
+
+**Evidence.** [Koerner et al. (2014), sections 6–7](https://arxiv.org/pdf/1403.8105#page=9) measured the full pipeline including source generation and ray marching. Their fluid example took 0.7 seconds on a GTX TITAN. They suggested nonlinear multigrid. [Song, Liu and Zhang (2026), sections 4–5](https://arxiv.org/pdf/2604.23265#page=16) tested learned preconditioning of a different transport discretization on a 32 × 32 domain with four discrete directions. Figure 5 shows roughly an order of magnitude fewer GMRES iterations than block Jacobi in the diffusion regime. The paper reports poor generalization in transport and interface regimes. That figure cannot predict 3D FLD frame time. [Deep Scattering (2017)](https://arxiv.org/abs/1709.05418) already demonstrated learned prediction of cloud radiance.
+
+## 2. Robust reconstruction from image gradients
+
+The [earlier weighted L2 study](https://github.com/monstercameron/nept/tree/research/opus-gradient/research/gradient) found that the network was never fastest in eight tests. L1 penalizes large gradient errors less aggressively than squared error, so it may handle rare bright outliers differently.
+
+[Wang et al. (2026), page 8](https://projects.shuangz.com/ReSTIR-GDPT-eg26/ReSTIR-GDPT-eg26.pdf#page=8) report 300 ms for L1 reconstruction and 11 ms for L2 at 1080p on an RTX 5090. Their equal-time comparison against the primal baseline charges L2 timing. [Josse et al. (2025)](https://joeylitalien.com/publications/ank) also studied learned kernels for gradient rendering. Test robust primal-dual or reweighted multigrid methods against variance-weighted L2 at equal total time. Inspect isolated fireflies, thin bright lines and temporal lag. Only pursue a learned step if the robust objective produces a visible advantage.
+
+## 3. Moving photons to reduce noise in caustics
+
+[Spencer and Jones (2013)](https://doi.org/10.1145/2421636.2421643) already move photons to improve density estimates. [Benoist et al. (2026)](https://justinbenoist.github.io/publications/nppm.html) learn progressive photon reconstruction. Here the question is whether learned displacements preserve a narrow moving band of focused light at lower cost than tuned relaxation or direct density estimation. Compare equal photon budgets and include neighbor search. Measure integrated flux, peak position, width, contrast and time stability. Reject smoother results if they widen or displace the caustic.
+
+## 4. Defer learned path guiding
+
+[Derevyannykh](https://arxiv.org/abs/2112.09728) reports eight parameters per pixel and less than 1.5 ms for guiding at 1080p on an RTX 2070. That is a useful baseline for a path tracer. The range gathers diffuse links at surface vertices and reuses them, so a screen-space guide is not a direct replacement. First demonstrate that guiding those particular rays saves more time than storing, updating and sampling the guide.
