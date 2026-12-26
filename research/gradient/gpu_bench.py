@@ -20,6 +20,7 @@ from data import error, problem
 JACOBI = (1, 2, 4, 8, 12, 16, 20, 24, 32, 48)
 LOCAL = (1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 32)
 MULTI = (1, 2, 3, 4, 5, 6, 8, 10)
+INNER = 8
 
 
 def agreement(k, name="spheres", size=64, spp=4):
@@ -46,7 +47,7 @@ def main():
     ap.add_argument("--local-iters", type=int, default=32)
     ap.add_argument("--methods", nargs="+", default=["jacobi_pcg", "mgpcg_v02", "mgpcg_v11", "mgpcg_v22",
                                                      "const_v1", "net_v1", "net_v1_dist", "const_local", "net_local"])
-    ap.add_argument("--repeats", type=int, default=15)
+    ap.add_argument("--repeats", type=int, default=9)
     ap.add_argument("--out", default="gpu")
     a, begin = ap.parse_args(), perf_counter()
     todo = {m: v for m, v in methods().items() if m in a.methods}
@@ -97,8 +98,9 @@ def main():
         for r in range(a.repeats+2):                      # the first two repeats are warm-up
             for k in (order if r % 2 else order[::-1]):
                 t0 = gpu.sync()
-                graphs[k][0].replay()
-                t = gpu.sync()-t0
+                for _ in range(INNER):                    # single replays of 1-5 ms were too jittery
+                    graphs[k][0].replay()
+                t = (gpu.sync()-t0)/INNER
                 if r > 1:
                     times[k].append(t)
         half = [draw(a.reference//2, seed, False)[..., :3].cpu().numpy()/(a.reference//2) for seed in (901, 902)]
@@ -115,6 +117,7 @@ def main():
                 xs.append(graphs[m, n][1].cpu().numpy())
             row["methods"][m] = dict(
                 steps=steps[m], ms=[median(times[m, n]) for n in steps[m]],
+                ms_range=[(min(times[m, n]), max(times[m, n])) for n in steps[m]],
                 gap=[native.gap(prob, x, exact)/start for x in xs],
                 error_pct=[error(x, ref, look) for x in xs])
             v = row["methods"][m]
