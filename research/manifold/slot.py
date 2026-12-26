@@ -27,16 +27,16 @@ def stages():
         yield f"train_{a}", ["train.py", a, str(SECONDS), "0"], THREE
     for s in ("glints", "mirror", "frosted", "caustic", "pool"):  # first slot
         yield f"bench_{s}", ["bench.py", s, "0"], ONE
-    # Second slot. Weights "1" are the best warm start trained more than five times longer.
-    yield "train_local_1", ["train.py", "local", "240", "1"], THREE
+    # Second slot. Weights "1" are the best warm start trained 210 s instead of 45 s.
+    yield "train_local_1", ["train.py", "local", "210", "1"], THREE
     for s, v in (("pool", .05), ("glints", .05), ("caustic", .15)):
         yield f"motion_{s}", ["motion.py", s, str(v), "1", "local"], ONE
     for s in ("pool", "frosted"):
         yield f"bench_{s}_1", ["bench.py", s, "1", "local"], ONE
-    yield "train_grad", ["train.py", "grad", str(SECONDS), "0"], THREE
-    yield "iterate", ["iterate.py", "0"], THREE
     for s in ("glints", "slabs", "lens", "water"):
         yield f"bench_{s}_1", ["bench.py", s, "1", "local"], ONE
+    yield "train_grad", ["train.py", "grad", str(SECONDS), "0"], THREE
+    yield "iterate", ["iterate.py", "0"], THREE
 
 
 def main(minutes, last):

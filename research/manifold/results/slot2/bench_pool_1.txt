@@ -1,0 +1,29 @@
+pool ns: slope, +curvature, Newton iteration, SMS iteration, network {'local': [45.3, 48.3, 190.9, 493.0, 1434.2]}
+
+pool/ripple: 60/60 problems with paths, mean 1.7, max 9
+arm                                us/try valid% us/valid  iter  eval     t50      t90  eval90  t90 vs classical (95%)  tie at us/eval
+SMS defaults                         2.13   10.5    20.33   3.3  32.4    20.6    125.4    1907  10.60 [5.47, 15.85]  never
+classical, fewest us per path        0.96   57.6     1.67   4.6  14.8     1.1     43.8     674   3.69 [2.27, 8.10]  never
+classical, fastest discovery         1.24   56.3     2.20   5.7  18.7     1.4     11.6     176   1.00 [1.00, 1.00]  0.00
+learned local                        2.78   61.0     4.55   7.0  21.7     2.8     20.3     158   1.75 [1.27, 2.01]  0.49
+same start, no local network         1.46   44.6     3.27   7.2  22.6     2.5     14.8     230   1.29 [0.70, 1.74]  never
+identical settings (noise check)     1.45   44.6     3.26   7.2  22.6     2.5     14.8     230   1.28 [0.70, 1.74]  never
+
+pool/choppy: 60/60 problems with paths, mean 14.2, max 35
+arm                                us/try valid% us/valid  iter  eval     t50      t90  eval90  t90 vs classical (95%)  tie at us/eval
+SMS defaults                         2.57    5.1    50.14   3.9  36.2  1910.3      inf     inf    nan [nan, nan]  never
+classical, fewest us per path        1.12   38.0     2.95   5.3  17.4   464.7      inf     inf    nan [nan, nan]  never
+classical, fastest discovery         1.35   25.7     5.25   6.0  20.3    82.9      inf     inf    nan [nan, nan]  never
+learned local                        3.18   45.2     7.05   8.6  27.1   103.1      inf     inf    nan [nan, nan]  never
+same start, no local network         1.74   34.3     5.08   8.5  27.0    61.6      inf     inf    nan [nan, nan]  never
+identical settings (noise check)     1.74   34.3     5.06   8.5  27.0    61.4      inf     inf    nan [nan, nan]  never
+
+pool/hammered: 60/60 problems with paths, mean 3.7, max 13
+arm                                us/try valid% us/valid  iter  eval     t50      t90  eval90  t90 vs classical (95%)  tie at us/eval
+SMS defaults                         2.29    7.6    30.03   3.6  34.1    60.5   1045.4   15535  17.95 [7.69, inf]  never
+classical, fewest us per path        1.00   54.7     1.83   4.8  15.5     4.1      inf     inf    inf [3.43, inf]  never
+classical, fastest discovery         1.30   42.3     3.07   5.8  19.6     4.8     53.5     804   1.00 [1.00, 1.00]  0.00
+learned local                        2.87   56.0     5.12   7.5  23.2     7.4     89.7     726   1.64 [1.41, 2.31]  0.46
+same start, no local network         1.56   38.0     4.10   7.6  23.9     6.8     53.6     822   1.01 [0.79, 1.21]  never
+identical settings (noise check)     1.55   38.0     4.08   7.6  23.9     6.8     53.4     822   1.00 [0.79, 1.21]  0.00
+10s
