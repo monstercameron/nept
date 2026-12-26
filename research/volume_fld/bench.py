@@ -282,8 +282,8 @@ def render(args):
     for kind, seed in HELDOUT:
         items = frames(kind, seed, args.device)
         first = opening(items[0])
-        runs = {f"{m}_warm_{k}": play(items[1:], make(m, settings[m]), k, "warm", first=first)[0]
-                for m, k in (("rb", 8), ("rb", 24), ("fas", 1))}
+        runs = {f"{m}_{s}_{k}": play(items[1:], make(m, settings[m]), k, s, first=first)[0]
+                for m, s, k in (("rb", "warm", 8), ("rb", "scaled", 8), ("rb", "scaled", 24), ("fas", "warm", 1))}
         for f in (OFF, FRAMES-1):
             extra = [(n, out[f-1]) for n, out in runs.items()]
             rows.append(dict(scene=kind, frame=f, reference=items[f]["info"],

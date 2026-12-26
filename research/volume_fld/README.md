@@ -1,13 +1,130 @@
 # Multiple scattering in moving smoke with flux-limited diffusion
 
-**Status: UNTESTED.** Design, solver, training and benchmark code only. Nothing in this folder has been executed, not
-even imported. There are no results, and no speed or quality claim is made. The runs wait for the shared experiment slot.
+**Question.** How fast can multiply scattered light in a moving plume reach a fixed error on a 48 x 16 x 96 grid, does a
+small learned start value help after its own cost, and how close is the converged answer to real transport?
 
-## Question
+**Answer.**
 
-How fast can the multiply scattered light in a moving plume be brought to a fixed error on a small grid, and does a
-small learned start value save time after its own cost is counted? Separately: how close is the converged diffusion
-answer to real transport, and when is single scattering alone enough?
+- **Use old light, rescaled by the change in total source, then relax.** This takes 0.46-0.80 ms per frame for 5%
+  worst-frame error in the smoke on five of six unseen scenes, and 2.52 ms when a flash switches off.
+- **The learned start is a no-go.** It never beat the cheaper of plain and rescaled history at either error target.
+- **Multigrid is for cold starts and sudden changes.** One V-cycle costs about 2 ms here, mostly kernel launches.
+- **The diffusion model is the limit.** Its converged images are 8-23% off path tracing. A solver error of a few percent
+  does not show.
+
+These are solve times on one GPU in one implementation. Direct-light baking is not included and was not timed. Nothing
+here predicts the cost in WebGPU, and the game was not touched.
+
+## Results
+
+NVIDIA RTX Spark N1X, PyTorch 2.15.0+cu135, compiled float32 kernels. Times are medians in ms for a whole frame with
+the number of sweeps or cycles in parentheses. Errors are the worst of 15 moving frames, against float64 references.
+
+**Light scattered by smoke, 5% / 1% error.** This is what the image sees.
+
+| Scene | Relaxation, plain history | Relaxation, **rescaled** | Relaxation, learned | FAS, plain | Frozen-D V-cycle, plain |
+|---|---:|---:|---:|---:|---:|
+| thick | 0.68 (8) / 1.32 (16) | 0.79 (8) / **1.04** (12) | 1.40 (8) / 1.53 (16) | 2.40 (1) / 4.53 (2) | 2.20 (1) / 3.75 (2) |
+| thin | 0.65 (8) / 3.92 (48) | **0.51** (4) / **1.27** (12) | 1.10 (8) / 4.49 (48) | 2.12 (1) / 2.12 (1) | 1.87 (1) / 3.57 (2) |
+| transition | 1.74 (24) / 3.23 (48) | **0.73** (8) / **1.73** (24) | 2.36 (24) / 3.92 (48) | 2.16 (1) / 4.44 (2) | 2.12 (1) / 6.66 (3) |
+| flash off | 19.09 (256) / fails, 3.7% | **2.52** (32) / **3.67** (48) | 19.80 (256) / fails, 3.0% | 6.66 (3) / 9.02 (4) | 5.98 (3) / 12.01 (6) |
+| jet, new shape | **0.44** (4) / **0.70** (8) | 0.49 (4) / 0.80 (8) | 0.80 (4) / 1.06 (8) | 2.25 (1) / 2.25 (1) | 1.94 (1) / 4.24 (2) |
+| sharp interface | **0.44** (4) / **0.64** (8) | 0.47 (4) / 0.76 (8) | 0.77 (4) / 1.04 (8) | 2.02 (1) / fails, 2.1% | 1.84 (1) / 1.84 (1) |
+
+**Fluence in the whole volume, clear air included, 5% / 1% error.** Much harder, and hidden by the table above.
+
+| Scene | Relaxation, plain | Relaxation, rescaled | FAS, plain | Frozen-D V-cycle, plain |
+|---|---:|---:|---:|---:|
+| thick | 0.68 / 6.95 | 0.79 / 4.56 | 2.40 / 4.53 | 2.20 / 3.75 |
+| thin | 2.42 / fails, 1.2% | 0.51 / 2.11 | 2.12 / 4.21 | 1.87 / 3.57 |
+| transition | 6.91 / fails, 1.8% | 0.94 / 3.74 | 2.16 / 6.46 | 2.12 / 6.66 |
+| flash off | fails, 35% | 18.84 / fails, 4.4% | 6.66 / 14.21 | 8.20 / 12.01 |
+| jet | 0.44 / 1.85 | 0.49 / 2.36 | 2.25 / fails, 1.1% | 1.94 / 4.24 |
+| sharp | 0.44 / 2.18 | 0.47 / 0.76 | 2.02 / fails, 2.4% | 1.84 / 1.84 |
+
+"Fails" gives the best error reached, with up to 256 sweeps or 8 cycles for warm starts.
+
+**Cold starts** to 5% in smoke: FAS 6.9-13.4 ms, frozen-D 10.8-15.7 ms, relaxation 6.1-77 ms.
+
+### Why the learned start fails
+
+A shared network of 513 weights reads local and restricted residuals, source and density changes and history. It runs in
+one kernel. Its start is used only if the squared residual is smaller than that of the old light.
+
+- On validation scenes it cut the training loss from 0.92 to 0.17. On unseen thin, transition and jet scenes, the
+  residual check rejected **every** correction at the budgets inspected (4 and 8 sweeps, 1 V-cycle).
+- It was accepted in a third to a half of the flash-off frames and did lower their error, but rescaling with one global
+  number did better over the sequence at a fraction of the cost.
+- Features, network and check add roughly 0.3-0.4 ms, about as much as five sweeps.
+- A smaller residual is not a smaller error, so the check may also reject useful corrections. That was not separated.
+
+One small network, one loss and two seeds were tried. This rules out this design, not every learned FLD solver.
+
+### Real accuracy, against path tracing
+
+Image error in % with 2,048 paths per pixel. Noise is included in every column, so thin smoke is barely resolved.
+
+| Scene, frame | Light from orders 2+ | Path noise | Single only | Converged FLD | Rescaled, 8 sweeps | Rescaled, 24 sweeps |
+|---|---:|---:|---:|---:|---:|---:|
+| thick, 8 | 59 | 2.1 | 53.3 | 21.5 | 21.3 | 21.3 |
+| thin, 8 | 20 | 7.7 | 16.4 | 9.2 | 9.2 | 9.2 |
+| transition, 8 | 65 | 9.8 | 63.9 | 14.0 | 13.8 | 13.9 |
+| transition, 15 | 20 | 6.3 | 15.1 | 7.6 | 7.5 | 7.6 |
+| flash off, 8 (first dark frame) | 52 | 3.0 | 41.5 | 12.9 | **19.0** | 12.8 |
+| flash off, 15 | 69 | 6.0 | 69.4 | 8.7 | 8.7 | 8.7 |
+| jet, 8 | 57 | 1.8 | 56.4 | 21.8 | 21.8 | 21.8 |
+| sharp, 8 | 77 | 11.4 | 73.4 | 20.3 | 20.2 | 20.3 |
+
+Eight sweeps take 0.73-0.80 ms and 24 take 1.68-2.11 ms. A fixed 8 with 24 after a lamp jump would fit these data. That
+rule was read off the held-out scenes, so it needs a fresh test.
+
+### When single scattering is enough
+
+One unseen plume scaled from clear to dense, albedo 0.96, viewed across the hall. Mean optical depth is over the pixels
+with smoke.
+
+| Mean optical depth | Light missing without orders 2+ | Path noise | Single-only error | FLD error |
+|---:|---:|---:|---:|---:|
+| 0.14 | 6% | 10.1 | 10.8 | 10.0 |
+| 0.28 | 11% | 7.4 | 10.5 | 7.6 |
+| 0.71 | 22% | 5.9 | 17.4 | 8.7 |
+| 1.4 | 34% | 3.9 | 25.6 | 10.4 |
+| 2.8 | 46% | 3.7 | 35.4 | 13.0 |
+| 7.1 | 60% | 2.9 | 48.2 | 14.6 |
+| 14 | 68% | 3.4 | 59.7 | 14.2 |
+| 28 | 78% | 3.3 | 72.2 | 8.6 |
+
+Below a mean depth of about 0.15, dropping multiple scattering loses about 6% of the light and FLD's advantage is
+within the noise. Above about 0.3 FLD is clearly better. The limit depends on albedo, and only one was tried.
+
+## Correctness
+
+- All 12 tests pass on the final code: limiter bounds, power balance, the classical point source, compiled against
+  PyTorch operator, nonnegative and finite fields up to 100/m extinction, exact darkness without a source, and single
+  scattering against the path tracer. No run on held-out scenes gave a negative or non-finite value.
+- **References:** relative residual at most 1e-6, confirmed by a separate PyTorch operator. A doubled start returns to
+  the same field within 7e-7. Relaxation from below agrees within 0.07% in smoke, but only within 0.1-2.6% over the whole
+  volume, because it stalls in clear air.
+- **Not every start works.** From a uniform field 10 times too bright, relaxation did not converge in 20,000 sweeps on
+  any scene, and frozen-D multigrid not in 512 cycles on five of six. A single solution from every start is not claimed.
+- **FAS stalls** in a limit cycle. On single training frames it stopped at residuals of 5e-5 to 1e-2. The frozen-D cycle keeps
+  converging, which is why it makes the references.
+- **Over-relaxation needs care.** The tuned factor is 1.8 for warm starts and 1.4 for cold ones. At 1.9 the error no
+  longer falls steadily.
+- **Classical diffusion** was computed too, but its solves stopped at residuals of 0.006-0.1. Those columns in the JSON
+  files are not converged and are not used here.
+
+## What changed during the study
+
+- The first version in eager PyTorch took 100-300 ms per V-cycle, almost all launch overhead. The stencils were rewritten
+  as compiled kernels before any held-out run.
+- The relaxation factor was tuned on a grid up to 1.2 at first. Widening it to 1.9 made the classical baseline about
+  three times faster at 5%, and changed the winner.
+- The network was trained twice. The first loss was dominated by flash-off frames, seen on validation scenes only. The
+  committed `model.json` comes from the second loss, in the same process as `solve.json`. The first was never run on
+  held-out scenes.
+- Baselines were run on the held-out scenes once before the learned start was trained. Neither the network nor any
+  setting was changed because of them.
 
 ## Prior work
 
@@ -52,18 +169,17 @@ Steady, one wavelength, isotropic scattering. For the fluence `phi` of light sca
 
 ## Methods
 
-All use the operator in [fld.py](fld.py) on the fine grid and stop at the same fixed point.
+All use the same fine operator, compiled in [fld.cu](fld.cu) and checked against [fld.py](fld.py).
 
 | Name | Method |
 |---|---|
-| `rb` | Red/black relaxation with over-relaxation, coefficients refreshed for each color, as in the 2014 paper |
+| `rb` | Red/black relaxation with over-relaxation. Each color refreshes its own `D`, as in the 2014 paper |
 | `fas` | V-cycle of the full approximation scheme with the same smoother and rediscretized coarse levels down to 3 x 1 x 6 |
 | `picard` | Same V-cycle with `D` frozen on all levels during a cycle |
 
 Starts: `cold` is a small constant. `warm` is the method's own last frame. `scaled` multiplies it by the change in total
-source. `learned` applies a shared per-cell network (about 1,000 weights) that sees local and restricted residuals, source
-and density changes and the last increment. It outputs a bounded log factor, so values stay positive. The start with the
-smaller residual, corrected or plain, is kept. The network changes the start only, never the equation.
+source. `learned` applies the shared network, a bounded log factor that keeps values positive, or falls
+back to plain history. It changes the start only, never the equation.
 
 ## Protocol
 
@@ -82,15 +198,14 @@ below the model error buys nothing visible, so the time at 5% solver error matte
 Light baking is shared and listed separately. Error targets use the worst frame after the first. The iteration count is
 picked with knowledge of the reference, equally for all methods.
 
-**Limits known in advance.** PyTorch in eager mode launches many small kernels, and red/black passes compute both colors
-and discard one. Ratios between methods hold for this implementation and device only. CPU timings say nothing about a GPU,
-and neither says what a WebGPU version would cost. Coarse levels in particular pay launch overhead, not arithmetic.
+**Limits.** Ratios between methods hold for this implementation and device only. Coarse grids pay launch overhead, not
+arithmetic. CPU timings were not taken and would say nothing about a GPU.
 
 **Stop rules.** Drop the network if `scaled` or plain `warm` reaches the same worst-frame error in the same time. Drop FLD
 for a density range if single scattering is within the path tracing error target there, or if FLD is no closer to the
 path-traced image than single scattering.
 
-## Running, once the slot is granted
+## Running
 
 From this folder, with the environment in `research/README.md`:
 
@@ -103,4 +218,5 @@ python bench.py render
 python bench.py fallback
 ```
 
-Each step writes one JSON file to `results/`.
+Each step after the tests writes one JSON file to [results](results). `report.py` prints the equal-error table and
+`probe.py` the residual history of single frames.
