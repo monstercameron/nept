@@ -6,6 +6,8 @@ import { InteractiveRange } from '../src/range/gameplay.js';
 import { createRangePhysics } from '../src/range/physics.js';
 import { projectile, flightStep, advance, contact, launchSpeed, roundMass } from '../src/range/projectile.js';
 import { Transients, maxLights } from '../src/range/transients.js';
+import { blast, stepOrdnance } from '../src/range/ordnance.js';
+import { maxBlasts } from '../src/range/blasts.js';
 import { barrelTip } from '../src/range/flashlight.js';
 import { first, count } from '../src/range/banner-mesh.js';
 const file = (name) => readFileSync(new URL('../public/range/' + name, import.meta.url));
@@ -158,6 +160,121 @@ test('direct chain contact throws moving lights that cool to zero', () => {
   pass.pack(g.frame, g.poses, g);
   assert.equal(pass.lights, 0);
 });
+test('a burning vent follows its puncture and its light ends at detonation', () => {
+  const g = new InteractiveRange(assets);
+  const tank = g.groups[16];
+  const shot = shoot(g, tank.center.clone().add(new Vector3(0, 0.055, 0)));
+  tick(g, 6);
+  assert.equal(shot.group.id, tank.id);
+  assert.ok(tank.jet);
+  close(tank.jet.local.clone().applyMatrix4(tank.node.matrixWorld).distanceTo(shot.point), 0);
+  const first = g.fx.find((bit) => bit.kind === 8);
+  assert.ok(first);
+  close(first.time, tank.jet.start + 1 / 60);
+  assert.ok(first.v.dot(tank.jet.direction) > 0 && first.gravity < 0);
+  assert.ok(g.fx.some((bit) => bit.kind === 11 && bit.time === tank.jet.start));
+  const original = first.origin.clone();
+  tank.node.matrixWorld.makeRotationY(0.7).setPosition(tank.center).multiply(tank.unpivot);
+  const hole = tank.jet.local.clone().applyMatrix4(tank.node.matrixWorld);
+  const normal = tank.jet.normal.clone().transformDirection(tank.node.matrixWorld);
+  g.clock += 1 / 30;
+  stepOrdnance(g, 1 / 30);
+  g.frame[67] = g.clock;
+  g.frame[70] = 0; // Isolate the jet from the earlier muzzle impulse.
+  const last = g.fx.filter((bit) => bit.kind === 8).at(-1);
+  close(first.origin.distanceTo(original), 0);
+  close(last.origin.distanceTo(hole.addScaledVector(normal, 0.008)), 0);
+  assert.ok(last.origin.distanceTo(original) > 0.02);
+  const pass = new Transients();
+  const data = pass.pack(g.frame, g.poses, { groups: g.groups });
+  assert.equal(pass.lights, 1);
+  assert.equal(pass.waves, 0);
+  const emitter = last.origin.clone().addScaledVector(normal, 0.095);
+  emitter.y += 0.023;
+  close(emitter.distanceTo(new Vector3().fromArray(data)), 0);
+  assert.ok(data[8] > data[9] && data[9] > data[10] && data[10] > 0);
+  tick(g, 72);
+  assert.ok(tank.broken && g.blasts.length);
+  assert.equal(tank.jet, null);
+  g.reset();
+  pass.pack(g.frame, g.poses, g);
+  assert.equal(pass.lights, 0);
+});
+
+test('fuel jet density and plume velocities are independent of simulation frequency', () => {
+  let reference;
+  for (const hz of [30, 60, 120, 240]) {
+    const g = new InteractiveRange(assets);
+    shoot(g, g.groups[16].center);
+    tick(g, 3);
+    const start = g.groups[16].jet.start;
+    g.fx = g.fx.filter((bit) => bit.kind !== 8);
+    const next = g.groups[16].jet.next;
+    for (let i = 0; i < hz / 5; i++) g.update(1 / hz, 16 / 9);
+    const flames = g.fx.filter((bit) => bit.kind === 8);
+    assert.equal(flames.length, 24);
+    assert.ok(next > start);
+    for (const [i, bit] of flames.entries()) close(bit.time, next + Math.floor(i / 2) / 60);
+    const plume = flames.map((bit) => [...bit.v.toArray(), bit.size]);
+    reference ??= plume;
+    assert.deepEqual(plume, reference);
+  }
+});
+
+test('a secondary vent emerges on the side facing away from the pressure wave', () => {
+  const g = new InteractiveRange(assets);
+  const tank = g.groups[16];
+  const axis = new Vector3(1, 0, 0);
+  blast(g, tank.center.clone().addScaledVector(axis, -0.6), 5, 170);
+  tick(g, 5);
+  assert.ok(tank.jet && !tank.broken);
+  const vent = tank.jet.local.clone().applyMatrix4(tank.node.matrixWorld);
+  const offset = vent.sub(tank.center);
+  assert.ok(offset.x > 0.08 && offset.x < tank.half[0] + 0.01);
+  close(offset.y, 0);
+  close(offset.z, 0);
+  close(tank.jet.direction.dot(axis), 1);
+  g.reset();
+  assert.equal(tank.jet, null);
+  assert.equal(g.fx.length, 0);
+});
+
+test('overlapping jet, muzzle, blast and spark lights fit with blast fronts first', () => {
+  const g = new InteractiveRange(assets);
+  const pass = new Transients();
+  const tanks = g.groups.filter((o) => o.kind === 8);
+  for (const tank of tanks) {
+    tank.igniteAt = 1;
+    tank.jet = { start: 0, origin: tank.center, direction: new Vector3(0, 0, -1) };
+  }
+  g.frame[67] = 0.1;
+  g.frame[70] = 1;
+  const blasts = Array.from({ length: maxBlasts }, (_, i) => ({
+    p: new Vector3(i, 0, 0),
+    time: 0,
+    reach: 5,
+    power: 170,
+    radius: 2,
+  }));
+  const fx = Array.from({ length: 4 }, (_, slot) => ({
+    kind: 40,
+    spark: 1,
+    slot,
+    origin: g.eye,
+    v: new Vector3(),
+    gravity: 9.81,
+    time: 0,
+    life: 1,
+    size: 0.01,
+  }));
+  const data = pass.pack(g.frame, g.poses, { groups: tanks, blasts, fx });
+  assert.equal(pass.lights, maxLights);
+  assert.equal(data[15], maxLights);
+  assert.equal(pass.waves, maxBlasts);
+  for (let i = 0; i < maxBlasts; i++) assert.equal(data[(1 + i) * 16 + 12], 2);
+  assert.ok(data.every(Number.isFinite));
+});
+
 test('banner collision follows the last displayed pose and applies the impulse in rest space', () => {
   const g = new InteractiveRange(assets);
   const points = [];

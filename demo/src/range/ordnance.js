@@ -105,8 +105,56 @@ function hide(game, o) {
   o.broken = true;
   o.restoreAt = game.clock + ([8, 26, 28].includes(o.kind) ? 18 : 14);
   o.igniteAt = Infinity;
+  o.jet = null;
   game.transforms[o.id * 20 + 19] = 0;
   game.marks = game.marks.filter((m) => m.g !== o);
+}
+
+// The hole belongs to the moving cylinder. Old flame particles keep their
+// launch position as the next ones follow the current rigid transform.
+function startJet(o, point, normal, time) {
+  const inverse = o.node.matrixWorld.clone().invert();
+  // Visual variation must not consume the recoil and fracture sequence.
+  let seed = (o.id * 127 + Math.round(time * 1000)) >>> 0;
+  o.jet = {
+    local: point.clone().applyMatrix4(inverse),
+    normal: normal.clone().transformDirection(inverse),
+    origin: point.clone(),
+    direction: normal.clone(),
+    start: time,
+    next: time + 1 / 60,
+    random: () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
+  };
+}
+
+function emitJet(game, o) {
+  const jet = o.jet;
+  jet.direction.copy(jet.normal).transformDirection(o.node.matrixWorld);
+  jet.origin.copy(jet.local).applyMatrix4(o.node.matrixWorld).addScaledVector(jet.direction, 0.008);
+  // Two particles per 1/60 s at every display rate. Backdate emissions
+  // between updates so the jet stays continuous on a slow frame.
+  while (jet.next <= game.clock + 1e-9) {
+    // Pressure sends a narrow stream outward. Buoyancy curves the cooling
+    // tail upward, independently of the gravity used for metal fragments.
+    const rand = jet.random;
+    for (let i = 0; i < 2; i++) {
+      const v = new V(rand() - 0.5, rand() - 0.5, rand() - 0.5);
+      v.addScaledVector(jet.direction, -v.dot(jet.direction));
+      v.addScaledVector(jet.direction, 1.15 + rand() * 1.15);
+      v.y += 0.21;
+      game.fx.push({
+        origin: jet.origin.clone(),
+        v,
+        kind: 8,
+        time: jet.next,
+        size: 0.027 + rand() * 0.019,
+        life: 0.24,
+        gravity: -4,
+      });
+    }
+    jet.next += 1 / 60;
+  }
+  if (game.fx.length > 256) game.fx.splice(0, game.fx.length - 256);
 }
 
 export function shatter(game, o, impact) {
@@ -151,7 +199,7 @@ function strike(game, shot, o, p, normal, dir, vertex, impulse, power, surface) 
   } else if (k === 8) {
     if (!Number.isFinite(o.igniteAt)) game.play?.('gas_jet', 0.25, 1, p);
     o.igniteAt = Math.min(o.igniteAt, t + (Number.isFinite(o.igniteAt) ? 0.02 : 0.62));
-    o.jet = normal;
+    startJet(o, p, normal, t);
   } else if (k === 9 || k === 11 || k === 13 || k === 27) points = 10;
   else if (k === 14) {
     points = 75;
@@ -200,7 +248,17 @@ function strike(game, shot, o, p, normal, dir, vertex, impulse, power, surface) 
     );
     const hard = ring || k === 15 || o.material?.hardness > 0.45 || material === 11;
     const count = hard ? 22 : material === 7 ? 8 : material === 0 ? 4 : 0;
-    burst(game, p, material, normal, hard ? 5 : k ? 14 : 9, k ? 3 : 2, hard ? 0.004 : 0.009, 0.6);
+    // A cylinder sheds steel chips on impact. Only vented fuel is emissive.
+    burst(
+      game,
+      p,
+      k === 8 ? 11 : material,
+      normal,
+      hard ? 5 : k ? 14 : 9,
+      k ? 3 : 2,
+      hard ? 0.004 : 0.009,
+      0.6,
+    );
     if (count) sparks(game, p, normal, dir, count, power * (hard ? 1 : 0.38));
     if (k === 0 || ring || k === 15 || k === 19 || k === 11) {
       const v = dir.clone().reflect(normal).multiplyScalar(1.7).addScaledVector(up, 0.7);
@@ -440,7 +498,13 @@ function sweep(game, w, dt) {
       dir = o.center.clone().sub(p).normalize();
     if (k === 8 && d < 1.55 * rb && !Number.isFinite(o.igniteAt)) {
       o.igniteAt = game.clock + 0.1 + Math.random() * 0.25;
-      o.jet = dir;
+      // A pressure wave has no projectile intersection. Start the secondary
+      // flame on the far side of the cylinder, along the outgoing wave.
+      const axis = dir.lengthSq() > 0 ? dir : up;
+      const outside = o.center.clone().addScaledVector(axis, Math.hypot(...o.half));
+      game.ray.set(outside, axis.clone().negate());
+      const hit = game.ray.intersectObject(o.node, false)[0];
+      startJet(o, hit?.point ?? outside, axis, game.clock);
     } else if (breakable(k) && d < rb) {
       shatter(game, o);
       game.award(25);
@@ -475,8 +539,8 @@ export function stepOrdnance(game, dt) {
       hide(game, o);
       game.award(75);
       blast(game, o.center, 5, 170);
-    } else if (Number.isFinite(o.igniteAt)) {
-      burst(game, o.center.clone().addScaledVector(o.jet, 0.17), 8, o.jet, 2, 2.4, 0.035, 0.24);
+    } else if (o.jet) {
+      emitJet(game, o);
     } else if (t < o.sprayUntil) {
       const jet = new V(0, 0.2, -1).transformDirection(o.node.matrixWorld);
       burst(game, o.center, 7, jet, 2, 1.7, 0.004, 0.6);

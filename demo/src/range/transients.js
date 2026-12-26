@@ -4,7 +4,8 @@ import { barrelTip } from './flashlight.js';
 
 // A record contains center/radius, velocity/type, linear color/age and
 // effect parameters. Only the leading light records need shadow maps.
-export const maxLights = 1 + maxBlasts + 4;
+const maxJets = 6; // All six propane cylinders can burn during a chain reaction.
+export const maxLights = 1 + maxBlasts + 4 + maxJets;
 export const shadowSize = 96;
 const stride = 16,
   maxBits = 256;
@@ -34,7 +35,7 @@ export class Transients {
   // Use the same ballistic positions for each streak and its light. Bound
   // shadow cost by sampling four persistent members of the plume. The others
   // contribute to the radiance of their group as they cool.
-  pack(frame, poses, { fx: particles = [], marks = [], bodies = [], blasts = [] } = {}) {
+  pack(frame, poses, { fx: particles = [], marks = [], bodies = [], blasts = [], groups = [] } = {}) {
     const flash = frame[70],
       time = frame[67],
       p = this.center;
@@ -48,6 +49,20 @@ export class Transients {
     }
     this.waves = 0;
     for (let i = 0; i < Math.min(blasts.length, maxBlasts); i++) blastLight(this, blasts[i], time);
+    // Keep blast records consecutive for pressureWarp. Each burning vent
+    // then gets one shadow map and the same first-hit bounce as a spark.
+    let jets = 0;
+    for (const o of groups) {
+      if (!o.jet || o.broken || time >= o.igniteAt) continue;
+      const age = time - o.jet.start;
+      if (age < 0.001) continue;
+      const rise = Math.min(1, age * 20);
+      const power = rise * (0.64 + 0.065 * Math.sin(41 * age + o.id) + 0.04 * Math.cos(73 * age));
+      p.copy(o.jet.origin).addScaledVector(o.jet.direction, 0.095);
+      p.y += 0.023;
+      this.add(p, 2.25, stationary, 0, power, 0.25 * power, 0.035 * power, age);
+      if (++jets === maxJets) break;
+    }
     this.slots.fill(-1);
     this.strengths.fill(0);
     const first = Math.max(0, particles.length - maxBits);

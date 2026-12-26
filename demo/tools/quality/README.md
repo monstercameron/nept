@@ -15,6 +15,14 @@ node tools/quality/lamps.mjs response src/range/renderer.js - 11,7,14,16,4,18,28
 
 Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original fixture test used 100 frames. The on/off pairs share pose, clock and ray phases. The fixture or prop's projected bounds plus a small margin are excluded. Percent residual is the remaining luma discrepancy divided by the current on/off signal on nearby affected surfaces. Off-screen or near-empty regions fail the test.
 
+## Does a burning cylinder light its surroundings?
+
+Run `node tools/quality/fuel-light.mjs` from `demo/`. It fires at the cylinder on the front bench, freezes the pose before detonation and looks down from the side. The ceiling circuits and flashlight are off. The pilot flame is visible in every image. The comparison removes sparks, the muzzle pulse and debris so that they cannot supply a second source.
+
+The script writes four 960 × 540 images and a metrics file to `.research/range-quality/fuel-light/`. Compare `baseline.png` with `bounce.png` to see the added lighting. The direct-only pair is `unlit.png` and `direct.png`. Subtract the direct-only change from the full change to isolate the indirect contribution. Measurements use linear HDR values before bloom, grading or display history.
+
+Count warm direct responses and additional red bounce within 1.2 m, excluding the gun and the cylinder. Check for direct changes outside the source radius plus a 1 cm tolerance. A separate Three.js ray test checks the cylinder shadow. Five rays must all intersect the tank before the receiver to qualify as a shadow interior. This excludes the deliberately filtered boundary. The diagnostic checks response and containment in this view. It does not calibrate flame power against a physical reference.
+
 ## Does moving smoke leave a trail?
 
 From `demo/`, run `node tools/quality/particle-history.mjs --baseline` to measure the original display filter. Use `--analytic` to select the hand-written filter. The paired test uses `--strict` in place of `--baseline` once the coverage change is present.

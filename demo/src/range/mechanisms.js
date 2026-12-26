@@ -9,6 +9,7 @@ export function restore(o) {
   o.hit = -100;
   o.hp = o.kind === 10 ? 3 : o.kind === 12 ? 2 : 1;
   o.igniteAt = o.restoreAt = Infinity;
+  o.jet = null;
   o.displaced = 0;
   o.sprayUntil = -1;
   o.center.copy(o.home);
