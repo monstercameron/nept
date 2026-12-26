@@ -56,6 +56,16 @@ def main():
         field, path = (np.mean(load(root / f'trace-{k}.bin')[2:], axis=0) for k in ('field', 'path'))
         show('vertex field vs true paths, all on', ceiling(field), ceiling(path))
         show('vertex field vs true paths, one on', field[:, :12], path[:, :12])
+    if (root / 'blindness.json').exists():
+        see = {k: np.mean(load(root / f'see-{k}.bin')[2:], axis=0) for k in ('all', 'own', 'room')}
+        room = np.mean(load(root / 'room-nearest.bin')[2:], axis=0)
+        show('noise: same scene, independent field and rays', ceiling(np.mean(load(root / 'full-nearest.bin')[2:], axis=0)), ceiling(see['all']))
+        show('final gather ignores other props', ceiling(see['own']), ceiling(see['all']))
+        show('final gather ignores every prop', ceiling(see['room']), ceiling(see['all']))
+        show('and the room field never saw props', ceiling(room), ceiling(see['all']))
+        own, any_prop = (notes(root / f'see-{k}.notes')[:, 3] for k in ('own', 'all'))
+        rows['prop hits'] = dict(own=float(own.mean()), any=float(any_prop.mean()))
+        print('Mean share of rays that hit a prop', rows['prop hits'])
     if (root / 'live.json').exists() and (root / 'reference.json').exists():
         info = json.loads((root / 'live.json').read_text())
         owner = np.fromfile(root / 'owner.i32', '<i4').reshape(-1, 3)
@@ -101,6 +111,7 @@ def main():
                     continue
                 guess = ceiling(fields[name], mask)
                 show(f'{state}: {name} vs live ceiling', guess, truth)
+                show(f'{state}: {name} vs noise-free capped ceiling', guess, ceiling(capped))
                 clear = blocked < .05
                 if clear.any():
                     show(f'{state}: {name}, under 5% prop hits', guess[clear], truth[clear])
@@ -108,6 +119,8 @@ def main():
                                  (live[0][0] + live[0][1] - live[ALL_OFF][0] - live[ALL_OFF][1])[owner[:, 2] == k] / 2)
                  for k in np.unique(owner[:, 2])}
         rows['room-nearest by kind, all on'] = kinds
+        for k, row in kinds.items():
+            print(f'kind {k:2d}  {report(row)}')
         for name in ('room-nearest', 'network', 'grid'):
             row = rows.get(f'all on: {name} vs live ceiling')
             if row:

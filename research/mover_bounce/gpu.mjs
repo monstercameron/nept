@@ -14,7 +14,7 @@ export const box = { lo: [-7.3, -1.2, -2.4], hi: [7.3, 2.55, 29.6] };
 export const diffuseGain = 0.462416;
 export const gains = { live: 2 * diffuseGain, handoff: diffuseGain };
 export const modes = { plain: 0, nearest: 1, live: 2 };
-export const flags = { directCap: 1, linkCap: 2, constant: 4 };
+export const flags = { directCap: 1, linkCap: 2, constant: 4, ignoreOthers: 8, ignoreOwn: 16 };
 
 const lastLine = 'bounce[i]=vec4f(max(y,vec3f(0)),state);';
 const linkStart = 'fn linkedEnergy(l:vec2u,reset:bool)->vec3f{';
@@ -205,9 +205,9 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
     await idle();
     return o;
   }
-  // points: [position, 0, normal, 0] per row. Returns two independent halves
+  // points: [position, own group or 0, normal, 0] per row. Returns two independent halves
   // per point in the handoff's 84-float layout, plus per-point diagnostics.
-  async function query(points, { paths = 1024, seed = 1, trace = false, depth = 12, batch = 64 } = {}) {
+  async function query(points, { paths = 1024, seed = 1, trace = false, depth = 12, batch = 64, flags: bits = settings.flags } = {}) {
     const total = points.length / 8,
       records = new Float32Array(total * 84),
       notes = new Float32Array(total * 6);
@@ -220,7 +220,7 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
       device.queue.writeBuffer(mine[67].buffer, 0, points.slice(start * 8, (start + n) * 8));
       for (let i = 0; i < passes; i++) {
         // Chunks and field iterations never share a random stream.
-        set({ count: n, rays: batch, pass: i, seed: 0x40000000 + seed * 4096 + start / chunk, depth });
+        set({ count: n, rays: batch, pass: i, seed: 0x40000000 + seed * 4096 + start / chunk, depth, flags: bits });
         dispatch(trace ? 'teachTrace' : 'teachQuery', n);
         if (i % 4 === 3) await idle();
       }
@@ -277,7 +277,7 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
       const n = [0, 1, 2].map((k) => m[k] * a[4] + m[4 + k] * a[5] + m[8 + k] * a[6]);
       const len = Math.hypot(...n);
       if (len < 0.01) continue;
-      rows.push(...p, 0, ...n.map((v) => v / len), 0);
+      rows.push(...p, id, ...n.map((v) => v / len), 0);
       owner.push(i, id, groups[id].kind);
     }
     return { points: new Float32Array(rows), owner: new Int32Array(owner) };

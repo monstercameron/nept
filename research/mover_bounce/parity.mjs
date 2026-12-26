@@ -3,9 +3,9 @@
 // node parity.mjs <tag> [part,part] [clock]
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { openLab, here, gains, allOff } from './gpu.mjs';
+import { openLab, here, gains, allOff, flags } from './gpu.mjs';
 
-const parts = ['live', 'reference', 'direct', 'constant', 'trace'];
+const parts = ['live', 'reference', 'direct', 'constant', 'trace', 'blindness'];
 const [tag, choice = parts.join(','), clock = '2'] = process.argv.slice(2);
 const chosen = choice.split(',');
 if (!/^[a-z0-9_-]+$/i.test(tag ?? '') || chosen.some((p) => !parts.includes(p)) || !Number.isFinite(+clock))
@@ -96,6 +96,14 @@ for (const part of chosen) {
       save(name + '.notes', notes);
       info.references[name] = { solve, paths };
     }
+  }
+  if (part === 'blindness') {
+    // Keep the field of the full scene. Change only what the final gather sees.
+    const scene = { movers: true, cloth: true, mode: 'nearest' };
+    const { ignoreOthers, ignoreOwn } = flags;
+    await answer('see-all', scene, { flags: 0, seed: 81 });
+    await answer('see-own', scene, { flags: ignoreOthers, seed: 82 });
+    await answer('see-room', scene, { flags: ignoreOthers | ignoreOwn, seed: 83 });
   }
   await lab.dispose();
   info.seconds = (performance.now() - start) / 1000;

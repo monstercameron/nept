@@ -6,12 +6,13 @@ struct Teach {
   count:u32, rays:u32, pass_:u32, seed:u32,
   mode:u32, // 0 plain, 1 nearest, 2 live
   mask:u32, // disabled circuits, read only in live mode
-  flags:u32, // 1 direct cap, 2 link cap, 4 constant field
+  flags:u32, // 1 direct cap, 2 link cap, 4 constant field,
+             // 8 final gather ignores other props, 16 it ignores its own object
   depth:u32,
   gain:f32, alpha:f32, first:u32, last:u32 // cloth vertex range [first,last)
 }
 const channels=13u;
-struct Query {p:vec4f,n:vec4f}
+struct Query {p:vec4f,n:vec4f} // p.w holds the receiver's own group, or zero
 @group(0) @binding(60) var<uniform> T:Teach;
 @group(0) @binding(61) var<storage,read_write> D:array<vec4f>;
 @group(0) @binding(62) var<storage,read_write> I:array<vec4f>;
@@ -111,9 +112,17 @@ fn teachCombine(@builtin(global_invocation_id) tid:vec3u){
   for(var c=0u;c<channels;c++){totalOut[i+c]=vec4f(D[i+c].rgb+I[i+c].rgb,0.);}
 }
 // One cosine-weighted link, following makeLink() and linkedEnergy().
-fn gatherLink(p:vec3f,n:vec3f,a:f32){
+fn gatherLink(from:vec3f,n:vec3f,a:f32,own:u32){
   let dir=cosine(n,a,6.2831853*draw01());
-  let hit=rangeHit(p,dir,20.,false);
+  var p=from;var hit=rangeHit(p,dir,20.,false);
+  if (T.flags&24u)!=0u{
+    // Pass through the selected props, up to a bounded number of surfaces.
+    for(var k=0u;k<32u&&hit.ids.x!=0u;k++){
+      let id=u32(mesh[hit.ids.x].p.w);
+      if id<=1u||(T.flags&select(8u,16u,id==own))==0u{break;}
+      p+=dir*hit.t;hit=rangeHit(p,dir,20.,false);
+    }
+  }
   notes[0]+=1.;
   if hit.ids.x==0u{notes[1]+=1.;return;}
   let va=mesh[hit.ids.x];let id=u32(va.p.w);
@@ -142,7 +151,7 @@ fn teachSolve(@builtin(global_invocation_id) tid:vec3u){
     let v=mesh[i];let m=objects[u32(v.p.w)].m;
     let n=normalize((m*vec4f(v.n.xyz,0.)).xyz);
     let p=(m*vec4f(v.p.xyz,1.)).xyz+.005*n;
-    for(var s=0u;s<T.rays;s++){gatherLink(p,n,(f32(s)+draw01())/f32(T.rays));}
+    for(var s=0u;s<T.rays;s++){gatherLink(p,n,(f32(s)+draw01())/f32(T.rays),0u);}
   }
   for(var c=0u;c<channels;c++){
     let j=i*channels+c;
@@ -162,7 +171,7 @@ fn teachQuery(@builtin(global_invocation_id) tid:vec3u){
   let q=tid.x;if q>=T.count{return;}
   startRandom(q);
   let n=normalize(queries[q].n.xyz);let p=queries[q].p.xyz+.005*n;
-  for(var s=0u;s<T.rays;s++){gatherLink(p,n,(f32(s)+draw01())/f32(T.rays));}
+  for(var s=0u;s<T.rays;s++){gatherLink(p,n,(f32(s)+draw01())/f32(T.rays),u32(queries[q].p.w));}
   store(q);
 }
 // Independent check. Light the actual hit points along each path instead of
