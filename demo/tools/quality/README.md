@@ -15,6 +15,14 @@ node tools/quality/lamps.mjs response src/range/renderer.js - 11,7,14,16,4,18,28
 
 Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original fixture test used 100 frames. The on/off pairs share pose, clock and ray phases. The fixture or prop's projected bounds plus a small margin are excluded. Percent residual is the remaining luma discrepancy divided by the current on/off signal on nearby affected surfaces. Off-screen or near-empty regions fail the test.
 
+## Does a moving prop leave a shadow trail?
+
+The removal test exercises a visibility toggle. A sliding bottle stays visible the whole time, and the wood under its shadow has zero screen velocity. Test those pixels independently. Keep the camera fixed and move one rigid prop for 24 frames at 60 Hz. Hold the new pose for another 16 frames. Use a second bottle and a can to check transfer. Use the same ray phases and 96 warmup frames for every arm.
+
+Compare display luminance before motion blur against an 8 × 8 integration of the ceiling strip at each visible bench pixel, with display history disabled on the reference. This reference isolates the shadow and temporal filters. The rest of the lighting model is shared. Exclude foreground pixels and their immediate neighbors. Report newly lit and newly darkened wood separately where dense shadow attenuation changes by at least 0.08 in the last eight frames. Measure flicker on wood that stays lit or shaded throughout. Also measure the error eight and sixteen frames after the slide stops over the union of previously affected wood.
+
+The first candidate limits display feedback only when a stationary shadow receiver's history lies outside the current five-pixel luminance range. Require a reduction of at least 25% in moving RMS error on each bottle, no increase on the can, no increase in eight-frame residual on any prop, and no more than 0.1 added RMS display levels of frame-to-frame variation on stable wood. Reject missing coverage. Use the original 15-level bottle removal check as a separate requirement. Keep the live shader unchanged until the image and timing checks pass.
+
 ## Does flashlight bounce reach the sights?
 
 Run `node tools/quality/weapon-return.mjs sight-v2` with a fresh tag. Replay the seed-23 tour at 30 Hz with physics and cloth. Freeze six poses after the last circuit goes dark. First render a discarded stationary block so the first measurement does not immediately follow motion. For each comparison reset the lighting history and suppress flashes and particles. Use 23 identical warmup frames followed by a single measurement at 960 × 540. Only the weapon's return calculation changes. At 56.9 seconds switch the beam off twice after priming the cache with different light and require identical incident light and display values.
