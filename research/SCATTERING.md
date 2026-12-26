@@ -115,7 +115,7 @@ The [earlier weighted L2 study](https://github.com/monstercameron/nept/tree/rese
 
 ## 3. Moving photons to reduce noise in caustics
 
-[Can the released cloth network improve caustics?](PHOTONS.md) A simple focusing test puts half the light in a quarter of the image. A solver that evenly spaces those photons would destroy real brightness variation. The note explains how to test the frozen weights and why the range’s moving lights need a different control.
+[Can the released cloth network improve caustics?](PHOTONS.md) The frozen weights reduced crowding but degraded all four fresh images. Even with a displacement limit, 3.7% of the light crossed a known edge, above the 0.5% limit. We stopped this variant.
 
 [Initial implementation and test plan](https://github.com/monstercameron/nept/tree/cb626023f6b58686d32d964941cd70618f9af49f/research/photon_relaxation) · Untimed at this checkpoint. The study reserves independent sequences for final confirmation. Charging multiple relaxation steps as one is a hypothetical screening test only. All timing claims must include the actual work.
 

@@ -2,9 +2,23 @@
 
 26 December 2026 · [Transport studies](SCATTERING.md) · [Photon benchmark design](https://github.com/monstercameron/nept/tree/cb626023f6b58686d32d964941cd70618f9af49f/research/photon_relaxation)
 
-**Decision.** Try the frozen weights as a small transfer test. Keep the range unchanged. First check whether the optimizer preserves the concentration of light that creates a caustic. A network can reduce its loss, spread photons evenly and destroy the very feature we want to render.
+**Decision.** Stop this frozen-weight variant. Keeping the photons at their landing positions gave the best image in all four fresh scenes. The network quickly reduced a spacing penalty, but some of the crowding was the light pattern we needed to preserve. The shoothouse keeps its existing light transport.
 
-**Implementation checkpoint.** The [frozen-weight CPU test](https://github.com/monstercameron/nept/tree/9e5eabeec0cec871e336d74630abe3c8023e5c8a/research/photon_nedo) is ready for validation. It uses the packed range weights and a NumPy port with a fixed photon graph, a spacing penalty and displacement limits. It resets history between solves. This first test isolates within-solve behavior. It cannot establish motion stability or real-time cost. A shuffled network, a learned step size with a classical direction, and a network with neighbor messages disabled help isolate what the checkpoint contributes.
+## What the frozen network did
+
+The [CPU experiment and report](https://github.com/monstercameron/nept/tree/111b23d020718290b6f77fa77f40553731d6ce82/research/photon_nedo) used the range’s packed cloth weights without retraining. It ran on two wave scenes and two crossing-wave scenes, one frame each, with a fixed photon pattern. All 15 unit tests passed. Each method could choose its iteration count during tuning. Both relaxation methods chose the least movement available.
+
+| Method | Image RMSE / mean brightness ↓ | Fold sharpness ↑ | Peak offset in pixels ↓ |
+| --- | ---: | ---: | ---: |
+| Original landings | 0.441 | 0.797 | 0.34 |
+| Frozen NeDO | 0.463 | 0.778 | 0.35 |
+| Classical relaxation | 0.498 | 0.753 | 0.40 |
+
+The [original run](https://github.com/monstercameron/nept/blob/111b23d020718290b6f77fa77f40553731d6ce82/research/photon_nedo/results/first.json) also checked leakage across a boundary where the answer is known. Even with displacement limited by the photon footprint, NeDO moved 3.7% of the light across the edge in the focusing test below and 4.9–5.6% in the two-sided fold. The limit was 0.5%. Classical relaxation leaked similar amounts. Checking the total light in the first quarter alone missed most of this error.
+
+**Why the solver result looks different.** Both methods initially picked settings at the edge of their search ranges. A [wider search after seeing the results](https://github.com/monstercameron/nept/blob/111b23d020718290b6f77fa77f40553731d6ce82/research/photon_nedo/results/followup.json) found that NeDO left 15% less spacing energy after one step and 23% less after four. Classical relaxation caught up by step ten. Several optima still hit the new limits. Rotating the same planar problem changed predicted displacements by 63–95%. The results show some transfer between tasks, with no measured speed or temporal stability benefit.
+
+The [sliding sample experiment](SLIDING.md) changes where the renderer asks for a lighting measurement. That lets it preserve an actual concentration of light while allocating more samples to its boundary.
 
 ## A known answer before rendering anything
 
