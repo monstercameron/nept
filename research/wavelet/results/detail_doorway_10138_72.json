@@ -1,0 +1,128 @@
+{
+ "seed": 10138,
+ "grid": 72,
+ "bases": [
+  "mean",
+  "haar",
+  "linear",
+  "quadratic"
+ ],
+ "cold": 5,
+ "part": "detail",
+ "patch_solver": "62ccf2a816d1322449889dd2e2ea9bc95bfc51c2",
+ "patches": 44544,
+ "basis": {
+  "mean": {
+   "functions": 1,
+   "build_ms": {
+    "ray projection": 11.454299986362457,
+    "visible blocks": 13.476700007915497,
+    "cell coupling": 9.955399990081787,
+    "cell inverse": 27.50730001926422,
+    "emitter columns": 135.56069999933243
+   },
+   "megabytes": {
+    "blocks": 23.378944,
+    "inverse": 5.812992,
+    "coupling": 1.937664,
+    "emitter_columns": 84.931412
+   },
+   "filled": 0.377047826661382,
+   "detail_share": 0.11445530503988266,
+   "missed_share": 0.01883678510785103,
+   "correlation_with_other_rays": 0.9976085424423218,
+   "strongest": {
+    "16": 0.4298096001148224,
+    "64": 0.3027932941913605,
+    "256": 0.19077250361442566,
+    "1024": 0.11374522745609283
+   },
+   "one_sided_error": 0.8873033337295055,
+   "two_sided_error": 0.42542046867311
+  },
+  "haar": {
+   "functions": 4,
+   "build_ms": {
+    "ray projection": 38.93029999732971,
+    "visible blocks": 16.030600011348724,
+    "cell coupling": 25.412000000476837,
+    "cell inverse": 238.8255000114441,
+    "emitter columns": 167.0397999882698
+   },
+   "megabytes": {
+    "blocks": 93.515776,
+    "inverse": 93.007872,
+    "coupling": 31.002624,
+    "emitter_columns": 84.931412
+   },
+   "filled": 0.377047826661382,
+   "detail_share": 0.05845395848155022,
+   "missed_share": 0.006400528363883495,
+   "correlation_with_other_rays": 0.9893772602081299,
+   "strongest": {
+    "16": 0.314837247133255,
+    "64": 0.23314309120178223,
+    "256": 0.1599580943584442,
+    "1024": 0.10480327159166336
+   },
+   "one_sided_error": 0.2839623251929879,
+   "two_sided_error": 0.16766898334026337
+  },
+  "linear": {
+   "functions": 3,
+   "build_ms": {
+    "ray projection": 33.70090001821518,
+    "visible blocks": 8.32449996471405,
+    "cell coupling": 21.921999990940094,
+    "cell inverse": 151.4999000430107,
+    "emitter columns": 157.73940002918243
+   },
+   "megabytes": {
+    "blocks": 70.136832,
+    "inverse": 52.316928,
+    "coupling": 17.438976,
+    "emitter_columns": 84.931412
+   },
+   "filled": 0.377047826661382,
+   "detail_share": 0.02338917925953865,
+   "missed_share": 0.0025955436285585165,
+   "correlation_with_other_rays": 0.9908009767532349,
+   "strongest": {
+    "16": 0.24363543093204498,
+    "64": 0.14106407761573792,
+    "256": 0.09866855293512344,
+    "1024": 0.07603587955236435
+   },
+   "one_sided_error": 0.10355062549933791,
+   "two_sided_error": 0.08292648126371205
+  },
+  "quadratic": {
+   "functions": 6,
+   "build_ms": {
+    "ray projection": 77.16310000419617,
+    "visible blocks": 23.398800015449524,
+    "cell coupling": 37.501900017261505,
+    "cell inverse": 626.7940999865532,
+    "emitter columns": 144.81270003318787
+   },
+   "megabytes": {
+    "blocks": 280.547328,
+    "inverse": 209.267712,
+    "coupling": 69.755904,
+    "emitter_columns": 84.931412
+   },
+   "filled": 0.377047826661382,
+   "detail_share": 0.007459471933543682,
+   "missed_share": 0.0007384134223684669,
+   "correlation_with_other_rays": 0.9801610112190247,
+   "strongest": {
+    "16": 0.19553165137767792,
+    "64": 0.15333211421966553,
+    "256": 0.12466082721948624,
+    "1024": 0.09475021064281464
+   },
+   "one_sided_error": 0.04598271916620433,
+   "two_sided_error": 0.03849406784866005
+  }
+ }
+}
