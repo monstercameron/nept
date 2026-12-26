@@ -1,7 +1,7 @@
 // Expand the split NEON-3D virtual texture. Each 4x4 block has independent
 // endpoint pairs and omits the index field for constant channels.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-const root = new URL('../../neon-3d/assets/', import.meta.url);
+const root = new URL('../../../neon-3d/assets/', import.meta.url);
 const parts = ['pistol_range.n3vt', 'pistol_range.n3vt.2'].map((n) => readFileSync(new URL(n, root)));
 const words = new Uint32Array(parts[0].buffer, parts[0].byteOffset, 2692);
 if (words[1] !== 2 || words[3] !== 1344) throw Error('Unexpected N3VT header');

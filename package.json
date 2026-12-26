@@ -4,12 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5177 --strictPort",
-    "build": "vite build --outDir dist/demo",
-    "test": "node --test test/*.test.js",
-    "pages": "node tools/pages.mjs",
-    "check:pages": "node tools/check-pages.mjs",
-    "format:check": "prettier --check \"src/**/*.{js,css,html}\" \"test/*.js\" \"tools/**/*.mjs\" vite.config.js index.html",
+    "dev": "vite demo --host 127.0.0.1 --port 5177 --strictPort",
+    "build": "vite build demo --outDir ../dist/demo --emptyOutDir",
+    "test": "node --test demo/test/*.test.js site/test/*.test.js",
+    "pages": "node site/build.mjs",
+    "check:pages": "node site/check-pages.mjs",
+    "format:check": "prettier --check \"demo/src/**/*.{js,css,html}\" \"demo/test/*.js\" \"demo/tools/**/*.mjs\" demo/vite.config.js demo/index.html \"site/*.mjs\" \"site/test/*.js\"",
     "preview:pages": "vite preview --outDir dist/pages --base /nept/ --host 127.0.0.1 --port 4178 --strictPort",
     "dev:pages": "npm run pages && npm run preview:pages"
   },

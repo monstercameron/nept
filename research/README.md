@@ -1,6 +1,6 @@
 # NePT research
 
-NePT is a Python and CUDA experiment in learning iterative corrections to diffuse light transport. Small networks update patch lighting, distribute camera samples and fill in skipped measurements. This folder holds the experiments that preceded the [WebGPU renderer](../README.md) in the parent folder.
+NePT is a Python and CUDA experiment in learning iterative corrections to diffuse light transport. Small networks update patch lighting, distribute camera samples and fill in skipped measurements. This folder holds the experiments that preceded the [WebGPU renderer](../demo/README.md).
 
 Read the [research log](DEVLOG.md) for the motivation, equations, controls, measurements and caveats of all seventeen experiments.
 

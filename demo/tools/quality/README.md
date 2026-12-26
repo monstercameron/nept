@@ -1,6 +1,6 @@
 # Range image experiments
 
-Run these commands at the repository root with Node.js 26, native Dawn via `webgpu@0.6.2`, and Python with NumPy and Pillow. Neural training also uses CUDA PyTorch. On Windows, set `$env:PYTHON` to the interpreter for native image decoding. It checks the project and research virtual environments, an existing sibling NePT environment and then `python` on PATH. Run the Python scripts with the same interpreter.
+Run these commands inside the `demo/` directory with Node.js 26, native Dawn via `webgpu@0.6.2`, and Python with NumPy and Pillow. Neural training also uses CUDA PyTorch. On Windows, set `$env:PYTHON` to the interpreter for native image decoding. It checks the project and research virtual environments, an existing sibling NePT environment and then `python` on PATH. Run the Python scripts with the same interpreter.
 
 Raw clips, checkpoints, progress logs and native probes are local to `.research/range-quality`. They can take tens of gigabytes. Use a fresh tag when changing a renderer or capture configuration. The browser loads only the application source and its selected models. No reference image or clip is required for gameplay.
 
@@ -96,7 +96,7 @@ The outage test holds poses still and measures the switch and recovery against s
 
 ## Diffuse transport and moving lights
 
-Run from the root with the same native dependencies as above.
+Run from `demo/` with the same native dependencies as above.
 
 ```sh
 node tools/quality/radiosity.mjs material-check all 768 76

@@ -3,7 +3,7 @@ from pathlib import Path
 import torch, json, hashlib
 from torch import nn
 root = Path(__file__).resolve().parents[1]
-src = root / 'research'
+src = root.parent / 'research'
 torch.manual_seed(177)
 models={}
 for name,file,n,m in [('light','predict90_results/predict.pt',9,2),

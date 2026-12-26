@@ -133,9 +133,9 @@ func foot(ctx context.Context, up string) h.Node {
 	return h.Div(footerBox, widgets.Footer(ctx, widgets.FooterOpts{
 		Common: kit.Common{ID: "site-footer"}, Label: kit.Lit("About this project"), Variant: widgets.FooterPlain, ColumnGap: widgets.GapXL, CellPadding: &noPadding,
 		Cells: []widgets.FooterCell{
-			{Label: kit.Lit("Project"), Body: footLinks("Source", repository, "Research log", repoFile+"DEVLOG.md")},
+			{Label: kit.Lit("Project"), Body: footLinks("Source", repository, "Research log", repoFile+"research/DEVLOG.md", "WebGPU log", repoFile+"demo/DEVLOG.md")},
 			{Label: kit.Lit("License"), Body: footLinks("MIT for original work", repoFile+"LICENSE")},
-			{Label: kit.Lit("Asset terms"), Body: footLinks("Range", repoFile+"public/range/ASSETS_LICENSES.md", "Sponza", repoFile+"public/models/Sponza.md")},
+			{Label: kit.Lit("Asset terms"), Body: footLinks("Range", repoFile+"demo/public/range/ASSETS_LICENSES.md", "Sponza", repoFile+"demo/public/models/Sponza.md")},
 			{Label: kit.Lit("Site written in Go with"), Body: footLinks("GoWebFrameWerks", "https://github.com/monstercameron/GoWebFrameWerks", "GoWebFrameWidgets", "https://github.com/monstercameron/GoWebFrameWidgets")},
 		},
 		Note: kit.Lit("Third-party models, textures, sounds and the NeDO cloth weights keep their own terms. The MIT license does not cover them."),

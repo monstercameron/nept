@@ -1,25 +1,98 @@
-# Build and dependencies
+# Dependency trees, package caches and builds
 node_modules/
 dist/
+build/
+out/
+.cache/
+.vite/
+.vite-temp/
+.npm/
+.pnpm-store/
+.parcel-cache/
+*.tsbuildinfo
+*.tgz
+*.zip
+*.tar.gz
+
+# Test, profiling and browser output
 coverage/
+.nyc_output/
+.coverage
+.coverage.*
+htmlcov/
+playwright-report/
+test-results/
+blob-report/
+*.cpuprofile
+*.trace.json
+*.heapprofile
+*.heapsnapshot
+*.prof
 *.log
 *.pid
-tools/*.tar.gz
+*.trace
+*.tmp
+*.bak
+*.swp
+*~
 
-# Local training, image captures, native GPU profiling and checkpoints
-.research/
+# Local Python, CUDA and Go build products
+.venv/
+venv/
 __pycache__/
 *.py[cod]
-.venv/
+*.egg-info/
 .pytest_cache/
+.mypy_cache/
 .ruff_cache/
+.tox/
+.ipynb_checkpoints/
+.torch/
+.triton/
+*.ptx
+*.cubin
+*.o
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.dmp
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+/site/site
 
-# Machine-specific configuration
+# Temporary captures, solver caches and unpublished experiment output
+.research/
+cache/
+artifacts/
+scratch/
+tmp/
+wandb/
+lightning_logs/
+tensorboard/
+events.out.tfevents.*
+/results/
+/demo/captures/
+/research/*/checkpoints/
+/research/*/scratch/
+/research/*/logs/
+/research/*/captures/
+*.ckpt
+*.profraw
+*.profdata
+
+# Machine settings, credentials and OS metadata
 .env
 .env.*
 !.env.example
 *.local
+*.pem
+*.key
 .DS_Store
 Thumbs.db
+Desktop.ini
 .idea/
 .vscode/

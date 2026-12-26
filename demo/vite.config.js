@@ -11,7 +11,7 @@ export default defineConfig({
           this.emitFile({
             type: 'asset',
             fileName: 'licenses/' + pkg + '.txt',
-            source: await readFile('node_modules/' + pkg + '/LICENSE', 'utf8'),
+            source: await readFile(new URL('../node_modules/' + pkg + '/LICENSE', import.meta.url), 'utf8'),
           });
         }
       },

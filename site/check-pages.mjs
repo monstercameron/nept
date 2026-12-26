@@ -1,6 +1,6 @@
 // Resolve URLs exactly as a static server mounted at /nept/ would.
 // Compare against a case-sensitive file set even on Windows.
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const directory = 'dist/pages';
@@ -12,6 +12,9 @@ const pages = ['index.html', 'research/index.html', 'demo/index.html'];
 function check(path, from) {
   const url = new URL(path, new URL(from, base));
   if (url.protocol === 'data:' || url.protocol === 'mailto:') return;
+  const source = /^https:\/\/github\.com\/monstercameron\/nept\/(?:blob|tree)\/main\/(.+)$/.exec(url.href);
+  if (source && !existsSync(decodeURIComponent(source[1].split(/[?#]/)[0])))
+    missing.add(from + ' links to missing repository file ' + source[1]);
   if (url.origin !== base.origin) {
     if (url.protocol !== 'https:') missing.add(from + ' uses insecure URL ' + path);
     return;
@@ -36,21 +39,22 @@ for (const name of pages) {
   for (const [, path] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) check(path, name);
 }
 for (const [, path] of read('site/site.css').matchAll(/url\(["']?([^)'"]+)/g)) check(path, 'site/site.css');
+for (const [, path] of read('THIRD_PARTY.md').matchAll(/\]\(([^)]+)\)/g)) check(path, 'THIRD_PARTY.md');
 for (const key of ['?range', '?lab']) {
   if (!read('index.html').includes('demo/' + key)) missing.add('Missing demo link ' + key);
 }
 for (const key of ['method', 'experiments', 'webgpu', 'limits', 'reproduce'])
   check('research/#' + key, 'index.html');
-for (const f of readdirSync('public', { recursive: true }))
+for (const f of readdirSync('demo/public', { recursive: true }))
   check('./' + f.replaceAll('\\', '/'), 'demo/index.html');
 for (const name of [
-  'src/checks.js',
-  'src/gpu.js',
-  'src/main.js',
-  'src/scenes.js',
-  'src/range/main.js',
-  'src/range/renderer.js',
-  'src/range/range.html',
+  'demo/src/checks.js',
+  'demo/src/gpu.js',
+  'demo/src/main.js',
+  'demo/src/scenes.js',
+  'demo/src/range/main.js',
+  'demo/src/range/renderer.js',
+  'demo/src/range/range.html',
 ]) {
   if (/['"]\/(?:models\/|range\/|stability\.json|\?)/.test(readFileSync(name, 'utf8')))
     missing.add(name + ' uses a root-relative URL');

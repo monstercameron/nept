@@ -1,6 +1,6 @@
 """Generate the original four non-emissive screen prints for Range 20.
 
-Run from the repository root with Pillow and numpy. The 16-pixel gutters
+Run from demo/ with Pillow and numpy. The 16-pixel gutters
 separate the enamel faces in the lower mip levels of the common spray mask.
 """
 from pathlib import Path

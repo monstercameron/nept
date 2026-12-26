@@ -29,14 +29,14 @@ var floorCrop = image.Rect(740, 725, 1130, 935)
 func evidence(root string) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	for _, name := range []string{"fixed", "analytic", "learned", "reference"} {
-		data, err := os.ReadFile(filepath.Join(root, "results", "quality", "tour", name+".png"))
+		data, err := os.ReadFile(filepath.Join(root, "demo", "results", "quality", "tour", name+".png"))
 		if err != nil {
 			return nil, err
 		}
 		files["site/"+name+".png"] = data
 	}
 	for _, name := range []string{"initial-gpu", "initial-outages", "flashlight-outages", "ablation", "paired-fixed", "paired-analytic"} {
-		data, err := os.ReadFile(filepath.Join(root, "results", "quality", "tour", name+".json"))
+		data, err := os.ReadFile(filepath.Join(root, "demo", "results", "quality", "tour", name+".json"))
 		if err != nil {
 			return nil, err
 		}
@@ -65,7 +65,7 @@ func evidence(root string) (map[string][]byte, error) {
 		{"site/floor-before.png", "stability/before.png", floorCrop},
 		{"site/floor-after.png", "stability/after.png", floorCrop},
 	} {
-		img, err := readPNG(filepath.Join(root, "results", filepath.FromSlash(p.src)))
+		img, err := readPNG(filepath.Join(root, "demo", "results", filepath.FromSlash(p.src)))
 		if err != nil {
 			return nil, err
 		}

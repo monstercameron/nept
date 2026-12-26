@@ -22,9 +22,11 @@ const file = (n) => readFileSync('public/range/' + n);
 const interpreter = [
   '.venv/Scripts/python.exe',
   '.venv/bin/python',
-  'research/.venv/Scripts/python.exe',
-  'research/.venv/bin/python',
-  '../NePT/.venv/Scripts/python.exe',
+  '../.venv/Scripts/python.exe',
+  '../.venv/bin/python',
+  '../research/.venv/Scripts/python.exe',
+  '../research/.venv/bin/python',
+  '../../NePT/.venv/Scripts/python.exe',
 ].find((p) => existsSync(p));
 export const python = process.env.PYTHON || interpreter || 'python';
 const images = ['color', 'orm', 'normal', 'panels'].map((k) => {

@@ -261,20 +261,21 @@ npm test
 npm run dev
 
 # Open http://localhost:5177/?range or http://localhost:5177/?lab</code></pre>
-<p>The Node dependencies include the native WebGPU package for tour profiling. The profiler needs GPU timestamp support, and the script uses Python with Pillow. In PowerShell:</p>
-<pre><code>$env:PYTHON = "python"
+<p>The Node dependencies include the native WebGPU package for tour profiling. The profiler needs GPU timestamp support, and the script uses Python with Pillow. From the repository root, run these commands in PowerShell.</p>
+<pre><code>cd demo
+$env:PYTHON = "python"
 $env:TOUR_PROFILE = "1"
 node tools/quality/tour.mjs my-profile 60 1920
 python tools/quality/ablate.py my-quality
 node tools/quality/paired.mjs my-fixed 1920 60 fixed
 node tools/quality/paired.mjs my-analytic 1920 60 analytic
 # Writes .research/range-quality/my-profile/gpu.json</code></pre>
-<p>The CUDA studies live in <a href="https://github.com/monstercameron/nept/tree/main/research">research/</a>. They need NumPy, Pillow and a CUDA build of PyTorch. This replays the first experiment with its saved weights, then runs the update-rule ablation:</p>
+<p>The CUDA studies live in <a href="https://github.com/monstercameron/nept/tree/main/research">research/</a>. They need NumPy, Pillow and a CUDA build of PyTorch. This replays the first experiment with its saved weights, then runs the update-rule ablation. Start at the repository root.</p>
 <pre><code>cd research
 python -m unittest -v
 python experiment.py --load runs/2026-12-25-001/results --out replay
 python controls.py
 python ablation.py
 python paired.py</code></pre>
-<p>Expect errors and rankings to be more repeatable than milliseconds. Retraining may not match bit for bit. Close other GPU work, alternate the variants you compare, and report the slow frames along with the median. The <a href="https://github.com/monstercameron/nept/blob/main/DEVLOG.md">WebGPU log</a> and <a href="https://github.com/monstercameron/nept/blob/main/tools/quality/README.md">experiment guide</a> list the remaining commands.</p>` + bibliography()
+<p>Expect errors and rankings to be more repeatable than milliseconds. Retraining may not match bit for bit. Close other GPU work, alternate the variants you compare, and report the slow frames along with the median. The <a href="https://github.com/monstercameron/nept/blob/main/demo/DEVLOG.md">WebGPU log</a> and <a href="https://github.com/monstercameron/nept/blob/main/demo/tools/quality/README.md">experiment guide</a> list the remaining commands.</p>` + bibliography()
 }

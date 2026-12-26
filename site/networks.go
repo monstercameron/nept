@@ -24,7 +24,7 @@ func loadNetworks(root string) ([]network, error) {
 	var lab struct {
 		Light struct{ Weights []float64 }
 	}
-	if err := readJSON(filepath.Join(root, "public", "models", "networks.json"), &lab); err != nil {
+	if err := readJSON(filepath.Join(root, "demo", "public", "models", "networks.json"), &lab); err != nil {
 		return nil, err
 	}
 	list := []network{
@@ -38,7 +38,7 @@ func loadNetworks(root string) ([]network, error) {
 			continue
 		}
 		var model struct{ Weights []float64 }
-		if err := readJSON(filepath.Join(root, "src", "range", file), &model); err != nil {
+		if err := readJSON(filepath.Join(root, "demo", "src", "range", file), &model); err != nil {
 			return nil, err
 		}
 		list[i].Weights = model.Weights
