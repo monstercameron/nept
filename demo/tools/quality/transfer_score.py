@@ -14,10 +14,14 @@ def screen(path, count):
 
 def image_error(a, b):
     # RGB and BGR give identical values for these symmetric statistics.
-    delta = np.abs(a - b)
+    return display_metrics(a - b)
+
+
+def display_metrics(diff):
+    delta = np.abs(diff)
     return dict(rmse=float(np.sqrt(np.mean(delta**2, dtype=float))),
                 mae=float(np.mean(delta, dtype=float)),
-                outliers_pct=float(100*np.mean(delta.max(axis=1) > 12)))
+                outliers_pct=float(100*np.mean((delta[:,0] > 12) | (delta[:,1] > 12) | (delta[:,2] > 12))))
 
 
 def worst_patch(residual, width, height, side=32):
@@ -25,12 +29,14 @@ def worst_patch(residual, width, height, side=32):
     side = min(side, width, height)
     if side < 1:
         raise ValueError("Empty patch")
-    power = np.mean(np.square(residual, dtype=float), axis=-1).reshape(height, width)
-    prefix = np.pad(power.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    # Sum channels before the integral image. Integer channel errors fit
+    # exactly in float32. The prefix sum still needs double precision.
+    power = (residual[:, 0]**2 + residual[:, 1]**2 + residual[:, 2]**2).reshape(height, width)
+    prefix = np.pad(power.cumsum(1, dtype=float).cumsum(0), ((1, 0), (1, 0)))
     energy = (prefix[side:, side:] - prefix[:-side, side:]
               - prefix[side:, :-side] + prefix[:-side, :-side])
     y, x = np.unravel_index(np.argmax(energy), energy.shape)
-    return dict(x=int(x), y=int(y), side=side, rmse=float(np.sqrt(energy[y, x]) / side))
+    return dict(x=int(x), y=int(y), side=side, rmse=float(np.sqrt(energy[y, x] / 3) / side))
 
 
 def residual_change(before, after):
@@ -97,7 +103,7 @@ def evaluate(folder):
                 if step not in cfg["snapshots"]:
                     continue
                 patches.append(dict(mask=mask, step=step, **worst_patch(diff, cfg["width"], cfg["height"])))
-                measurements[mask][step] = image_error(a, b)
+                measurements[mask][step] = display_metrics(diff)
             for step in cfg["snapshots"]:
                 stem = f"{mask}-{step}"
                 value = field(base, stem, n)

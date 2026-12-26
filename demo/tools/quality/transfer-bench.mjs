@@ -36,13 +36,44 @@ const frames = (1 + testMasks.length * cycles) * steps;
 const snapshots = [1, 4, steps];
 const screenSteps = [1, 2, 3, 4, steps - 1, steps];
 const directTest = process.env.TRANSFER_DIRECT === '1';
-const targets = directTest ? ['sparse', 'age', 'strata'] : ['sparse', 'affine', 'pairs'];
-const out = root + (directTest ? '/direct-' : '/bench-') + width + '-' + steps + '-' + cycles;
+const candidate = process.env.TRANSFER_CANDIDATE;
+const live = readFileSync(new URL('../../src/range/transport.wgsl', import.meta.url), 'utf8');
+const trial = candidate ? readFileSync(candidate, 'utf8') : undefined;
+if (candidate && (!directTest || trial === live)) throw Error('Expected a distinct direct-light candidate');
+const screenOnly = process.env.TRANSFER_SCREEN === '1';
+if (screenOnly && (!candidate || cycles !== 1)) throw Error('Screening requires a single candidate cycle');
+const targets = screenOnly
+  ? ['candidate']
+  : candidate
+    ? ['sparse', 'candidate']
+    : directTest
+      ? ['sparse', 'age', 'strata']
+      : ['sparse', 'affine', 'pairs'];
+const out =
+  root +
+  (screenOnly ? '/screen-' : candidate ? '/trial-' : directTest ? '/direct-' : '/bench-') +
+  width +
+  '-' +
+  steps +
+  '-' +
+  cycles;
 mkdirSync(out, { recursive: true });
 writeFileSync(
   out + '/settings.json',
   JSON.stringify(
-    { width, height, steps, cycles, frames, snapshots, screenSteps, targets, masks: testMasks },
+    {
+      width,
+      height,
+      steps,
+      cycles,
+      frames,
+      snapshots,
+      screenSteps,
+      targets,
+      screenOnly,
+      masks: testMasks,
+      candidate: trial && fingerprint(Buffer.from(trial)),
+    },
     null,
     2,
   ),
@@ -63,7 +94,12 @@ async function create(name) {
     },
     ...(target ? { field: {} } : { profile: (device, keys) => (timer = tourProfile(device, keys, frames)) }),
   };
-  if (directTest && !target && name !== 'sparse')
+  if (name === 'candidate') {
+    options.transformShader = (code) => {
+      if (!code.includes(live)) throw Error('Missing original transport kernel');
+      return code.replace(live, () => trial);
+    };
+  } else if (directTest && !target && name !== 'sparse')
     options.transformShader = (code) => directHistory(code, name);
   if (model) {
     options.seedLinks = (device, buffer) => {

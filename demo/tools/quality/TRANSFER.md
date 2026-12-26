@@ -126,3 +126,18 @@ sample count from the geometric history. Strata also takes four samples
 on a switch and two on ordinary visits. The [results](../../../research/transport_controls/direct-history.json)
 include the largest error in mask 2118 at each snapshot in addition to
 the overall worst square.
+
+## Testing an edited transport shader
+
+Set `TRANSFER_DIRECT=1` and `TRANSFER_CANDIDATE` to the path of a
+replacement transport.wgsl from the demo working directory. For the
+recorded test the replacement came from main at 68a6894. Run the
+benchmark with `bank-study 1920 24 2` and score `bank-study trial-1920-24-2`.
+This performs a paired comparison against the original live shader,
+with a SHA-256 of the trial shader in the settings.
+
+For rapid visual checks set `TRANSFER_SCREEN=1` as well. Run with
+`bank-study 960 24 1` and score `bank-study screen-960-24-1`.
+This renders a fresh reference and a single cycle of the candidate.
+It skips all baseline frames and avoids keeping two full renderers
+resident. Do not use that run alone to compare speeds.
