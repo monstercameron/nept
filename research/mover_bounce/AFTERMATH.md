@@ -49,3 +49,32 @@ Each sequence settles for 240 frames plus 0, 4, 7 or 11. These four phases chang
 4. The raw and filtered signals must agree. If they do not, the family is undecided.
 
 Before scoring, the patched shader with its switch off must reproduce production output exactly.
+
+## Status: partial, stopped for memory
+
+Only the crate family has data. Free memory on the test machine fell below the 4 GB limit, and as low as 0.05 GB, because of other programs. **Flight, machinery, switch and blackout have not run. The full signal with practicals has not run either. No verdict on the live solver yet.**
+
+Tested on the renderer at `ec136df`. With its switches off, the patched shader matched production exactly in all six frames read.
+
+Pooled error over frames 1–4, raw ceiling bounce, 11 or 12 visible crate vertices, as a mean with the range over replicates:
+
+| Event | Replicates | Live | Refresh 4 | Refresh 24 | Resident control | Room field |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `crate-out` | 8, independent rays (`m2`) | 49.8% (30–98) | 70.2% (39–144) | 27.0% (21–39) | 24.7% (10–54) | 18.5% |
+| `crate-back` | 4, shared rays (`m1`) | 70.9% (59–83) | 57.9% (55–59) | 26.0% (25–27) | 15.8% (16–16) | 26.8% |
+| `crate-drop` | 4, shared rays (`m1`) | 94.2% (25–187) | 253.6% (236–264) | 46.6% (46–47) | 19.8% (20–20) | 15.3% |
+
+The narrow `m1` ranges reflect reused rays, not certainty.
+
+- **Provisional: crates have a real early error.** Live error is 2.0 to 4.8 times the resident control. `crate-out` was also 1.5 times *better* than its control in `m1`, so sampling luck is large on a single crate.
+- **Provisional: 24 new rays are enough by rule 2.** They cut live error by 46% to 63%. Four new rays did worse than doing nothing in two of three events.
+- **Little of the light is involved.** Ceiling bounce was 3% to 5% of the diffuse light on these visible faces, so a 50% error in it is roughly 2% of the total.
+- **The floor goes stale too.** Within 1 m of the old spot, live error was 131% in `crate-out` and 287% in `crate-back`, against 31% and 71% for the control. Refreshing the moved crate does nothing for it.
+- **The room field did well here.** On these jumped crates, the exact prop-blind answer beat the live solver early. It is one ideal teacher, not a trained network, and it failed the settled test over all movers.
+
+To finish, run one job at a time with over 4.5 GB free, in this order: `crate-back`, `crate-drop`, `bottle`, `can`, `disc`, `wheel`, `belt`, `cut-2`, `cut-5`, `blackout`, `total-crate-out`, `total-bottle`, `total-cut-2`, `total-blackout`. Then score.
+
+```sh
+node aftermath.mjs m2 crate-back
+python aftermath_score.py m2
+```

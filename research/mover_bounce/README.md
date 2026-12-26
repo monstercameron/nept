@@ -18,7 +18,7 @@ All 18,403 rigid mover vertices, linear RGB, native WebGPU. `main` has since cha
 | Settled bounce, one circuit on (three circuits) | 4.9–6.7 / 9.3–10.8 |
 | Two halves of the live average, all on (noise) | 9.2 / 9.3 |
 
-**The stored field does not match it.** "Room" is the exact answer for a scene without props, so these are errors a perfect network or a perfect grid would still make.
+**The stored field does not match it.** "Room" is the exact answer for a scene without props, so a network or grid that copied this teacher perfectly would still make these errors.
 
 | Stored field against the live ceiling bounce | Pose A | Pose B |
 | --- | ---: | ---: |
@@ -45,9 +45,9 @@ About 20% of rays from a mover vertex hit a prop, and 12.6% hit the object itsel
 
 ## Decision
 
-**Do not train or integrate this network, and do not bake the grid as a replacement.** Both store the same function of position, normal and switches, so both inherit this error. The handoff's 17.8 / 7.8 result measured how well a net copies a room without props. It did not test movers in the real scene.
+**Do not train or integrate this network, and do not bake the grid as a replacement.** Trained on this teacher, both store the same function of position, normal and switches, so both inherit this error. This tests one prop-blind teacher. It sets no limit for estimators that are told about nearby props. The handoff's 17.8 / 7.8 result measured how well a net copies a room without props. It did not test movers in the real scene.
 
-This does not show that the live solver is better in the first frames after a move. That comparison was not run. With 69–76% settled RMS error, a stored field could only meet the one-third improvement rule across all movers if the live error exceeded roughly 104–114%. Single props vary widely.
+This does not show that the live solver is better in the first frames after a move. That comparison is under way in [AFTERMATH.md](AFTERMATH.md), with partial results. With 69–76% settled RMS error, a stored field could only meet the one-third improvement rule across all movers if the live error exceeded roughly 104–114%. Single props vary widely.
 
 A follow-up would need a new protocol. The evidence points to a stored room field plus each object's own visibility, which moves rigidly with the object. Even with an exact room field, that version still has 39–48% RMS error.
 
