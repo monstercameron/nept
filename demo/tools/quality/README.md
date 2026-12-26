@@ -157,9 +157,12 @@ node tools/quality/paired.mjs traversal-a 1920 60 direction+first
 $env:PAIR_REVERSE='1'
 node tools/quality/paired.mjs traversal-b 1920 60 direction+first
 Remove-Item Env:PAIR_REVERSE
+node tools/quality/paired-summary.mjs traversal-a traversal-b
 ```
 
 Use separate runs for equality and timing. Verification compares the actual RGBA bytes at offsets 0, 13, 26, 39, 52 and 59 in every block and on all circuit switches and visible muzzle flashes. Any byte difference fails. Never use readback runs for timing. Screen candidates on a shorter clip first. Before shipping, require matching sampled frames through the full tour and lower mean whole-frame GPU time in both orders at 1080p. Check the median and p95 for regressions, compare with the repeat control, and report startup sorting separately. Timer results exclude the browser and simulation. A faster gather alone cannot demonstrate higher FPS.
+
+The summary requires at least three seconds of timing data. It checks corresponding frame times and light states before discarding block zero. Deltas are candidate minus original in milliseconds. A negative number means less GPU time. The balanced delta weights the two submission orders equally when the retained block count is odd. The rendering rate uses elapsed block time, including command submission and GPU waits.
 
 ## Diffuse transport and moving lights
 
