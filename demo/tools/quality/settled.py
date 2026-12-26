@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse
 import json
 import numpy as np
-from score import read, data, luma
+from score import read, data, luma, check_scene
 
 def metrics(candidates, truth):
     target = truth[0].astype('f')
@@ -33,6 +33,7 @@ if __name__ == '__main__':
     cli.add_argument('tag')
     cli.add_argument('truth', default='settled-truth', nargs='?')
     opt = cli.parse_args()
+    check_scene(opt.tag, opt.truth)
     folder = data / opt.tag
     config = json.loads((folder/'capture.json').read_text())
     output = {'config': config, 'truth': opt.truth, 'views': {}}

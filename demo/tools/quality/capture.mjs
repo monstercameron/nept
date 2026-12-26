@@ -2,6 +2,8 @@ import { openRange, Shoothouse, assets } from '../range-native.mjs';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { transportReplay, fieldLoader } from './transport-replay.mjs';
+import { InteractiveRange } from '../../src/range/gameplay.js';
+import { fingerprint, requireMatchingField, transportSettings } from './transport-settings.mjs';
 import { simulate, splits } from './paths.mjs';
 
 const [tag = 'candidate', selection = 'dev', size = '768', length = '32', factor = '1', rays = '0', source] =
@@ -54,7 +56,13 @@ const resolveShader = resolveModel
 const models = process.env.REFLECTION_NET
   ? { ...assets.models, room: JSON.parse(readFileSync(process.env.REFLECTION_NET, 'utf8')) }
   : assets.models;
-const overrides = { referenceShader, resolveModel, resolveShader, models, field };
+const setting = transportSettings();
+const articulated = setting.scene === 'range';
+const overrides = { referenceShader, resolveModel, resolveShader, models, field, articulated };
+if (fieldTest || staticTest)
+  overrides.observe = (_, mesh) => {
+    setting.meshHash = fingerprint(mesh);
+  };
 if (resolveModel?.directional) {
   overrides.transformShader = (code) => {
     const result = code.replace(
@@ -70,13 +78,17 @@ if (resolveModel?.directional) {
 const { renderer, output } = await openRange(w, h, overrides, factory);
 if (resolveModel && renderer.parity.resolve === undefined) throw Error('Display network was not loaded');
 const { device } = renderer,
-  game = new Shoothouse(assets);
+  game = articulated ? new InteractiveRange(assets) : new Shoothouse(assets);
+function pose(name, i) {
+  simulate(game, name, i, w, h);
+  game.frame[75] = setting.off;
+}
 const bgra = output.format.startsWith('bgra');
 const read = device.createBuffer({
   size: w * h * 4,
   usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
 });
-const info = { width, height, scale, grid, frames, warmup };
+const info = { width, height, scale, grid, frames, warmup, ...setting };
 if (fieldTest)
   info.samples = Array.from({ length: frames }, (_, i) => Math.min(96, 1 + (frames === 25 ? 4 : 1) * i));
 if (staticTest) {
@@ -119,19 +131,19 @@ for (const name of paths) {
   const data = Buffer.alloc(width * height * 3 * frames);
   const t = performance.now();
   if (fieldTest || staticTest) renderer.restart();
-  const readField = field && !staticTest ? fieldLoader(name) : null;
+  const readField = field && !staticTest ? fieldLoader(name, setting) : null;
   if (staticTest) {
-    for (let j = -24; j <= 0; j++) simulate(game, name, j, w, h);
+    for (let j = -24; j <= 0; j++) pose(name, j);
     if (field) {
       const folder = '.research/range-quality/irr-' + name + '-stationary/';
       const config = JSON.parse(readFileSync(folder + 'transport.json'));
-      if (config.mode !== 'dense' || config.path !== name) throw Error('Incompatible stationary reference');
+      requireMatchingField(config, setting, name, 'dense');
       field.bytes = readFileSync(folder + config.saved.at(-1) + '.f32');
       renderer.draw(game.frame, game.transforms, 0);
     }
   }
   for (let i = -warmup; i < (fieldTest ? 96 : staticTest ? info.samples.at(-1) : frames); i++) {
-    if (!staticTest) simulate(game, name, fieldTest ? i + 1 : i, w, h);
+    if (!staticTest) pose(name, fieldTest ? i + 1 : i);
     const snapshot = fieldTest || staticTest ? info.samples.indexOf(i + 1) : i;
     if (field && !staticTest) {
       // Prime the frame counter once so reflected paths can query irradiance.

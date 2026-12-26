@@ -303,7 +303,14 @@ export async function createRangeRenderer(canvas, assets, fail) {
   const returns = buffer((maxLights + 1) * 128 * 48, GPUBufferUsage.STORAGE);
   const moving = buffer(vertexCount * 16, GPUBufferUsage.STORAGE);
   const links = buffer(vertexCount * 16 * 12, GPUBufferUsage.STORAGE);
-  const indirect = buffer(vertexCount * 16, GPUBufferUsage.STORAGE);
+  // Native diagnostics can seed world links and measure the raw bounce
+  // separately from the filtered camera cache. No extra pass or buffer.
+  assets.seedLinks?.(device, links);
+  const indirect = buffer(
+    vertexCount * 16,
+    GPUBufferUsage.STORAGE | (assets.observeIndirect ? GPUBufferUsage.COPY_SRC : 0),
+  );
+  assets.observeIndirect?.(indirect);
   const lastIndirect = buffer(vertexCount * 16, GPUBufferUsage.STORAGE);
   const pulseDepth = device
     .createTexture({

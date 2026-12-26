@@ -102,7 +102,29 @@ node tools/quality/transport-probe.mjs sparse-field src/range/renderer.js candid
 python tools/quality/transport-score.py dense-field sparse-field
 ```
 
-This native-only probe skips rasterization and reads the solved irradiance directly. The dense path integrates every active vertex with an independent random stream. It discards early transient estimates before averaging. The result measures how well the sparse method tracks this particular recurrent transport equation.
+This native-only probe skips rasterization and reads the solved irradiance directly. Each dense step traces six fresh cosine-weighted rays per active vertex. It interpolates all three hit endpoints, keeps the same per-endpoint radiance clamp, and averages indirect lighting after 24 transient updates. The salt selects the independent random stream. The dense path shares the renderer's geometry, material sampling, fixture model and spatial filtering. It measures how well the sparse method tracks this particular transport equation. It cannot validate the absolute photometry of that equation.
+
+By default the probe and screen replay use the original benchmark mesh. Set `TRANSPORT_SCENE=range` for the interactive scene with printed panels and articulated chains. Set `TRANSPORT_OFF` to a 12-bit mask of disabled strips for both captures. A value of 4095 leaves the practical lamps on. Keep the settings identical for replay. Geometry fingerprints prevent comparing different vertex layouts. The reference is intended for stable poses, without muzzle flashes, transient explosions or changing cloth between samples.
+
+### Can fixture responses be added?
+
+Use one pose, one seed and four lighting configurations. Use the same seed in the four runs so that the sampled ray directions agree. Two complementary masks split the twelve overhead fixtures into left and right banks. Subtract the lamps-only response once to avoid double-counting it.
+
+```powershell
+$env:TRANSPORT_SCENE = 'range'
+$env:TRANSPORT_FIELD = 'indirect'
+foreach ($mask in 0,4095,1365,2730) {
+  $env:TRANSPORT_OFF = "$mask"
+  node tools/quality/transport-probe.mjs "banks-$mask" src/range/renderer.js dense 128 still 572903
+  if ($LASTEXITCODE) { throw 'Lighting capture failed' }
+}
+python tools/quality/transport_closure.py banks-0 banks-4095 banks-1365 banks-2730
+Remove-Item Env:TRANSPORT_OFF, Env:TRANSPORT_SCENE, Env:TRANSPORT_FIELD
+```
+
+The default field, `camera`, is the filtered cache the renderer uses before resolving screen shadows. For stationary dense runs, `outgoing` reads the unfiltered incident light that reaches secondary rays before multiplying by albedo and clamping. `indirect` isolates just the bounced component. Set `TRANSPORT_PRIMARY=fixed` for a control where the nearest fixture keeps its special sampling rules even after it loses power. All other fixtures retain their original sampling rules. This changes the lighting model for partial outages. With `fixed-material`, the same rule applies and a dark strip stays non-reflecting. The `linear` control also removes the clamps on summed direct irradiance and reflected endpoint radiance. Only the default camera field with live primary selection can be replayed. See the [fixture study](../../../research/transport_controls/range-closure.md) for measurements.
+
+The report weights incident RGB by surface area, splitting each triangle equally between its vertices. It excludes the weapon and reports shell and prop errors separately. Negative predictions remain visible in the statistics. A mismatch can arise from changing the primary fixture, changing whether a surface emits, or clipping bright returns. Repeat with a different seed and more steps to check sensitivity to sampling. This measures the error of adding lighting responses with geometry fixed. It does not measure a frame rate.
 
 For a motion comparison, generate the independent lighting for each captured pose first. This example makes 25 snapshots over 96 simulation steps. The first 129 simulation frames are the lead-in. The runtime replay still renders every intervening frame.
 

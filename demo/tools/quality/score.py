@@ -14,6 +14,13 @@ def read(tag,clip):
     shape=(info["frames"],info["height"],info["width"],3)
     return np.memmap(p/(clip+".rgb"),dtype="u1",mode="r",shape=shape)
 
+def check_scene(tag, reference):
+    a, b = [json.loads((data / name / "capture.json").read_text()) for name in (tag, reference)]
+    for key, default in (("scene", "base"), ("off", 0), ("meshHash", None)):
+        if a.get(key, default) != b.get(key, default):
+            raise ValueError(f"Incompatible captures: {key}")
+
+
 def luma(im):
     return im[...,0]*.2126 + im[...,1]*.7152 + im[...,2]*.0722
 
@@ -49,6 +56,7 @@ def main():
     cli.add_argument("--paths",nargs="+")
     cli.add_argument("--snapshot",type=int)
     opt=cli.parse_args()
+    check_scene(opt.tag, opt.reference)
     folder=data/opt.tag
     report={}
     for name in opt.paths or sorted(f.stem for f in folder.glob("*.rgb")):
