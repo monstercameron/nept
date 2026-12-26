@@ -15,7 +15,26 @@ function stats(values) {
   return { mean: mean(values), median: quantile(0.5), p95: quantile(0.95) };
 }
 
-// A successful readback run contains one index per exact RGBA match. Rebuild
+// Final displayed RGB differences between two live renderers. Neither is a
+// ground truth. Ignore alpha and accept either RGBA or BGRA on both sides.
+export function displayDifference(a, b) {
+  assert(a.length === b.length && a.length && a.length % 4 === 0);
+  let sum = 0,
+    squares = 0,
+    over8 = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = Math.abs(a[i] - b[i]);
+    const g = Math.abs(a[i + 1] - b[i + 1]);
+    const blue = Math.abs(a[i + 2] - b[i + 2]);
+    sum += r + g + blue;
+    squares += r * r + g * g + blue * blue;
+    if (Math.max(r, g, blue) > 8) over8++;
+  }
+  const n = a.length / 4;
+  return { mae: sum / (3 * n), mse: squares / (3 * n), over8: over8 / n };
+}
+
+// A successful readback run contains one index per compared frame. Rebuild
 // the expected set from the recorded events so dropped images cannot pass.
 export function verifyCoverage(meta, data) {
   assert.equal(meta.verify, true);
@@ -39,6 +58,29 @@ export function verifyCoverage(meta, data) {
   }
   assert.deepEqual(meta.checked, expected, 'Incomplete pixel comparison');
   const { width, height, frames, shots, seed, sharedAtlas, createTrialFirst, reverse } = meta;
+  const differences = {};
+  if (trial.startsWith('range-')) {
+    assert.equal(meta.runs[base].nedoIterations, 2);
+    assert.equal(meta.runs[trial].nedoIterations, ['range-repeat', 'range-half'].includes(trial) ? 2 : 0);
+    assert.deepEqual(
+      meta.differences.map((row) => row.frame),
+      expected,
+    );
+    const average = (key) =>
+      mean(
+        meta.differences.map((row) => {
+          assert(Number.isFinite(row[key]) && row[key] >= 0);
+          return row[key];
+        }),
+      );
+    Object.assign(differences, {
+      comparedFrames: expected.length,
+      meanAbsoluteRGB: average('mae'),
+      rmsRGB: Math.sqrt(average('mse')),
+      percentPixelsOver8: 100 * average('over8'),
+      worstFrame: meta.differences.reduce((a, b) => (a.mse >= b.mse ? a : b)),
+    });
+  } else differences.exactRgbaFrames = expected.length;
   return {
     width,
     height,
@@ -51,7 +93,7 @@ export function verifyCoverage(meta, data) {
     trial,
     switches,
     flashFrames,
-    exactRgbaFrames: expected.length,
+    ...differences,
   };
 }
 
@@ -69,7 +111,7 @@ export function summarize(meta, data) {
   if (trial === 'shadow-trail' || trial === 'shadow-repeat') keys.push('temporal');
   if (trial.startsWith('range-')) {
     assert.equal(meta.runs[base].nedoIterations, 2);
-    assert.equal(meta.runs[trial].nedoIterations, trial === 'range-repeat' ? 2 : 0);
+    assert.equal(meta.runs[trial].nedoIterations, ['range-repeat', 'range-half'].includes(trial) ? 2 : 0);
     keys.push('cloth', 'estimate', 'reconstruct', 'temporal');
   }
   if (trial === 'shadow-cross') keys.push('reconstruct', 'temporal');

@@ -1,9 +1,11 @@
 // Replay a single Jolt trajectory and the same impulses on two independent
 // renderers. Alternate which renderer goes first. Never time readback.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { displayDifference } from './paired-summary.mjs';
 import { tourProfile } from './tour-profile.mjs';
 import { fixedRules } from './fixed-rules.mjs';
 import { replayEffects } from './replay-effects.mjs';
+import { halfTrace } from './half-trace.mjs';
 import { shadowFeedback } from './shadow-feedback.mjs';
 import { InteractiveRange } from '../../src/range/gameplay.js';
 import { createRangePhysics } from '../../src/range/physics.js';
@@ -17,12 +19,12 @@ const feedback = ['shadow-trail', 'shadow-repeat', 'shadow-cross'].includes(cont
 const stationary = feedback && process.env.PAIR_STATIC === '1';
 // Current range comparisons keep the same traversal, shutter, shadow repair
 // and reactive fabric. Non-neural arms use the classical fabric sweeps alone.
-const range = ['range-fixed', 'range-analytic', 'range-repeat'].includes(control);
+const range = ['range-fixed', 'range-analytic', 'range-repeat', 'range-half'].includes(control);
 const trial = traversal || feedback || range;
 const verify = process.env.PAIR_VERIFY === '1';
 const reverse = process.env.PAIR_REVERSE === '1';
 const createTrialFirst = trial && process.env.PAIR_CREATE_TRIAL_FIRST === '1';
-if (verify && !traversal) throw Error('Pixel equality is for traversal comparisons only');
+if (verify && !traversal && !range) throw Error('Use traversal or range controls for image comparison');
 const width = Number(widthText),
   height = (width * 9) / 16,
   frames = Number(timeText) * 60;
@@ -40,6 +42,7 @@ game.physics = await createRangePhysics(game);
 const tour = new RangeTour(game, 23);
 const runs = [];
 const checked = [];
+const differences = [];
 const sharedAtlas = trial && process.env.PAIR_SEPARATE !== '1' ? {} : undefined;
 for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control]) {
   const dir = out + '/' + mode;
@@ -62,9 +65,11 @@ for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control
           ? mode
           : 'original',
     transformShader:
-      control === 'shadow-trail'
-        ? (code) => shadowFeedback(code, mode === 'shadow-trail' ? 'candidate' : 'baseline')
-        : undefined,
+      mode === 'range-half'
+        ? halfTrace
+        : control === 'shadow-trail'
+          ? (code) => shadowFeedback(code, mode === 'shadow-trail' ? 'candidate' : 'baseline')
+          : undefined,
     controls: fixedRules(fixed ? 'fixed' : trial ? 'learned' : mode),
     disableResolve: analytic,
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
@@ -100,7 +105,8 @@ async function compare(run, index, baseline) {
   if (!baseline.has(index)) baseline.set(index, Buffer.from(pixels));
   else {
     const prior = baseline.get(index);
-    if (!pixels.equals(prior)) {
+    if (range) differences.push({ frame: index, ...displayDifference(prior, pixels) });
+    else if (!pixels.equals(prior)) {
       let changed = 0,
         peak = 0;
       for (let i = 0; i < pixels.length; i++)
@@ -168,6 +174,7 @@ game.physics.dispose();
 const report = { width, height, seed: 23, frames, shots, blockFrames: 60, excludedBlocks: 1, runs: {} };
 if (trial) Object.assign(report, { reverse, verify, checked, sharedAtlas: !!sharedAtlas, createTrialFirst });
 if (feedback) report.stationary = stationary;
+if (range && verify) report.differences = differences;
 for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
   await timer.save(dir, { mode, width, height, frames, shots });
   const data = JSON.parse(readFileSync(dir + '/frames.json'));
@@ -212,7 +219,7 @@ for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
 }
 for (const device of new Set(runs.map((r) => r.renderer.device))) device.destroy();
 writeFileSync(out + '/paired.json', JSON.stringify(report, null, 2) + '\n');
-if (verify) console.log('Exact pixel matches', checked.length);
+if (verify) console.log(range ? 'Compared frames' : 'Exact pixel matches', checked.length);
 else
   for (const [mode, r] of Object.entries(report.runs))
     console.log(mode, r.fps, r.gpuMs, r.gather?.mean, r.trace?.mean);

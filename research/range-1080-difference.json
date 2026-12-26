@@ -1,0 +1,26 @@
+[
+  {
+    "tag": "ra-pixels01",
+    "width": 1920,
+    "height": 1080,
+    "frames": 3600,
+    "shots": 29,
+    "seed": 23,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "reverse": false,
+    "trial": "range-analytic",
+    "switches": 12,
+    "flashFrames": 145,
+    "comparedFrames": 503,
+    "meanAbsoluteRGB": 0.5915237302394479,
+    "rmsRGB": 3.463288592765548,
+    "percentPixelsOver8": 1.2729852559028536,
+    "worstFrame": {
+      "frame": 2128,
+      "mae": 2.1590620177469138,
+      "mse": 156.19842319315845,
+      "over8": 0.04672694830246914
+    }
+  }
+]

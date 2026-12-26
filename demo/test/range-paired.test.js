@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { summarize, verifyCoverage } from '../tools/quality/paired-summary.mjs';
+import { displayDifference, summarize, verifyCoverage } from '../tools/quality/paired-summary.mjs';
 
 function fixture() {
   const meta = {
@@ -116,4 +116,21 @@ test('current non-neural timings require classical fabric and all affected pass 
   assert.equal(summarize(meta, pair).cloth.balancedDeltaMs, 0);
   delete data.direction[80].cloth;
   assert.throws(() => summarize(meta, pair), /Invalid timing/);
+});
+
+test('display comparison ignores alpha and rejects missing range captures', () => {
+  const d = displayDifference([1, 2, 3, 255, 1, 2, 3, 0], [4, 6, 3, 0, 1, 11, 3, 255]);
+  assert.deepEqual(d, { mae: 16 / 6, mse: 106 / 6, over8: 0.5 });
+  const { meta, data } = fixture();
+  meta.verify = true;
+  meta.runs = { learned: { nedoIterations: 2 }, 'range-fixed': { nedoIterations: 0 } };
+  const pair = { learned: data.learned, 'range-fixed': data.direction };
+  meta.checked = [0, 60, 120, 180].flatMap((i) => [0, 13, 26, 39, 52, 59].map((j) => i + j));
+  meta.differences = meta.checked.map((frame) => ({ frame, ...d }));
+  const summary = verifyCoverage(meta, pair);
+  assert.equal(summary.comparedFrames, 24);
+  assert.equal(summary.percentPixelsOver8, 50);
+  assert(!('exactRgbaFrames' in summary));
+  meta.differences.pop();
+  assert.throws(() => verifyCoverage(meta, pair));
 });
