@@ -5,11 +5,12 @@
   python run.py dev                   dev scenes 14-41, which tuning never saw
   python run.py audit                 does spring energy track light error? (dev)
   python run.py test                  held-out splits, frozen settings
-  python run.py resolution            is 384-pixel scoring fine enough? (dev)
+  python run.py resolution            does pixel count change the sliding scores? (dev)
   python run.py time                  time per frame; run with nothing else running
   python run.py report dev|test       tables for the decisions in README.md
 
 --workers sets the processes for one stage; all are joined before it returns.
+Each finished task is saved in scratch/partial, so a stopped stage resumes.
 Do not take timings from a stage with workers.
 Add another researcher's methods with --extra module:function; the function returns
 a list of new method objects. The module may sit in a folder named in PYTHONPATH.
@@ -35,6 +36,11 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
 TUNED = HERE / "tuned.json"
 WORKERS = 8
+# Every dev and test score uses this many pixels, for every method. 256 and 384 line
+# up with the lattices of the adding-points method and misstate its error.
+SCORE_RES = 457
+RIVAL = "adaptive_reuse"             # fixed by that study before this comparison
+SAME_INFORMATION = "adaptive_history"
 TEST_SPLITS = ("test_seen", "test_shape", "test_motion", "test_both")
 REPEATS = {"test_seen": 1, "test_shape": 1, "test_motion": 2, "test_both": 2}   # 52 scenes
 
@@ -79,15 +85,25 @@ def load(stage, code):
 def sweep(stage, function, tasks, workers, code):
     """Run independent tasks in worker processes and save them in task order."""
     start = time.time()
+    partial = HERE / "scratch" / "partial" / f"{stage}-{code}"
+    partial.mkdir(parents=True, exist_ok=True)
     done = {}
-    with multiprocessing.Pool(min(workers, len(tasks))) as pool:
-        jobs = [(k, function, task) for k, task in enumerate(tasks)]
-        for k, rows in pool.imap_unordered(_call, jobs, chunksize=1):
-            done[k] = rows
-            if len(done) % 10 == 0 or len(done) == len(tasks):
+    for k in range(len(tasks)):
+        path = partial / f"{k}.json"
+        if path.exists():
+            done[k] = json.loads(path.read_text(encoding="utf-8"))
+    print(f"{stage}: {len(done)}/{len(tasks)} tasks already done", flush=True)
+    jobs = [(k, function, task) for k, task in enumerate(tasks) if k not in done]
+    if jobs:
+        with multiprocessing.Pool(min(workers, len(jobs))) as pool:
+            for k, rows in pool.imap_unordered(_call, jobs, chunksize=1):
+                done[k] = clean(rows)
+                draft = partial / f"{k}.tmp"
+                draft.write_text(json.dumps(done[k]), encoding="utf-8")
+                draft.replace(partial / f"{k}.json")
                 print(f"{stage}: {len(done)}/{len(tasks)} tasks, {time.time() - start:.0f} s", flush=True)
-        pool.close()
-        pool.join()
+            pool.close()
+            pool.join()
     save(stage, {"rows": [row for k in range(len(tasks)) for row in done[k]], "code": code})
 
 
@@ -98,7 +114,9 @@ def _call(job):
 
 def compact(result):
     """Keep per-scene numbers and the error series; drop the per-frame records."""
-    return {k: v for k, v in result.items() if k != "frames"}
+    kept = {k: v for k, v in result.items() if k != "frames"}
+    kept["max_vertices"] = max(row["vertices"] for row in result["frames"])
+    return kept
 
 
 # ---------------------------------------------------------------- tune
@@ -182,7 +200,7 @@ def test_scenes():
 
 
 def result_code(extra):
-    """Hash of everything that decides a result, including extra modules' settings."""
+    """Hash of everything that decides a result: code, settings and scoring pixels."""
     files = ["bench.py", "sliding.py", "tuned.json"]
     for spec in extra:
         name = spec.split(":")[0]
@@ -194,7 +212,7 @@ def result_code(extra):
         settings = path.with_name(f"{name}_tuned.json")
         if settings.exists():
             files.append(settings)
-    return code_hash(*files)
+    return hashlib.sha256(f"{code_hash(*files)} res={SCORE_RES}".encode()).hexdigest()[:16]
 
 
 def dev_scenes():
@@ -205,11 +223,12 @@ def dev_scenes():
 
 def evaluate_task(split, index, extra):
     scene = bench.make_scene(split, index)
-    refs = bench.References(scene)
-    rows = [compact(bench.run_method(method, scene, refs=refs)) for method in candidates(extra)]
+    refs = bench.References(scene, SCORE_RES)
+    rows = [compact(bench.run_method(method, scene, res=SCORE_RES, refs=refs))
+            for method in candidates(extra)]
     # What a denser fixed lattice would need for the same error.
     for side in (64, 96):
-        rows.append(compact(bench.run_method(Fixed(side), scene, budget=side * side,
+        rows.append(compact(bench.run_method(Fixed(side), scene, res=SCORE_RES, budget=side * side,
                                              refs=refs, lags=False)))
     return rows
 
@@ -356,19 +375,77 @@ def table(rows, title):
     for name in names:
         mine = [r["summary"] for r in rows if r["method"] == name]
 
-        def mean(key, scale=1.0):
-            values = [s[key] for s in mine if s[key] is not None]
+        def mean(key, scale=1.0, source=mine):
+            values = [s[key] for s in source if s[key] is not None]
             return f"{scale * np.mean(values):.3f}" if values else "-"
 
+        # An empty field is easy to draw, so placement lag misleads for these two.
+        steady = [r["summary"] for r in rows
+                  if r["method"] == name and r["motion"] not in ("appear", "vanish")]
         mark = " (sees current light)" if any(r["privileged"] for r in rows if r["method"] == name) else ""
         print(f"| {name}{mark} | {mean('rel_l1', 100)} | "
               f"{describe(bench.paired_ratio(rows, name, 'fixed'))} | {mean('edge_l1', 100)} | "
               f"{mean('swept_l1', 100)} | {mean('flicker', 100)} | {mean('image_lag')} | "
-              f"{mean('placement_lag')} | {mean('settle')} | {mean('query_calls')} |")
+              f"{mean('placement_lag', source=steady)} | {mean('settle')} | {mean('query_calls')} |")
+
+
+def rivals(rows):
+    """Paired error ratios of the causal sliding methods against adding points."""
+    present = {r["method"] for r in rows}
+    if not {RIVAL, SAME_INFORMATION} <= present:
+        return
+    groups = {
+        "Hard, moving (main)": lambda r: not r["soft"] and r["motion"] != "still",
+        "Penumbra, moving": lambda r: r["soft"] and r["motion"] != "still",
+        "Still": lambda r: r["motion"] == "still",
+        "All": lambda r: True,
+    }
+    names = [*DEFAULTS, "slide_predict_40"]
+    for against in (RIVAL, SAME_INFORMATION):
+        print(f"\n### Sliding against {against}: error ratio [95%] (sliding wins). Below 1, sliding is better\n")
+        print("| Method | " + " | ".join(groups) + " |\n|---|" + "---|" * len(groups))
+        for name in names + [n for n in (RIVAL, SAME_INFORMATION) if n != against]:
+            print(f"| {name} | " + " | ".join(
+                describe(bench.paired_ratio([r for r in rows if keep(r)], name, against))
+                for keep in groups.values()) + " |")
+
+
+def events(rows):
+    """Error in the six frames from each event, with lag for appear and vanish apart."""
+    motions = [m for m in bench.EVENT_MOTIONS if any(r["motion"] == m for r in rows)]
+    print("\n### Light error % in the six frames from the event\n")
+    print("| Method | " + " | ".join(motions) + " | Placement lag, appear | Placement lag, vanish |")
+    print("|---|" + "---:|" * (len(motions) + 2))
+    for name in dict.fromkeys(r["method"] for r in rows):
+        def mean(motion, key, scale):
+            values = [r["summary"][key] for r in rows if r["method"] == name
+                      and r["motion"] == motion and r["summary"][key] is not None]
+            return f"{scale * np.mean(values):.3f}" if values else "-"
+
+        print(f"| {name} | " + " | ".join(mean(m, "after_event_l1", 100) for m in motions)
+              + f" | {mean('appear', 'placement_lag', 1)} | {mean('vanish', 'placement_lag', 1)} |")
+
+
+def budgets(rows):
+    print("\n### Light use\n\n| Method | Limit per frame | Most in a frame | Mean per frame "
+          "| Free points seen | Query calls | Most vertices |\n|---|---:|---:|---:|---:|---:|---:|")
+    for name in dict.fromkeys(r["method"] for r in rows):
+        mine = [r for r in rows if r["method"] == name]
+        s = [r["summary"] for r in mine]
+        print(f"| {name} | {mine[0]['budget']} | {max(v['max_queries'] for v in s)} | "
+              f"{np.mean([v['total_queries'] for v in s]) / bench.FRAMES:.0f} | "
+              f"{max(v['oracle_points'] for v in s)} | {np.mean([v['query_calls'] for v in s]):.1f} | "
+              f"{max(r['max_vertices'] for r in mine)} |")
 
 
 def report(stage, extra):
     rows = load(stage, result_code(extra))
+    if {r["res"] for r in rows} != {SCORE_RES}:
+        raise SystemExit(f"scores must all use {SCORE_RES} pixels")
+    print(f"{len({r['scene'] for r in rows})} scenes, {SCORE_RES} x {SCORE_RES} scoring pixels")
+    rivals(rows)
+    events(rows)
+    budgets(rows)
     table([r for r in rows if not r["soft"] and r["motion"] != "still"],
           "Main comparison: hard edges, moving scenes")
     table(rows, f"All {stage} scenes")

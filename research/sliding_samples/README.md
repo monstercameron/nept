@@ -77,6 +77,14 @@ A negative placement lag means the points lead the shadow. Placement lag is not 
 for `appear` and `vanish`: an empty field is easy to draw, so it wins for the wrong
 reason. Those scenes are judged by the error in the six frames from the event on.
 
+**Scoring pixels.** All dev and test comparisons use 457 x 457 pixels for every method,
+including the denser fixed grids. We fixed this before the combined comparison. The
+adding-points study found that 256 and 384 pixel centres line up with its lattices, so
+the score reads samples back and misstates the error between them. 457 is prime and
+agreed with 1,423 pixels within 1% there. Sliding scores barely depend on the pixel
+count. Sliding was tuned at 256 pixels and adding points at 457; neither was retuned.
+`bench.py` keeps its 384 default, and `run.py` passes 457 and includes it in the hash.
+
 Time excludes light queries, which are timed separately. It is NumPy on a CPU, so it
 only supports comparisons between these methods.
 
@@ -94,6 +102,9 @@ resampling scenes. The main comparison is on moving scenes with hard edges.
    most 0.75 of the fixed error, and the interval stays below 1.
 2. **Does it beat adding points?** Stop if the best causal sliding method, at any step
    count, is no better than the causal adding-points method at 2,304 queries.
+   The rival is `adaptive_reuse`, named by the adding-points study before this
+   comparison. `adaptive_history`, which like sliding places all points before seeing
+   current light, is reported separately. The privileged version is never ranked.
 3. **Is a learned solver needed?** Train one only if `slide_predict_5` has at least
    1.10 times the error of the best causal sliding method, or if the audit shows the
    last step at least 10% worse than the best step. Decide this on dev, not on test.
@@ -192,7 +203,9 @@ python run.py time --extra adaptive:make_methods    # nothing else running
 python run.py report test --extra adaptive:make_methods
 ```
 
-Sweeps use up to 8 worker processes and join them before returning.
+Sweeps use up to 8 worker processes and join them before returning. Finished tasks are
+kept in `scratch/partial`, so a stopped sweep resumes. The adding-points module lives in
+`research/sliding_control` on branch `research/opus-gradient`.
 
 `--extra` takes any module with a function that returns a list of methods. The
 module may sit in a folder named in `PYTHONPATH`. Results carry a hash of the code
