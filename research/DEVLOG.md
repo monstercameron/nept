@@ -767,6 +767,26 @@ The [original run](ray_results/local/run.json) interleaved eleven modes. The [fo
 
 In a [fresh diagnostic](ray_results/local/timing_diagnostic.json), a 288-frame warm-up was followed by four consecutive 288-frame laps. The ordinary synchronized renderer reached 277.29 FPS and 272.12 FPS on the first and last measured laps. The middle laps used CUDA events around pose updates and graph execution with pinned asynchronous readback (266.39 FPS) and with no readback (273.86 FPS). No measured frame exceeded 10 ms. The stalls disappeared before GPU event timing was available, so there is no evidence isolating their source. Future tests should capture device timing and system load during slow and fast periods. Do not combine the fastest throughput here with a separately timed reference to claim a neural speedup.
 
+## 2026-12-26 · 018 · Can a network move each patch, with exact math choosing the step?
+
+**Decision.** Do not use the network. In the divided doorway it lowered error by 9 to 24% against exact-3 at equal gathers, which is about break-even once its own cost is included. Keep the solver loop and replace the network with a coarse solve on wall cells. That version uses one full gather per frame. It had lower doorway error than exact-3 with four gathers and ran at 3.6 times its measured frame rate. The live renderer was not changed.
+
+[Full write-up](patch_solver/README.md) · [Doorway frames](patch_solver/results/doorway_10138_72.png) · [Measurements](patch_solver/results/)
+
+| Doorway, rear lamp, 72 grid | Full gathers | Mean error | Error at lamp jump | GPU median ms | GPU p95 ms | FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| exact-3 | 3 | 0.239% | 15.6% | 21.24 | 43.10 | 40.1 |
+| exact-3 | 4 | 0.106% | 7.2% | 28.36 | 56.68 | 33.1 |
+| Per-patch network | 3 | 0.181% | 14.0% | 23.19 | 52.26 | 37.9 |
+| Per-patch network | 4 | 0.083% | 6.4% | 29.69 | 63.71 | 30.4 |
+| Cells, stored inverse | 1 | 0.053% | 2.2% | 6.07 | 19.92 | 117.6 |
+
+**Design.** Each round proposes a change per patch, traces it once through the fixed ray list, and picks the step by exact 3 × 3 minimisation of a weighted residual. The network trained on 160 random rooms from that residual alone. The three test layouts were never used in training. exact-3 is a reconstruction from its description because the original code was not found.
+
+**Why it works.** A move that is constant per wall cell can be carried by a table of ray counts per cell, which gives the same transport as the ray list in 0.28 ms instead of 4.5 ms. The network only sees averages, so it cannot tell how the two sides of a doorway exchange light. The coarse solve can.
+
+**Limits.** Small matte rooms, at most 696 wall cells. The table and inverse add 19 ms at the 72 grid whenever surfaces move, on top of 31 ms for the ray list. The guarantee that error never rises holds inside the solve. For the shown image it needs the strict variant with two gathers, which has not been timed cleanly. Timings had p95 values two to three times the median, and a later run was discarded because of other load.
+
 ## Template for the next entry
 
 - Date, run ID, question and decision criterion

@@ -1,0 +1,25 @@
+{
+ "layout": "doorway",
+ "grid": 72,
+ "patches": 44544,
+ "cells": 696,
+ "ms": {
+  "setup: trace ray list (all methods)": 31.0,
+  "setup: sort ray list (all methods, optional)": 99.326,
+  "setup: room-wide shape gather (exact-3 and later)": 4.602,
+  "setup: hit table (cell methods)": 3.995,
+  "setup: cell inverse, 3 channels (cells_*, twolevel)": 15.118,
+  "full gather, unsorted": 10.835,
+  "full gather, sorted": 4.512,
+  "cell gather from table": 0.284,
+  "reductions for the 3x3 system": 0.044,
+  "step and measured objective": 0.037,
+  "network proposal": 0.705,
+  "coarse proposal": 0.177
+ },
+ "memory": {
+  "ray list MB": 729.808896,
+  "hit table MB": 62.005248,
+  "inverse MB": 5.812992
+ }
+}
