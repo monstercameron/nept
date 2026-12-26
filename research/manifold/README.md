@@ -38,10 +38,10 @@ Time to an expected 90% of all known paths, on new surfaces of the training kind
 \* First slot, network trained for 45 s. The other rows use the network trained for 210 s (8,368 steps, loss levelled off).
 
 - Over all scenes and the three surface types, the learned arm took 1.3 to 3.1 times as long as the fastest classical arm. On `lens` with `choppy` surfaces the interval over resampled surfaces includes a tie. On `glints` and `pool` with `choppy` surfaces it never reached 90%.
-- **The network does improve convergence**, by up to 21 points on `frosted`. One call costs as much as four to eight Newton iterations, and Newton needs only four to nine in total.
+- **The network does improve convergence**, by up to 21 points on `frosted`. One call costs as much as four to eight Newton iterations, and Newton needs only four to eleven in total.
 - **Convergence is not discovery.** In the first slot the `seed` network raised valid tries on glints from 40.9% to 46.7%, yet needed 17% more tries to find 90% of the paths.
-- **A costlier surface lookup rarely changes the result.** On most scenes the learned arm needs about as many surface evaluations as the best classical arm. The clearest savings are on `lens` with unseen surfaces, 184 against 295 on `choppy` and 19 against 26 on `hammered`.
-- **Good classical starts matter most.** Starting near the path through the smooth surfaces and tuning Newton is 3 to 17 times faster than SMS defaults. Part of that gap is our slower derivative code for the SMS constraint.
+- **A costlier surface lookup rarely changes the result.** On most scenes the learned arm needs about as many surface evaluations as the best classical arm. It needs about 10% fewer on `pool`. The clearest savings are on `lens` with unseen surfaces, 184 against 295 on `choppy` and 19 against 26 on `hammered`.
+- **Good classical starts matter most.** Starting near the path through the smooth surfaces and tuning Newton is 3 to 17 times faster than SMS defaults in the table above. Part of that gap is our slower derivative code for the SMS constraint. There is one exception: on `glints` with `choppy` surfaces, with 43 paths per problem on average, only the uniform SMS starts reached 90%. The tuned arms start too close to the smooth path to find the rest.
 
 ### Moving light: reuse paths, skip the network
 
