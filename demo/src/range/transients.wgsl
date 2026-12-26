@@ -155,7 +155,13 @@ struct EffectVertex {
     xy+=corners*max(plane*radius/p.w,vec2f(1.4)/f.size.xy);
   }
   var incident=vec3f(0);
-  if (kind==3u||kind==10u)&&p.w>=.035 {incident=smokeLight(center);}
+  let solid=kind==4u||kind==8u||kind==9u;
+  if (kind==3u||kind==10u||solid)&&p.w>=.035 {
+    let light=particleLight(center,solid);
+    incident=light.rgb;
+    // Only decals use the normal field for a geometric normal.
+    if solid {normal=light.moment/max(1e-6,airEnergy(incident));}
+  }
   return EffectVertex(vec4f(xy,0,1),uv,index,p.w,center,normal,incident);
 }
 
@@ -184,12 +190,14 @@ fn flashColor(uv:vec2f,gain:f32,seed:f32)->vec3f{
 
 // Small rotating bodies use a finite cylindrical case or an oval grenade.
 // Shade the curved normal in world space with the local illumination.
-fn smallBody(item:Transient,uv:vec2f,gap:f32,q:vec2i)->vec4f{
+fn smallBody(item:Transient,uv:vec2f,gap:f32,incident:vec3f,moment:vec3f)->vec4f{
   let grenade=item.velocity.w==9.;
   let axis=item.velocity.xyz;
   let along=vec2f(dot(f.camera[0].xyz,axis),dot(f.camera[1].xyz,axis));
-  let extent=max(.001,length(along));
-  let t=along/extent;
+  let extent=length(along);
+  // A case seen down its axis projects to a disk, even when the axis
+  // projects to zero and therefore has no usable screen-space tangent.
+  let t=select(vec2f(1,0),along/max(.0001,extent),extent>.0001);
   let across=vec2f(-t.y,t.x);
   let y=dot(uv,t);let x=dot(uv,across);
   let w=select(.32,.53,grenade);
@@ -202,24 +210,26 @@ fn smallBody(item:Transient,uv:vec2f,gap:f32,q:vec2i)->vec4f{
   if gap+z*w*item.center.w<0.{discard;}
   let xy=t*local.y+across*local.x;
   let n=xy.x*f.camera[0].xyz+xy.y*f.camera[1].xyz-z*f.camera[2].xyz;
-  let l=normalize(stripCenter(item.center.xyz)-item.center.xyz);
+  let strength=length(moment);
+  let l=moment/max(strength,.0001);
   let v=normalize(f.eye.xyz-item.center.xyz);
-  let h=normalize(l+v);
+  let h=(l+v)*inverseSqrt(max(1e-8,dot(l+v,l+v)));
   let band=1.-smoothstep(.025,.064,abs(y+.46*extent));
   let metal=select(vec3f(.59,.32,.085),vec3f(.24,.20,.17),item.tint.r==49.);
   var rho=select(metal*(1.-.65*band),vec3f(.108,.124,.052),grenade);
   if grenade&&y>.46*extent{rho=vec3f(.33,.29,.19);}
-  let incident=textureLoad(irradianceMap,q,0).rgb;
-  let diffuse=.43+.66*max(0.,dot(n,l));
-  let spec=pow(max(0.,dot(n,h)),select(26.,13.,grenade));
+  let beam=clamp(strength,0.,1.);
+  let nl=max(0.,dot(n,l));
+  let diffuse=mix(.25,nl,beam);
+  let spec=beam*nl*pow(max(0.,dot(n,h)),select(26.,13.,grenade));
   let light=incident*(rho*diffuse+spec*mix(rho,vec3f(1.),.35)*2.);
   return vec4f(light,1.);
 }
 
 // The vertex stage supplies one flat color across the quad. Transient
 // lights use the same visibility maps as the surrounding surfaces.
-fn smokeLight(p:vec3f)->vec3f {
-  var sum=gasIrradiance(p);
+fn particleLight(p:vec3f,solid:bool)->AirLight {
+  var sum=airLight(p,solid);
   for(var i=0u;i<u32(effects[0].extra.w);i++){
     let light=effects[i];
     let d=p-light.center.xyz;
@@ -228,9 +238,18 @@ fn smokeLight(p:vec3f)->vec3f {
     var visibility=1.;
     if d2>1e-6 {visibility=pulseVisibility(i,d*inverseSqrt(d2),sqrt(d2),1.);}
     let window=max(0.,1.-d2/(light.center.w*light.center.w));
-    sum+=light.tint.rgb*(visibility*window*window/(.48+d2));
+    let falloff=select(window*window/(.48+d2),pulseAttenuation(d2,light.center.w),solid);
+    let power=light.tint.rgb*(visibility*falloff);
+    sum.rgb+=power;
+    if solid {sum.moment-=d*(inverseSqrt(max(d2,1e-8))*airEnergy(power));}
   }
   return sum;
+}
+
+fn chipColor(item:Transient,age:f32,radius:f32,soft:f32,incident:vec3f)->vec4f{
+  let a=soft*(1.-smoothstep(.67,1.,age))*(1.-smoothstep(.68,1.,radius));
+  let light=min(incident,vec3f(1.8))*(.5+.28*sin(item.extra.x));
+  return vec4f(a*item.tint.rgb*light,a);
 }
 
 fn driftingGas(item:Transient,uv:vec2f,incident:vec3f,gap:f32)->vec4f{
@@ -325,7 +344,7 @@ fn pressureWarp(uv:vec2f)->vec3f{
   let depth=dot(point.xyz-f.eye.xyz,f.camera[2].xyz);
   let gap=select(depth-s.depth,100.,point.w==0.);
   if kind==6u||kind==7u{return scar(item,point,s.center,s.normal,q);}
-  if kind==8u||kind==9u{return smallBody(item,uv,gap,q);}
+  if kind==8u||kind==9u{return smallBody(item,uv,gap,s.incident,s.normal);}
   if kind==10u||kind==3u||kind==5u{
     if radius>=1.||gap < -item.center.w||(point.w==1. && gap<0.){discard;}
     return driftingGas(item,uv,s.incident,gap);
@@ -342,11 +361,6 @@ fn pressureWarp(uv:vec2f)->vec3f{
     return vec4f(item.tint.rgb*(core*core*tip*soft),0);
   }
   if radius>=1.{discard;}
-  if kind==4u{
-    let a=soft*(1.-smoothstep(.67,1.,age))*(1.-smoothstep(.68,1.,radius));
-    let incident=textureLoad(irradianceMap,q,0).rgb;
-    let light=min(incident,vec3f(1.8))*(.5+.28*sin(item.extra.x));
-    return vec4f(a*item.tint.rgb*light,a);
-  }
+  if kind==4u{return chipColor(item,age,radius,soft,s.incident);}
   return vec4f(0);
 }

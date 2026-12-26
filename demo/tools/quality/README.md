@@ -23,6 +23,12 @@ The script writes four 960 × 540 images and a metrics file to `.research/range-
 
 Count warm direct responses and additional red bounce within 1.2 m, excluding the gun and the cylinder. Check for direct changes outside the source radius plus a 1 cm tolerance. A separate Three.js ray test checks the cylinder shadow. Five rays must all intersect the tank before the receiver to qualify as a shadow interior. This excludes the deliberately filtered boundary. The diagnostic checks response and containment in this view. It does not calibrate flame power against a physical reference.
 
+## Do particles borrow light from the wall behind them?
+
+From `demo/`, run `node tools/quality/smoke-light.mjs --strict`. The probe uses the production particle vertex shader with fixed positions, synthetic visibility and a controlled pulse depth map. It checks muzzle smoke, a chip, a brass case and a grenade. Changing a red background to blue must have no effect on their linear RGB before blending. A visible tube or a nearby flash must change it. Occluding both must give black.
+
+The two rotating bodies are viewed end-on. Their covered areas must match a projected disk within 6%. Moving the flash from left to right must move the center of the reflected red light by at least one pixel to either side of the center. The test does not measure indirect light or the cost of ray traversal.
+
 ## Does moving smoke leave a trail?
 
 From `demo/`, run `node tools/quality/particle-history.mjs --baseline` to measure the original display filter. Use `--analytic` to select the hand-written filter. The paired test uses `--strict` in place of `--baseline` once the coverage change is present.
