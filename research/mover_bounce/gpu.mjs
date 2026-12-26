@@ -14,7 +14,7 @@ export const box = { lo: [-7.3, -1.2, -2.4], hi: [7.3, 2.55, 29.6] };
 export const diffuseGain = 0.462416;
 export const gains = { live: 2 * diffuseGain, handoff: diffuseGain };
 export const modes = { plain: 0, nearest: 1, live: 2 };
-export const flags = { directCap: 1, linkCap: 2, constant: 4, ignoreOthers: 8, ignoreOwn: 16 };
+export const flags = { directCap: 1, linkCap: 2, constant: 4, ignoreOthers: 8, ignoreOwn: 16, noPracticals: 32 };
 
 const lastLine = 'bounce[i]=vec4f(max(y,vec3f(0)),state);';
 const linkStart = 'fn linkedEnergy(l:vec2u,reset:bool)->vec3f{';
@@ -22,6 +22,11 @@ const emptyLink = 'if l.x==0u{return vec3f(0);}';
 export const probes = {
   // Raw output of exchange before spatial smoothing and slope prediction.
   indirect: { [lastLine]: 'bounce[i]=vec4f(incoming[i].rgb,1.);' },
+  // Ceiling bounce alone. Practical lamps are muted where links read them.
+  ceiling: {
+    [lastLine]: 'bounce[i]=vec4f(incoming[i].rgb,1.);',
+    'let lit=obs.direct.rgb+practicalTint*unpack2x16float(obs.powers).y;': 'let lit=obs.direct.rgb;',
+  },
   // What a secondary ray reads at a vertex, with practical power in alpha.
   direct: { [lastLine]: 'bounce[i]=vec4f(obs.direct.rgb,unpack2x16float(obs.powers).y);' },
   // Unit energy on every valid link isolates the pair normalization.
@@ -30,10 +35,24 @@ export const probes = {
     [linkStart + '\n  ' + emptyLink]: `${linkStart}\n  ${emptyLink}\n  if f.gi.x<0xffffffffu{return vec3f(1);}`,
   },
 };
-export function patch(code, name) {
+// Classical control. While extra.w is positive, groups extra.x to extra.y cast
+// 2 * extra.w new rays this frame and forget their old links and bounce.
+// With extra.w at zero every expression reduces to the production one.
+const inRange = (id) => `(f.extra.w>0.&&${id}>=f.extra.x&&${id}<=f.extra.y)`;
+export const refresh = {
+  'transportMode:vec4f,': 'transportMode:vec4f,extra:vec4f,',
+  'let compact=step>=4u && f.changedHi.w==0. && f.reactive.y==0.;':
+    'let compact=step>=4u && f.changedHi.w==0. && f.reactive.y==0. && f.extra.w==0.;',
+  'let keep=step>=4u && job.z!=step%job.y && old.powers!=0u;':
+    `let forced=${inRange('v.p.w')};\n  let keep=step>=4u && job.z!=step%job.y && old.powers!=0u && !forced;`,
+  'let refresh=first||travel>.085;': 'let refresh=first||travel>.085||forced;',
+  'let batches=select(1u,2u,refresh);': 'let batches=select(select(1u,2u,refresh),u32(f.extra.w),forced);',
+  '1.,reset||prior.w>0.||f.reactive.y>0.);': `1.,reset||prior.w>0.||f.reactive.y>0.||${inRange('mesh[i].p.w')});`,
+};
+export function patch(code, name, control = false) {
   assert(probes[name], 'Unknown probe ' + name);
   code = code.replaceAll('\r\n', '\n');
-  for (const [from, to] of Object.entries(probes[name])) {
+  for (const [from, to] of Object.entries({ ...probes[name], ...(control && refresh) })) {
     assert.equal(code.split(from).length, 2, 'Expected one probe insertion point: ' + from);
     code = code.replace(from, () => to);
   }
@@ -48,9 +67,11 @@ const uses = {
   teachTrace: [0, 1, 3, 6, 13, 14, 15, 16, 41, 60, 67, 68],
   teachTrim: [14, 60, 65],
   teachTally: [18, 60, 66],
+  teachFilter: [13, 18, 19, 66],
+  teachSee: [1, 13, 14, 15, 16, 60, 67, 68],
 };
 
-export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
+export async function openLab({ probe = 'indirect', clock = 2, control = false } = {}) {
   // The native tools locate assets relative to demo/.
   assert(freemem() > 4 * 2 ** 30, 'Less than 4 GB of memory is free');
   process.chdir(fileURLToPath(new URL('../../demo/', import.meta.url)));
@@ -59,10 +80,14 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
   const { InteractiveRange } = await import('../../demo/src/range/gameplay.js');
   const { first, count: clothCount } = await import('../../demo/src/range/banner-mesh.js');
   let code, mesh, vertices;
+  const extra = new Float32Array(4);
   const { renderer } = await openRange(128, 72, {
     articulated: true,
     transportOnly: true,
-    transformShader: (text) => (code = patch(text, probe)),
+    // The dispatch covers every vertex so a forced one is always reached.
+    // Vertices that are not due still return at once.
+    ...(control ? { dense: true, values: extra } : {}),
+    transformShader: (text) => (code = patch(text, probe, control)),
     observe(_, m, n) {
       mesh = m;
       vertices = n;
@@ -79,7 +104,7 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
   };
   renderer.resize(192, 108);
   device.createBindGroup = create;
-  for (const id of [0, 1, 3, 6, 13, 14, 15, 16, 18, 41]) assert(found[id], 'Missing renderer binding ' + id);
+  for (const id of [0, 1, 3, 6, 13, 14, 15, 16, 18, 19, 41]) assert(found[id], 'Missing renderer binding ' + id);
 
   const module = device.createShaderModule({ code: code + '\n' + readFileSync(here + 'teach.wgsl', 'utf8') });
   const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === 'error');
@@ -95,7 +120,7 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
   );
   const S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
   const buffer = (size, usage = S) => device.createBuffer({ size, usage });
-  const params = buffer(48, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+  const params = buffer(64, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
   const attributes = new Float32Array(mesh, 0, vertices * 12);
   const faces = new Uint32Array(mesh, vertices * 48);
   const fieldBytes = vertices * channels * 16;
@@ -125,13 +150,14 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
   function set(values) {
     Object.assign(settings, values);
     const s = settings,
-      a = new ArrayBuffer(48);
+      a = new ArrayBuffer(64);
     new Uint32Array(a).set([s.count, s.rays, s.pass, s.seed, s.mode, s.mask, s.flags, s.depth]);
     new Float32Array(a, 32).set([s.gain, s.alpha]);
     new Uint32Array(a, 40).set([first, first + clothCount]);
+    new Float32Array(a, 48).set(s.eye);
     device.queue.writeBuffer(params, 0, a);
   }
-  set({ count: 0, rays: 1, pass: 0, seed: 1, mode: 0, mask: 0, flags: 0, depth: 12, gain: gains.live, alpha: 1 });
+  set({ count: 0, rays: 1, pass: 0, seed: 1, mode: 0, mask: 0, flags: 0, depth: 12, gain: gains.live, alpha: 1, eye: [0, 0, 0, 0] });
   function dispatch(name, items) {
     const enc = device.createCommandEncoder();
     const cp = enc.beginComputePass();
@@ -260,6 +286,72 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
     return half.map((n, h) => sums.subarray(h * vertices * 4, (h + 1) * vertices * 4).map((v) => v / n));
   }
 
+  // Play a list of frames from a settled start and read chosen ones. Returns
+  // raw and filtered probe values for the given vertices, six floats per row.
+  async function play({ warm, warmMask, warmup, frames, reads, rows }) {
+    const states = new Float32Array(game.transforms.length);
+    const show = ({ pose, mask, force = [0, 0, 0, 0] }) => {
+      states.set(pose);
+      extra.set(force);
+      game.frame[75] = mask;
+      renderer.draw(game.frame, states);
+    };
+    renderer.restart();
+    for (let i = 0; i < warmup; i++) {
+      show({ pose: warm, mask: warmMask });
+      if (i % 8 === 7) await idle();
+    }
+    const out = [];
+    for (let i = 1; i <= Math.max(...reads); i++) {
+      show(frames(i));
+      if (reads.includes(i)) {
+        dispatch('teachFilter', vertices);
+        const all = await read(mine[66].buffer);
+        const picked = new Float32Array(rows.length * 6);
+        rows.forEach((v, r) => {
+          for (let k = 0; k < 3; k++) {
+            picked[r * 6 + k] = all[v * 4 + k];
+            picked[r * 6 + 3 + k] = all[(vertices + v) * 4 + k];
+          }
+        });
+        out.push(picked);
+      } else if (i % 8 === 0) await idle();
+    }
+    extra.fill(0);
+    return out;
+  }
+  // Must follow a solve of the same pose, which uploads its object states.
+  async function sees(points, eye) {
+    const n = points.length / 8;
+    mine[67] = { buffer: buffer(n * 32) };
+    mine[68] = { buffer: buffer(n * 16) };
+    device.queue.writeBuffer(mine[67].buffer, 0, points);
+    set({ count: n, eye: [...eye, 0] });
+    dispatch('teachSee', n);
+    const a = await read(mine[68].buffer);
+    mine[67].buffer.destroy();
+    mine[68].buffer.destroy();
+    return Uint8Array.from({ length: n }, (_, i) => a[i * 4]);
+  }
+  // Place chosen vertices in the world under the current game.transforms.
+  function place(rows) {
+    const out = new Float32Array(rows.length * 8),
+      t = game.transforms;
+    rows.forEach((v, r) => {
+      const a = attributes.subarray(v * 12, v * 12 + 7),
+        id = attributes[v * 12 + 3],
+        m = t.subarray(id * 20, id * 20 + 16);
+      const n = [0, 1, 2].map((k) => m[k] * a[4] + m[4 + k] * a[5] + m[8 + k] * a[6]);
+      const len = Math.hypot(...n);
+      for (let k = 0; k < 3; k++) {
+        out[r * 8 + k] = m[k] * a[0] + m[4 + k] * a[1] + m[8 + k] * a[2] + m[12 + k];
+        out[r * 8 + 4 + k] = n[k] / len;
+      }
+      out[r * 8 + 3] = id;
+    });
+    return out;
+  }
+
   // World-space receivers for every visible rigid mover vertex. The fabric is
   // in group 1 and has to be selected by vertex range instead.
   function receivers(kind = 'movers') {
@@ -283,7 +375,7 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
     return { points: new Float32Array(rows), owner: new Int32Array(owner) };
   }
   return {
-    solve, query, live, receivers, read, game, groups, vertices, attributes, faces,
+    solve, query, live, receivers, play, sees, place, read, game, groups, vertices, attributes, faces,
     direct: () => read(mine[61].buffer),
     // Frees every buffer and texture of this renderer before the next one opens.
     async dispose() {

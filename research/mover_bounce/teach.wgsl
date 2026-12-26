@@ -7,9 +7,11 @@ struct Teach {
   mode:u32, // 0 plain, 1 nearest, 2 live
   mask:u32, // disabled circuits, read only in live mode
   flags:u32, // 1 direct cap, 2 link cap, 4 constant field,
-             // 8 final gather ignores other props, 16 it ignores its own object
+             // 8 final gather ignores other props, 16 it ignores its own object,
+             // 32 no practical lamps
   depth:u32,
-  gain:f32, alpha:f32, first:u32, last:u32 // cloth vertex range [first,last)
+  gain:f32, alpha:f32, first:u32, last:u32, // cloth vertex range [first,last)
+  eye:vec4f
 }
 const channels=13u;
 struct Query {p:vec4f,n:vec4f} // p.w holds the receiver's own group, or zero
@@ -104,7 +106,7 @@ fn teachDirect(@builtin(global_invocation_id) tid:vec3u){
     let s=max(min(sum,vec3f(12.))-primary,vec3f(0))/max(rest,vec3f(1e-9));
     for(var k=0u;k<12u;k++){if k!=own{D[i*channels+k]=vec4f(D[i*channels+k].rgb*s,0.);}}
   }
-  D[i*channels+12u]=vec4f(practicalTint*practicalEnergy(p,n),0.);
+  if (T.flags&32u)==0u{D[i*channels+12u]=vec4f(practicalTint*practicalEnergy(p,n),0.);}
 }
 @compute @workgroup_size(64)
 fn teachCombine(@builtin(global_invocation_id) tid:vec3u){
@@ -216,4 +218,25 @@ fn teachTrim(@builtin(global_invocation_id) tid:vec3u){
 fn teachTally(@builtin(global_invocation_id) tid:vec3u){
   let i=tid.x;let n=arrayLength(&bounce);if i>=n{return;}
   tallies[T.pass_*n+i]+=bounce[i];
+}
+// Raw probe values, then the same after the one-ring filter in estimate().
+@compute @workgroup_size(64)
+fn teachFilter(@builtin(global_invocation_id) tid:vec3u){
+  let i=tid.x;let n=arrayLength(&bounce);if i>=n{return;}
+  let v=mesh[i];let near=adjacent[i];
+  var sum=2.*bounce[i].rgb;var mass=2.;
+  for(var j=0u;j<4u;j++){
+    let u=mesh[near[j]];
+    let w=max(0.,dot(v.n.xyz,u.n.xyz))/(1.+distance(u.p.xyz,v.p.xyz)*2.);
+    sum+=w*bounce[near[j]].rgb;mass+=w;
+  }
+  tallies[i]=bounce[i];tallies[n+i]=vec4f(sum/mass,1.);
+}
+// One when a receiver faces the eye with nothing in between.
+@compute @workgroup_size(64)
+fn teachSee(@builtin(global_invocation_id) tid:vec3u){
+  let q=tid.x;if q>=T.count{return;}
+  let n=normalize(queries[q].n.xyz);let p=queries[q].p.xyz+.005*n;
+  let d=T.eye.xyz-p;let r=length(d);
+  answers[q]=vec4f(f32(dot(n,d)>0.&&rangeHit(p,d/r,r-.01,true).ids.x==0u));
 }
