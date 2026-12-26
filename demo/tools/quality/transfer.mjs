@@ -30,6 +30,20 @@ export function freeze(game,width,height) {
   return createHash('sha256').update(game.transforms).update(game.frame.subarray(0,68)).digest('hex');
 }
 
+// The dense capture is already settled. Rebuild the one-frame flag from
+// the two dense solutions so display history reacts as in estimate().
+export function markRelit(previous, current) {
+  if (current.length !== previous.length || current.length % 4 !== 0)
+    throw Error('Expected matching RGBA lighting fields');
+  const out = current.slice();
+  const luma = (a,i) => .2126*a[i]+.7152*a[i+1]+.0722*a[i+2];
+  for(let i=0;i<out.length;i+=4) {
+    const old = luma(previous,i), now=luma(current,i);
+    if (Math.abs(now-old) > .015*(.16+old+now)) out[i+3] = -1-current[i+3];
+  }
+  return out;
+}
+
 export function transferShader(code,terms) {
   if (![13,19].includes(terms)) throw Error('Expected 13 or 19 coefficients');
   function inject(key,replacement) {

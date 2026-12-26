@@ -4,7 +4,7 @@ import { openRange,assets } from '../range-native.mjs';
 import { InteractiveRange } from '../../src/range/gameplay.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tourProfile } from './tour-profile.mjs';
-import { transferShader, testMasks, freeze } from './transfer.mjs';
+import { transferShader, testMasks, freeze, markRelit } from './transfer.mjs';
 import { fingerprint } from './transport-settings.mjs';
 
 const [tag, pixels='960',length='24', repeats='2']=process.argv.slice(2);
@@ -20,10 +20,11 @@ const game=new InteractiveRange(assets);
 if (freeze(game,width,height)!==meta.poseHash) throw Error('Camera or scene pose changed');
 const frames=(1+testMasks.length*cycles)*steps;
 const snapshots=[1,4,steps];
+const screenSteps=[1,2,3,4,steps-1,steps];
 const targets=['sparse','affine','pairs'];
 const out=root+'/bench-'+width+'-'+steps+'-'+cycles;
 mkdirSync(out,{recursive:true});
-writeFileSync(out+'/settings.json',JSON.stringify({width,height,steps,cycles,frames,snapshots,targets,masks:testMasks},null,2));
+writeFileSync(out+'/settings.json',JSON.stringify({width,height,steps,cycles,frames,snapshots,screenSteps,targets,masks:testMasks},null,2));
 async function create(name) {
   let timer,raw;
   const target=name==='reference';
@@ -50,30 +51,37 @@ async function create(name) {
   const {device}=renderer;
   const screenBytes=width*height*4;
   const read=device.createBuffer({size:screenBytes+raw.size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
-  async function save(stem){
+  async function save(stem,copyField){
     const enc=device.createCommandEncoder();
     enc.copyTextureToBuffer({texture:output},{buffer:read,bytesPerRow:width*4},[width,height]);
-    if(!target) enc.copyBufferToBuffer(raw,0,read,screenBytes,raw.size);
+    if(copyField) enc.copyBufferToBuffer(raw,0,read,screenBytes,raw.size);
     device.queue.submit([enc.finish()]);
     await read.mapAsync(GPUMapMode.READ);
     const mapped=read.getMappedRange();
     const color=new Uint8Array(mapped,0,screenBytes);
     if(!color.some((x,i)=>i%4!==3&&x>32)) throw Error('No framebuffer');
     writeFileSync(dir+'/'+stem+'.rgba',color);
-    if(!target) writeFileSync(dir+'/'+stem+'.f32',new Uint8Array(mapped,screenBytes));
+    if(copyField) writeFileSync(dir+'/'+stem+'.f32',new Uint8Array(mapped,screenBytes));
     read.unmap();
   }
-  let count=0;
+  let count=0, prior;
   return {
     name,dir,device,timer,
     format:output.format,
     async run(mask,previous,capture){
       game.frame[75]=mask;
-      if (target) options.field.bytes=readFileSync(root+'/holdout/'+mask+'.camera');
+      let settled;
+      if (target){
+        const bytes=readFileSync(root+'/holdout/'+mask+'.camera');
+        settled=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
+        options.field.bytes=prior ? markRelit(prior,settled) : settled;
+        prior=settled;
+      }
       for (let step=1; step<=steps; step++){
+        if(target && step===2) options.field.bytes=settled;
         timer?.frame({time:count++/60,mask,switched:step===1&&mask!==previous,step});
         renderer.draw(game.frame,game.transforms);
-        if(capture&&snapshots.includes(step)) await save(mask+'-'+step);
+        if(capture&&screenSteps.includes(step)) await save(mask+'-'+step,!target&&snapshots.includes(step));
         else if(step%6===0) await device.queue.onSubmittedWorkDone();
       }
       await device.queue.onSubmittedWorkDone();
