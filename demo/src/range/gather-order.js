@@ -1,5 +1,5 @@
-// Native traversal experiments. The shader still seeds from the original
-// vertex index. Only permute within each phase so the update times stay fixed.
+// The shader seeds from the original vertex index. Only permute within
+// each phase so the update times stay fixed.
 function spread(x) {
   x = Math.min(1023, Math.max(0, Math.floor(x)));
   x = (x | (x << 16)) & 0x030000ff;
@@ -40,8 +40,7 @@ function key(v, index, mode) {
   return group * 65536 + ((position >>> 5) & 65535);
 }
 
-export function reorder(mesh, count, bands, mode) {
-  if (!['spatial', 'direction'].includes(mode)) throw Error('Unknown gather order');
+function reorder(mesh, count, bands, mode) {
   const v = new Float32Array(mesh, 0, 12 * count);
   const keys = new Uint32Array(count);
   for (let i = 0; i < count; i++) keys[i] = key(v, i, mode);
@@ -55,9 +54,16 @@ export function reorder(mesh, count, bands, mode) {
   }
 }
 
-// stripShadow uses only the existence of a blocker, never its distance.
-export function firstBlocker(code) {
-  const marker = 'rangeHit(origin,normalize(delta),length(delta)-.045,false)';
-  if (code.split(marker).length !== 2) throw Error('Unexpected ceiling shadow code');
-  return code.replace(marker, marker.replace('false', 'true'));
+export function configureTraversal(mesh, count, schedule, mode) {
+  if (!['original', 'first', 'direction', 'spatial', 'direction+first', 'spatial+first'].includes(mode))
+    throw Error('Unknown traversal mode');
+  const order = mode.split('+')[0];
+  schedule.setupMs = 0;
+  if (order === 'direction' || order === 'spatial') {
+    const start = performance.now();
+    reorder(mesh, count, schedule.bands, order);
+    schedule.setupMs = performance.now() - start;
+  }
+  schedule.traversal = mode;
+  return mode.endsWith('first');
 }

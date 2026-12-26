@@ -72,16 +72,16 @@ fn displayChanged(p:vec3f,q:vec2i)->bool{
   let nearby=BoxNode(f.changedLo-margin,f.changedHi+margin);
   return shadowChanged(p)||boxHit(nearby,p,reciprocal(f.eye.xyz-p),min(1.,1.6/max(.1,z)));
 }
+override firstStripBlocker:bool=false;
 fn stripShadow(p:vec3f,n:vec3f,offset:vec2f,share:f32)->f32{
   if share<=0. {return 0.;}
   let light=stripCenter(p)+vec3f(.18*offset.x,0.,.64*offset.y);
   let origin=p+n*.008;
   let delta=light-origin;
   if dot(delta,n)<=0.{return 0.;}
-  let occluder=rangeHit(origin,normalize(delta),length(delta)-.045,false);
+  // Only visibility matters here. Reflections still use the nearest surface.
+  let occluder=rangeHit(origin,normalize(delta),length(delta)-.045,firstStripBlocker);
   if occluder.ids.x==0u{return 0.;}
-  // Near a contact, the same blocker also occludes the surrounding hemisphere.
-  // At a distance remove only the strip's contribution and a small ambient term.
   return share;
 }
 // The ray target stores exactly the active phase of the full-resolution grid.

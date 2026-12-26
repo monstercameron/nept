@@ -6,6 +6,7 @@ Read the [research log](DEVLOG.md) for the motivation, equations, controls, meas
 
 ## Current light transport studies
 
+- [Ray traversal](TRAVERSAL.md) tests whether ordering the same lighting queries and ending ceiling visibility rays early can increase frame rate at 1080p.
 - [Taught bounce for moving props](MOVER_BOUNCE.md) stopped before training. A room-only lighting field missed the 15% median error target in both poses.
 - [Sliding samples](SLIDING.md) found that inserting samples near shadow edges beat sliding a grid in all 28 development scenes at 2,304 queries per frame.
 - [Photon relaxation](PHOTONS.md) found that spreading photons with the frozen cloth network degraded all four fresh images.

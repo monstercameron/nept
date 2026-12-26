@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tourProfile } from './tour-profile.mjs';
 import { fixedRules } from './fixed-rules.mjs';
 import { replayEffects } from './replay-effects.mjs';
-import { firstBlocker, reorder } from './gather-order.mjs';
 import { InteractiveRange } from '../../src/range/gameplay.js';
 import { createRangePhysics } from '../../src/range/physics.js';
 import { RangeTour } from '../../src/range/tour.js';
@@ -38,23 +37,13 @@ const sharedAtlas = trial && process.env.PAIR_SEPARATE !== '1' ? {} : undefined;
 for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control]) {
   const dir = out + '/' + mode;
   mkdirSync(dir);
-  let timer,
-    setupMs = 0;
-  const order = mode.split('+')[0];
+  let timer;
   const { renderer, output } = await openRange(width, height, {
     sharedAtlas,
     articulated: true,
     motionBlur: trial,
     pacer: { unlocked: trial },
-    orderGather:
-      order === 'direction' || order === 'spatial'
-        ? (mesh, count, bands) => {
-            const start = performance.now();
-            reorder(mesh, count, bands, order);
-            setupMs = performance.now() - start;
-          }
-        : undefined,
-    transformShader: mode.endsWith('first') ? firstBlocker : undefined,
+    traversal: trial && mode !== 'learned' && mode !== 'repeat' ? mode : 'original',
     controls: fixedRules(trial ? 'learned' : mode === 'analytic' ? 'fixed' : mode),
     disableResolve: mode === 'analytic',
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
@@ -71,6 +60,7 @@ for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
       })
     : null;
+  const { setupMs } = renderer.schedule;
   runs.push({ mode, dir, renderer, timer, blocks: [], output, read, setupMs });
 }
 // Control creation order independently of the alternating submission order.

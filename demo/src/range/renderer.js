@@ -10,6 +10,7 @@ import shutter from './shutter.wgsl?raw';
 import beamShader from './flashlight.wgsl?raw';
 import { bannerMotion, createBanners } from './banners.js';
 import { gatherSchedule } from './schedule.js';
+import { configureTraversal } from './gather-order.js';
 import resolveShader from './resolve.wgsl?raw';
 import deployedReflection from './reflection.json' with { type: 'json' };
 import deployedResolve from './resolve.json' with { type: 'json' };
@@ -170,7 +171,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
   refined.adjacent = refined.overrideAdjacency(geometry.adjacent);
   const { mesh, vertexCount, adjacent } = assets.nedo ? addFlashlight(refined) : refined;
   const schedule = gatherSchedule(mesh, vertexCount, assets.data.groups);
-  assets.orderGather?.(mesh, vertexCount, schedule.bands);
+  const anyBlocker = configureTraversal(mesh, vertexCount, schedule, assets.traversal ?? 'original');
   const code = [
     lighting,
     assets.neutralPanels ? 'const panelSaturation=0.;' : 'const panelSaturation=1.;',
@@ -382,6 +383,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
         fragment: {
           module,
           entryPoint,
+          ...(key === 'trace' ? { constants: { firstStripBlocker: Number(anyBlocker) } } : {}),
           targets: transient
             ? [
                 {
