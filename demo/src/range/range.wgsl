@@ -161,7 +161,7 @@ struct GBuffer{
   var ao=1.;
   if id==0u{ao=viewmodelContact(q,layerOffset);}else{ao=contact(q);}
   let rays=textureLoad(reflections,q-vec2i(0,layerOffset),0);
-  let visibility=1.-nearShadow*rays.a;
+  let visibility=1.-nearShadow*shadowValue(rays.a);
   var c=irradiance.rgb*select(base.rgb*ao*visibility,vec3f(1),irradiance.a<0.);
   if irradiance.a>=0.{
     let rough=materialRoughness(irradiance.a);

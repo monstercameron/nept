@@ -13,7 +13,8 @@ const [tag, widthText = '1920', timeText = '60', control = 'fixed'] = process.ar
 const traversal = ['spatial', 'direction', 'first', 'spatial+first', 'direction+first', 'repeat'].includes(
   control,
 );
-const feedback = control === 'shadow-trail' || control === 'shadow-repeat';
+const feedback = ['shadow-trail', 'shadow-repeat', 'shadow-cross'].includes(control);
+const stationary = feedback && process.env.PAIR_STATIC === '1';
 const trial = traversal || feedback;
 const verify = process.env.PAIR_VERIFY === '1';
 const reverse = process.env.PAIR_REVERSE === '1';
@@ -41,7 +42,9 @@ for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control
   const dir = out + '/' + mode;
   mkdirSync(dir);
   let timer;
+  const crossing = mode === 'shadow-cross';
   const { renderer, output } = await openRange(width, height, {
+    shadowCrossings: crossing,
     sharedAtlas,
     articulated: true,
     motionBlur: trial,
@@ -51,9 +54,10 @@ for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control
       : traversal && mode !== 'learned' && mode !== 'repeat'
         ? mode
         : 'original',
-    transformShader: feedback
-      ? (code) => shadowFeedback(code, mode === 'shadow-trail' ? 'candidate' : 'baseline')
-      : undefined,
+    transformShader:
+      control === 'shadow-trail'
+        ? (code) => shadowFeedback(code, mode === 'shadow-trail' ? 'candidate' : 'baseline')
+        : undefined,
     controls: fixedRules(trial ? 'learned' : mode === 'analytic' ? 'fixed' : mode),
     disableResolve: mode === 'analytic',
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
@@ -104,6 +108,7 @@ async function compare(run, index, baseline) {
   }
   read.unmap();
 }
+let fixedCamera;
 let events = [],
   previous = 0,
   shots = 0;
@@ -119,6 +124,11 @@ for (let first = 0; first < frames; first += 60) {
     game.frame.set([width, height], 68);
     const frame = game.frame.slice(),
       mask = frame[75];
+    if (stationary) {
+      fixedCamera ??= frame.slice();
+      frame.set(fixedCamera.subarray(0, 48));
+      frame.set(fixedCamera.subarray(64, 67), 64);
+    }
     const info = { time: i / 60, mask, switched: mask !== previous, lamp: frame[76], flash: frame[70] };
     previous = mask;
     block.push({
@@ -150,6 +160,7 @@ for (let first = 0; first < frames; first += 60) {
 game.physics.dispose();
 const report = { width, height, seed: 23, frames, shots, blockFrames: 60, excludedBlocks: 1, runs: {} };
 if (trial) Object.assign(report, { reverse, verify, checked, sharedAtlas: !!sharedAtlas, createTrialFirst });
+if (feedback) report.stationary = stationary;
 for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
   await timer.save(dir, { mode, width, height, frames, shots });
   const data = JSON.parse(readFileSync(dir + '/frames.json'));

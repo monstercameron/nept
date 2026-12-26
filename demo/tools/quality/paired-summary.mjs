@@ -67,6 +67,7 @@ export function summarize(meta, data) {
   assert.equal(Object.keys(data).length, 2);
   const keys = ['total', 'gather', 'trace'];
   if (trial === 'shadow-trail' || trial === 'shadow-repeat') keys.push('temporal');
+  if (trial === 'shadow-cross') keys.push('reconstruct', 'temporal');
   for (const mode of [base, trial]) {
     assert.equal(data[mode].length, frames);
     assert.equal(meta.runs[mode].blocks.length, frames / blockFrames);
@@ -88,6 +89,7 @@ export function summarize(meta, data) {
     shots: meta.shots,
     trial,
     reverse,
+    stationary: meta.stationary,
     sharedAtlas: meta.sharedAtlas ?? false,
     createTrialFirst: meta.createTrialFirst ?? false,
     measuredFrames: frames - blockFrames,

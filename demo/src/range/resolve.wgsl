@@ -13,7 +13,7 @@
   let uv=pixel.xy+velocity;
   let cell=screenCell(vec2i(uv));
   let prev=textureLoad(lastPosition,cell,0);
-  var valid=f.gi.y!=0u && p.w!=0. && speed<=48.
+  var valid=f.gi.y!=0u && shadowHistoryValid(q) && p.w!=0. && speed<=48.
     && all(uv>=vec2f(.5)) && all(uv<=f.size.xy-.5)
     && p.w==prev.w && !displayChanged(p.xyz,q)
     && (p.w!=2. || distance(p.xyz,prev.xyz)<=max(.028,.008*distance(f.eye.xyz,p.xyz)));

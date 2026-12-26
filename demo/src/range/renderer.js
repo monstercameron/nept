@@ -18,6 +18,8 @@ import lighting from './lighting.wgsl?raw';
 import { refinePlanes } from './patches.js';
 import stabilization from './stabilize.wgsl?raw';
 import shader from './range.wgsl?raw';
+import { movingCasters } from './shadow-crossing.js';
+import crossingShader from './shadow-crossing.wgsl?raw';
 import reflections from './reflections.wgsl?raw';
 import transport from './transport.wgsl?raw';
 import { transportGeometry } from './transport.js';
@@ -158,6 +160,16 @@ export async function createRangeRenderer(canvas, assets, fail) {
         assets.resolveShader ?? resolveShader,
       ].join('\n')
     : '';
+  // Reference and training shaders own their bindings and rejection rules.
+  const crossings =
+    learn &&
+    assets.shadowCrossings !== false &&
+    !assets.shadowProbe &&
+    !assets.referenceShader &&
+    !assets.displayProbe &&
+    !assets.resolveShader &&
+    !assets.transportOnly;
+  const sweep = crossings ? movingCasters() : null;
   const probe = assets.shadowProbe?.(device);
   const reference = assets.referenceShader;
   const displayProbe = assets.displayProbe?.(device);
@@ -188,7 +200,10 @@ export async function createRangeRenderer(canvas, assets, fail) {
     assets.nedo ? bannerMotion : 'fn previousPoint(i:u32,p:vec3f)->vec3f{return p;}',
     shader,
     transport,
-    probe?.code ?? noProbe,
+    crossings ? crossingShader : (probe?.code ?? noProbe),
+    crossings
+      ? 'fn shadowHistoryValid(q:vec2i)->bool{return textureLoad(reflections,q,0).a>=0.;}'
+      : 'fn shadowHistoryValid(q:vec2i)->bool{return true;}',
     reflections,
     stabilization,
     shutter,
@@ -245,6 +260,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
   let step = 0,
     hasHistory = false;
   const objects = buffer(data.groups.length * 80, GPUBufferUsage.STORAGE);
+  const swept = sweep ? buffer(128 * 32, GPUBufferUsage.STORAGE) : null;
   const lastObjects = buffer(data.groups.length * 80, GPUBufferUsage.STORAGE);
   const prior = new Float32Array(data.groups.length * 20);
   const poseData = new Float32Array(poses);
@@ -315,9 +331,10 @@ export async function createRangeRenderer(canvas, assets, fail) {
     transientColor: [0, 1, 7, 8, 9, 13, 14, 15, 16, 21, 35, 36, 38, 39, 40],
     geometry: [0, 1, 2, 3, 4, 5, 6, 19, 20, 27, 35, 45],
     trace: [0, 1, 3, 6, 7, 8, 9, 13, 14, 15, 16, 20, 21, 35],
-    reconstruct:
-      probe?.bindings ??
-      (probe ? [0, 1, 7, 8, 9, 14, 15, 16, 21, 22, 23, 24, 26] : [0, 7, 8, 9, 21, 22, 23, 24]),
+    reconstruct: crossings
+      ? [0, 1, 7, 8, 9, 14, 15, 16, 21, 22, 23, 24, 26, 27]
+      : (probe?.bindings ??
+        (probe ? [0, 1, 7, 8, 9, 14, 15, 16, 21, 22, 23, 24, 26] : [0, 7, 8, 9, 21, 22, 23, 24])),
     composite: [0, 7, 8, 9, 12, 21, 25],
     bloom: [0, 6, 10],
     finish: [0, 6, 7, 10, 11, 36],
@@ -325,6 +342,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
     present: [0, 6, 30],
   };
   for (const name of ['geometry', 'trace', 'gather', 'estimate']) slots[name].push(41);
+  if (crossings) slots.temporal.push(25);
   if (reference) {
     slots.referenceTrace = slots.trace;
     slots.referenceOutput = [28];
@@ -452,7 +470,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
         views[6 + i],
       ];
       resources.push(
-        probe ? { buffer: probe.buffer } : null,
+        swept ? { buffer: swept } : probe ? { buffer: probe.buffer } : null,
         { buffer: lastObjects },
         views[11],
         views[13 - i],
@@ -536,6 +554,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
     ]);
     if (reference) gi[2] = grid;
     device.queue.writeBuffer(cache[2], 0, geometry.refit(transforms));
+    if (sweep) device.queue.writeBuffer(swept, 0, sweep(geometry.bounds, hasHistory));
     if (assets.invalidateShadows !== false) params.set(geometry.changed, 104);
     params[111] = geometry.changed[3];
     device.queue.writeBuffer(uniforms, 0, params);

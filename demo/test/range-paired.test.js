@@ -89,3 +89,14 @@ test('pixel reports require regular samples, flashes and every light switch, wit
   assert.equal(row.flashFrames, 1);
   assert(!('renderFps' in row));
 });
+
+test('shadow crossing requires both reconstruction and display timings', () => {
+  const { meta, data } = fixture();
+  meta.runs = { learned: meta.runs.learned, 'shadow-cross': meta.runs.direction };
+  const pair = { learned: data.learned, 'shadow-cross': data.direction };
+  for (const row of [...data.learned, ...data.direction]) row.temporal = 1;
+  assert.throws(() => summarize(meta, pair), /Invalid timing/);
+  for (const row of data.learned) row.reconstruct = 0.8;
+  for (const row of data.direction) row.reconstruct = 1.05;
+  assert(Math.abs(summarize(meta, pair).reconstruct.balancedDeltaMs - 0.25) < 1e-6);
+});

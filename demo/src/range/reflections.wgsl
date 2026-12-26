@@ -1,3 +1,6 @@
+// The reconstruction alpha stores -1 - attenuation on a crossing. Use the
+// attenuation for lighting and next frame's history, the sign only for TAA.
+fn shadowValue(s:f32)->f32{return select(s,-1.-s,s<0.);}
 fn inside(q:vec2i)->bool{return all(q>=vec2i(0))&&all(q<vec2i(f.size.xy));}
 // One area-light sample per 2x2 pixel block. The alpha channel carries
 // 0 for a missing sample, 1 for visible light and 2 for blocked light.
@@ -160,7 +163,7 @@ fn dist3(x:vec3f,y:vec3f)->f32{return length(x-y)/(.05+lum(x)+lum(y));}
   if receiver {
     let tight=select(current,closeSum/max(1.,closeMass),closeMass>0.);
     let keep=valid && !shadowChanged(p.xyz);
-    let a=vec4f(current,tight,select(current,history.a,keep),f32(keep));
+    let a=vec4f(current,tight,select(current,shadowValue(history.a),keep),f32(keep));
     let b=vec4f(shadowMass*.4,f32(raw.a>0.),min(1.,motion/12.),abs(a.z-current));
     // A convex blend of equal candidates is independent of both learned gates.
     shadow=current;

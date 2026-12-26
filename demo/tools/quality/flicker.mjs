@@ -23,7 +23,8 @@ const dir = '.research/range-quality/' + tag;
 mkdirSync(dir, { recursive: true });
 const options = {};
 const feedback = process.env.SHADOW_FEEDBACK;
-if (feedback) options.transformShader = (code) => shadowFeedback(code, feedback);
+if (feedback) options.shadowCrossings = feedback === 'crossing';
+if (feedback && feedback !== 'crossing') options.transformShader = (code) => shadowFeedback(code, feedback);
 if (process.env.REFLECTION_NET)
   options.models = { ...assets.models, room: JSON.parse(readFileSync(process.env.REFLECTION_NET, 'utf8')) };
 if (process.env.RESOLVE_NET) {

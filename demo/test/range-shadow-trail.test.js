@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { movingCasters } from '../src/range/shadow-crossing.js';
 import { shadowFeedback } from '../tools/quality/shadow-feedback.mjs';
 import { lead, motion, tail, trailScore, passesTrailCheck } from '../tools/quality/shadow-trail-score.mjs';
 
@@ -61,4 +62,52 @@ test('a sharper result must still preserve stationary wood and recover after the
   trial.steady.rms = 0;
   trial.after8.rms += 0.01;
   assert(!passesTrailCheck(base, trial, true));
+});
+
+test('only moving visible props contribute swept bounds, including the strip footprint', () => {
+  const sweep = movingCasters();
+  const tree = new Float32Array([
+    0,
+    0,
+    0,
+    3,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    3,
+    1,
+    1,
+    1,
+    128 * 42 + 11,
+  ]);
+  assert.equal(sweep(tree, false)[3], 0);
+  tree[0] -= 2;
+  tree[8] -= 2;
+  tree[16] -= 0.0005;
+  assert.equal(sweep(tree, true).length, 8);
+  tree[16] = -1;
+  tree[21] = 2;
+  const result = sweep(tree, true);
+  assert.equal(result[3], 1);
+  assert.deepEqual(result.slice(8), new Float32Array([-1.09, 0, -0.32, 0, 1.09, 2, 1.32, 128 * 42 + 11]));
+  assert.equal(sweep(tree, true)[3], 0);
+  tree[16] = 1e5;
+  assert.equal(sweep(tree, true)[3], 0);
+  tree[16] = 0;
+  assert.equal(sweep(tree, true)[3], 0);
+  tree[16] = -2;
+  assert.equal(sweep(tree, false)[3], 0);
+  assert.equal(sweep(tree, true)[3], 0);
 });

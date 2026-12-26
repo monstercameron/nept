@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { Vector3 } from 'three';
 import { openRange, Shoothouse, assets, python } from '../range-native.mjs';
 import { lead, motion, tail, trailScore, passesTrailCheck } from './shadow-trail-score.mjs';
 import { shadowFeedback } from './shadow-feedback.mjs';
@@ -17,13 +18,32 @@ assert(width >= 640 && width % 64 === 0 && Number.isInteger(grid) && grid >= 2 &
 const dir = '.research/range-quality/' + tag;
 mkdirSync('.research/range-quality', { recursive: true });
 mkdirSync(dir);
-const report = { width, height, grid, warmup, motion, tail, cases: [] };
+const variant = process.env.SHADOW_FEEDBACK ?? 'crossing';
+const report = { width, height, grid, warmup, motion, tail, variant, cases: [] };
 const cases = [
   { id: 11, dx: 0.32, bottle: true },
-  { id: 8, dx: 0.26, bottle: true },
+  { id: 8, dx: 0.14, bottle: true },
   { id: 14, dx: 0.12, bottle: false },
 ];
 const game = new Shoothouse(assets);
+// A slide must keep the whole base on the table. A ray against the room
+// alone avoids accidentally accepting another movable object as support.
+game.update(0, width / height);
+for (const { id, dx } of cases) {
+  const g = game.groups[id];
+  for (let i = 0; i <= motion; i++) {
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        const p = g.home.clone();
+        p.x += (dx * i) / motion + side * g.half[0];
+        p.z += end * g.half[2];
+        game.ray.set(p, new Vector3(0, -1, 0));
+        const hit = game.ray.intersectObject(game.groups[1].node)[0];
+        assert(hit && Math.abs(hit.distance - g.half[1]) < 0.005, 'Unsupported slide ' + id);
+      }
+    }
+  }
+}
 const atlas = {};
 const controls = [];
 const cropWidth = width / 2,
@@ -55,6 +75,7 @@ async function setup(mode) {
   let targets, probe;
   const reference = mode === 'reference';
   const { renderer } = await openRange(width, height, {
+    shadowCrossings: mode === 'crossing',
     sharedAtlas: atlas,
     capture(t) {
       targets = t;
@@ -64,7 +85,7 @@ async function setup(mode) {
       : undefined,
     transformShader(code) {
       if (reference) return replaceOne(code, 'var valid=f.gi.y!=0u', 'var valid=false && f.gi.y!=0u');
-      return shadowFeedback(code, mode);
+      return mode === 'crossing' ? code : shadowFeedback(code, mode);
     },
   });
   const { device } = renderer;
@@ -142,7 +163,7 @@ async function setup(mode) {
 }
 
 try {
-  for (const mode of ['reference', 'baseline', 'candidate']) controls.push(await setup(mode));
+  for (const mode of ['reference', 'baseline', variant]) controls.push(await setup(mode));
   for (const item of cases) {
     const reference = await controls[0](item);
     const baseline = trailScore(reference, await controls[1](item));
