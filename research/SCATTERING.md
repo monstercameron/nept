@@ -21,11 +21,15 @@ A learned update earns a place only when the complete method reaches comparable 
 
 ## 2. Robust reconstruction from image gradients
 
+[Initial implementation and test plan](https://github.com/monstercameron/nept/tree/463b8359157a9bbf1cda9887b91420e5e3e3d670/research/gradient/l1) · Untimed at this checkpoint. Give the faster solver any spare time for additional light samples. Compare the resulting images as well as convergence to each solver’s objective.
+
 The [earlier weighted L2 study](https://github.com/monstercameron/nept/tree/research/opus-gradient/research/gradient) found that the network was never fastest in eight tests. L1 penalizes large gradient errors less aggressively than squared error, so it may handle rare bright outliers differently.
 
 [Wang et al. (2026), page 8](https://projects.shuangz.com/ReSTIR-GDPT-eg26/ReSTIR-GDPT-eg26.pdf#page=8) report 300 ms for L1 reconstruction and 11 ms for L2 at 1080p on an RTX 5090. Their equal-time comparison against the primal baseline charges L2 timing. [Josse et al. (2025)](https://joeylitalien.com/publications/ank) also studied learned kernels for gradient rendering. Test robust primal-dual or reweighted multigrid methods against variance-weighted L2 at equal total time. Inspect isolated fireflies, thin bright lines and temporal lag. Only pursue a learned step if the robust objective produces a visible advantage.
 
 ## 3. Moving photons to reduce noise in caustics
+
+[Initial implementation and test plan](https://github.com/monstercameron/nept/tree/cb626023f6b58686d32d964941cd70618f9af49f/research/photon_relaxation) · Untimed at this checkpoint. The study reserves independent sequences for final confirmation. Charging multiple relaxation steps as one is a hypothetical screening test only. All timing claims must include the actual work.
 
 [Spencer and Jones (2013)](https://doi.org/10.1145/2421636.2421643) already move photons to improve density estimates. [Benoist et al. (2026)](https://justinbenoist.github.io/publications/nppm.html) learn progressive photon reconstruction. Here the question is whether learned displacements preserve a narrow moving band of focused light at lower cost than tuned relaxation or direct density estimation. Compare equal photon budgets and include neighbor search. Measure integrated flux, peak position, width, contrast and time stability. Reject smoother results if they widen or displace the caustic.
 
