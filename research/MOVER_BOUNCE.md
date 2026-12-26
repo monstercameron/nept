@@ -51,6 +51,14 @@ Hold a bottle, its normals and the light mask fixed. Move a second object close 
 
 The midpoint is the best possible prediction for this pair. Half the reference difference in RMS units is an error floor for **both** approaches. Repeat each reference with an independent seed to estimate how much of the difference comes from sampling noise. Report this diagnostic separately from the four-frame score. If the missing blocker explains most of the error, increasing the network width cannot fix it.
 
+### What can the first reference run tell us?
+
+The [paired diagnostic](mover_context.py) reads the all-on, uncapped fields from a completed parity run. Compare the full scene to a room with all rigid props removed and the fabric left in place. Then compare the latter to a room without fabric. Both times, query exactly the same positions and normals. Discard the practical lamp channel. The first comparison removes the receiver's own geometry too. It measures sensitivity to the entire set of props. It cannot isolate the effect of moving just one blocker, or establish the minimum error in a real game.
+
+Let D₁ and D₂ be the two independent half-gather estimates of the same difference between frozen fields. The mean of their componentwise product estimates the squared difference with final-gather noise removed. Equivalently, subtract the mean squared half-difference from the mean squared average. Keep negative estimates in the data and leave the ratio blank when the signal is unresolved. For a positive estimate, divide half its square root by the pooled RMS of both measured fields. The result describes the best shared prediction for these two equally weighted inputs. Sampling error in each upstream vertex solve can persist in both halves. Rerun the complete fields with new seeds before treating small differences as reliable.
+
+From the research folder, run `python -m unittest test_mover_context` and `python mover_context.py <path-to-mover_bounce/scratch/p1>`. The breakdown by object kind uses mesh vertex counts. The planned gameplay decision uses visible receivers and four-frame errors.
+
 ## First test the teacher
 
 1. Use the static room with representative surface and air samples. Match [lighting constants](../demo/src/range/lighting.wgsl) and [transport](../demo/src/range/transport.wgsl) at the tested revision. Include the installed panels and describe how deforming cloth is excluded from static training. Use the actual strip spectrum, angular lobe, distance fade, shadow test and softened cosine term. The ordinary primary strip uses stratified samples along its length. Secondary strips use their centers.
