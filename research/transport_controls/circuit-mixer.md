@@ -145,7 +145,7 @@ frame at 60 frames per second. That is arithmetic, not a measurement.
 From `demo/`, with the environment in the
 [quality guide](../../demo/tools/quality/README.md). Run one line at a time.
 Each takes about a minute or less, except `fit`, which takes about 80 seconds.
-Captures stay in the ignored `.research` folder and use about 500 MB.
+Captures stay in the ignored `.research` folder and use about 900 MB.
 
 ```sh
 git show c470b03:demo/src/range/transport.wgsl > .research/main-transport.wgsl
