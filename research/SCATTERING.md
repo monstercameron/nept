@@ -12,6 +12,23 @@ A learned update earns a place only when the complete method reaches comparable 
 
 The fully nonlinear multigrid iteration stalled on these probes. Freezing the diffusion coefficients during each V-cycle and updating them between cycles gave a convergent reference in double precision. Compare methods at the same error across moving frames before choosing a winner.
 
+### Smoke tuning results
+
+**Reusing last frame changed which solver was cheapest.** The table takes the first tested step count under 5% worst error for each tuned setting. It covers four training clips, seed 101, frames 1 through 4 after a common converged opening frame. Times are median solver costs on an RTX Spark N1X. Each warm run carries its own approximate field forward. Each cold run discards it.
+
+| Solver | Start | Steps | Worst scattered-light error | Median ms |
+| --- | --- | ---: | ---: | ---: |
+| Red-black relaxation | Previous frame | 8 sweeps | 4.02% | 0.62 |
+| Nonlinear multigrid | Previous frame | 1 cycle | 2.10% | 2.12 |
+| Frozen coefficients | Previous frame | 1 cycle | 2.77% | 1.86 |
+| Red-black relaxation | Cold | 256 sweeps | 4.99% | 19.43 |
+| Nonlinear multigrid | Cold | 3 cycles | 3.64% | 6.69 |
+| Frozen coefficients | Cold | 8 cycles | 2.89% | 14.32 |
+
+The nonlinear method can reach a loose tolerance even when it stalls at a tighter one. The training clip called `flash_off` switches the light at frame 8, **after the tuning window**. The 0.62 ms result therefore says nothing about flash recovery. These measurements exclude the neural correction, direct light and view integration.
+
+### Testing moving smoke
+
 **Where learning enters.** The prototype tests a correction to the previous frame once per cell at the start of the solve. It trains against converged fields. NeDO’s repeated, energy-trained update remains a separate question. The correction has to save more time in subsequent sweeps than it costs to compute features, evaluate the network and check the residual. A lower residual alone cannot establish a better image.
 
 **Can one setting handle the whole sequence?** Choosing the best solver and step count separately for each clip assumes advance knowledge of the next lighting change. As a second check, use one solver and step count across all six clips for each initialization strategy. Include all 15 moving frames per clip, especially frame 8 when the flash cuts out. Exclude the common initial reference frame.
