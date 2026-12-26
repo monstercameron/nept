@@ -39,14 +39,14 @@ We found no paper on a learned photon displacement for moving caustics. The sear
 
 | Scene | Use | Purpose |
 |---|---|---|
-| `waves` | tuning, and new seeds for the test | Moving folds |
-| `cross` | test only | Two wave trains whose thin folds cross |
-| `fast` | test only | Four times the motion per frame |
-| `step` | test only | Raised half floor, giving a hard surface boundary and a shadow |
-| `rough` | test only | Small random deflections, a surrogate for a rough surface. Photon footprints miss this blur. |
-| `deep` | test only | Stronger focusing with more overlapping sheets |
+| `waves` | tuning, gate and confirmation | Moving folds |
+| `cross` | gate and confirmation | Two wave trains whose thin folds cross |
+| `fast` | gate and confirmation | Four times the motion per frame |
+| `step` | gate and confirmation | Raised half floor, giving a hard surface boundary and a shadow |
+| `rough` | gate and confirmation | Small random deflections, a surrogate for a rough surface. Photon footprints miss this blur. |
+| `deep` | confirmation only | Stronger focusing with more overlapping sheets |
 
-**Reference.** 6.6 million photons per frame on a regular grid, binned into pixels. A second grid with another offset measures the reference error.
+**Reference.** 6.6 million photons per frame on a sheared grid, binned into pixels. A second grid with another offset measures the reference error.
 
 **Arms**
 
@@ -64,33 +64,59 @@ We found no paper on a learned photon displacement for moving caustics. The sear
 - Photons come either from a fixed low-discrepancy pattern or from fresh random numbers each frame. The fixed pattern is a strong control, because it already removes much of the noise and flicker.
 - The guards are our simplified versions, not reimplementations of the papers. All photons move at once per iteration, while the 2009 method moves them one after another.
 
-**Equal time.** All code is single-threaded C++. Time includes tracing, derivatives, grid building, every neighbour search, relaxation and splatting. Each arm gets as many photons as fit in the budget. Budgets are 4 ms and 16 ms. Tracing here is much cheaper than in a real scene, so the 16 ms budget is repeated with the trace time multiplied by 10. That case is a cost model, not a measurement.
+**Equal time.** All code is single-threaded C++. Time includes tracing, derivatives, grid building, every neighbour search, relaxation and splatting. Each arm gets as many photons as fit in the budget. Budgets are 4 ms and 16 ms. Tracing here is much cheaper than in a real scene, so the 16 ms budget is repeated with the trace time multiplied by 10. That case is a cost model, not a measurement. It is reported separately.
 
 **Measures**
 
 - Image error: SMAPE and RMSE divided by the mean. Tuning minimises their geometric mean.
 - Sharpness: how strongly the reference's brightness slope across each fold appears in the image. 1 is equal and lower is blurred.
 - Peak location: absolute and signed offset across the fold, in pixels.
-- Time: error in the frame-to-frame change, and signed offset over 60 frames.
+- Time: error in the frame-to-frame change, growth of the signed offset within a sequence, and signed offset over 60 frames.
 - Flux: total, and in 8x8 pixel blocks.
 
 ## Rules fixed before any run
 
-1. Parameters are tuned only on `waves` with tuning seeds. All other scenes and seeds are held out.
-2. The comparison arm is the best one without photon motion, chosen on the tuning scenes.
-3. **Relaxation pays off** in a time setting if a `relax` or `warm` arm, also chosen on the tuning scenes, lowers both image errors by at least 5% on held-out scenes. The 95% interval over sequences must exclude zero for both.
-4. It must also not worsen the absolute peak offset by more than 0.1 pixel, the block flux error by more than 5% or the sharpness by more than 0.05.
-5. **Gate for learning.** Each `relax` arm is also tuned while being charged for only one iteration. This `ideal` variant stands for a network that is free to run and reproduces the whole relaxation in one step. A network is trained only if `ideal` passes rules 3 and 4 in at least one time setting.
-6. If the gate fails, no network is trained and the result is reported as negative. `ideal` bounds networks that imitate this relaxation. A network trained directly on image error could in principle do better, so a failed gate does not rule that out.
+**Three separate seed sets.** Tuning uses `waves` 0 and 1. The gate uses 15 sequences with seeds 100 to 102. Confirmation uses 24 sequences with seeds 200 to 203 and stays untouched until every method and parameter is final. A network, if any, would train on further seeds from 1000 up.
+
+1. Parameters are searched on the tuning set only. The arm to test and the arm to compare against are also picked there. The comparison arm is the best one without photon motion.
+2. **Image.** Both image errors must fall by at least 5%, and the 95% interval over sequences must exclude zero for both.
+3. **No side effects.** The unfavourable end of each 95% interval must stay within these limits against the comparison arm:
+
+| Measure | Limit |
+|---|---:|
+| Error of the frame-to-frame change | +2% |
+| Absolute size of the signed peak offset | +0.05 pixel |
+| Growth of the signed offset within a sequence | +0.05 pixel |
+| Absolute peak offset | +0.1 pixel |
+| Flux error in blocks | +5% |
+| Sharpness | -0.05 |
+
+Mean time may be at most 5% higher, and no photon may leave its surface.
+
+4. **Gate for learning.** Each `relax` arm is also tuned while being charged for only one iteration, including one full neighbour search. This `ideal` variant stands for a network that is free to run and reproduces the whole relaxation in one step. A network is trained only if `ideal` passes rules 2 and 3 on the gate set at 4 ms or 16 ms of measured work.
+5. **The gate is not a result.** `ideal` is a hypothetical cost, so passing the gate says only that training is worth trying. Claims about real arms, learned or not, come from the confirmation set with full cost, and the set is used once.
+6. **The 10x trace model cannot open the gate** and is never called a speed win. If something passes only there, that is reported as a prediction.
+7. If the gate fails, no network is trained and the result is reported as negative. `ideal` bounds networks that imitate this relaxation. A network trained directly on image error could in principle do better, so a failed gate does not rule that out.
 
 ## Learned step, only if the gate opens
 
 One residual step on top of one guarded classical step. A network of about 1,000 weights, shared by all photons, reads the neighbour offsets divided by the local radius, the photon's footprint and last frame's displacement. It outputs a displacement in the footprint's axes. The same cap and surface limits apply, so it cannot carry flux across a boundary.
 
-It is trained on image error against the reference on new wave surfaces. Controls are the same step with the network set to zero, the best tuned relaxation and the best arm without motion. It counts as useful only if it beats all three by rules 3 and 4, with its own cost included.
+It is trained on image error against the reference on new wave surfaces. Controls are the same step with the network set to zero, the best tuned relaxation and the best arm without motion. It counts as useful only if it beats all three by rules 2 and 3 on the confirmation set, with its own cost included.
 
 ## Limits known in advance
 
 - One light, one refraction, flat floors and one processor thread. GPU cost ratios can differ.
 - `diff` and `relax_cap` need ray derivatives, which are easy here and harder in a real scene.
 - The smallest kernel radius is one pixel, so features thinner than that are blurred in every arm.
+
+## Run
+
+Needs `clang++` (set `CXX` if it is not in the default LLVM folder) and NumPy. No GPU and no PyTorch.
+
+```powershell
+python research/photon_relaxation/slot.py 10          # tests, tuning, gate; repeat to continue
+python research/photon_relaxation/slot.py 10 confirm  # once, after everything is final and committed
+```
+
+Each stage is one process on one thread. Logs and results go to `.research/photon`.

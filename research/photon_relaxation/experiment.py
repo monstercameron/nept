@@ -28,7 +28,8 @@ ARMS = {  # start values, then the values searched one parameter at a time
     "warm_cap": (dict(splat=2, iters=1, guard=2, keep=.8), WARM | CAP | KERNEL | dict(splat=(1, 2)) | WARM_ONLY),
 }
 for a in ("relax_free", "relax_pca", "relax_cap"):  # charged for one iteration only: a free, perfect one-step network
-    ARMS["ideal_" + a[6:]] = ARMS[a]
+    # One neighbour search per iteration, so the charge always covers a full search and step.
+    ARMS["ideal_" + a[6:]] = (ARMS[a][0], {k: v for k, v in ARMS[a][1].items() if k != "rebuild"})
 STILL = ("fixed", "knn", "diff")
 MOVING = ("relax_free", "relax_pca", "relax_cap", "warm_pca", "warm_cap")
 IDEAL = ("ideal_free", "ideal_pca", "ideal_cap")
@@ -45,7 +46,7 @@ def fit(arm, kw, scene, setting):
     """Photon count that fills the budget. Uses time only, never image error."""
     budget, factor = SETTINGS[setting]
     n = 8000
-    for _ in range(4):
+    for _ in range(3):
         c = config(**kw, n=n)
         q = Sequence(scene, c)
         t = np.median([charge(arm, q.step()[1], c, factor) for _ in range(4)][1:])
@@ -151,8 +152,8 @@ def evaluate(split, setting, kind):
 
 
 def drift(setting):
-    """60 frames on one tuning scene: does carrying displacements push folds away from the truth?"""
-    s, best, out = make_scene(*TUNE[0]), tuned(setting), {}
+    """60 frames on one gate scene: does carrying displacements push folds away from the truth?"""
+    s, best, out = make_scene(*GATE[0]), tuned(setting), {}
     marks = list(range(9, 60, 10))
     F = [Folds(reference(s, t)) for t in marks]
     for arm in STILL + MOVING:
@@ -188,19 +189,27 @@ def interval(x, kinds, rng):
 def compare(rows, arm, control):
     """Rules 3 and 4 of the README. Ratios are arm / control - 1, so negative is better."""
     a, b = ({(r["kind"], r["seed"]): r for r in rows if r["arm"] == x} for x in (arm, control))
-    keys = sorted(k for k in a if a[k]["peak_abs"] is not None and b[k]["peak_abs"] is not None)
-    kinds, rng = [k[0] for k in keys], np.random.default_rng(0)
-    ratio = lambda m: interval([np.log(a[k][m] / b[k][m]) for k in keys], kinds, rng)
-    diff = lambda f: interval([f(a[k]) - f(b[k]) for k in keys], kinds, rng)
+    keys, rng = sorted(a), np.random.default_rng(0)
+    lined = [k for k in keys if a[k]["peak_abs"] is not None and b[k]["peak_abs"] is not None]  # sequences with folds
+    ratio = lambda m: interval([np.log(a[k][m] / b[k][m]) for k in keys], [k[0] for k in keys], rng)
+    diff = lambda f: interval([f(a[k]) - f(b[k]) for k in lined], [k[0] for k in lined], rng)
+    creep = lambda r: abs(np.nanmean(r["signed_by_frame"][-4:]) - np.nanmean(r["signed_by_frame"][:4]))
     out = {m: [float(np.expm1(v)) for v in ratio(m)] for m in ("smape", "nrmse", "flux", "temporal", "ms")}
     out |= dict(peak_abs=diff(lambda r: r["peak_abs"]), sharpness=diff(lambda r: r["sharpness"]),
                 signed=diff(lambda r: abs(r["peak_signed"])),
-                creep=diff(lambda r: abs(np.mean(r["signed_by_frame"][-3:]) - np.mean(r["signed_by_frame"][:3]))))
+                creep=diff(creep))
     better = all(out[m][0] <= -.05 and out[m][2] < 0 for m in ("smape", "nrmse"))
     checks = dict(flux=out["flux"][2] <= .05, peak_abs=out["peak_abs"][2] <= .1, sharpness=out["sharpness"][1] >= -.05,
                   temporal=out["temporal"][2] <= .02, signed=out["signed"][2] <= .05, creep=out["creep"][2] <= .05,
                   time=out["ms"][0] <= .05, surfaces=all(a[k]["outside"] == 0 for k in keys))
-    return out | dict(sequences=len(keys), better=better, checks=checks, passed=better and all(checks.values()))
+    return out | dict(sequences=len(keys), with_folds=len(lined), better=better, checks=checks, passed=better and all(checks.values()))
+
+
+def gate(result):
+    """Only settings with measured time can open the gate. The trace cost model is reported on its own."""
+    is_open = any(result[s]["ideal_step"]["passed"] for s in MEASURED)
+    model = any(result[s]["ideal_step"]["passed"] for s in SETTINGS if s not in MEASURED)
+    return dict(gate_open=is_open, passes_only_in_cost_model=model and not is_open)
 
 
 def report(split):
@@ -218,8 +227,7 @@ def report(split):
             r["ideal_step"] = compare(rows, r["ideal"], control)
         result[setting] = r
     if split == "gate":
-        result["gate_open"] = any(result[s]["ideal_step"]["passed"] for s in MEASURED)
-        result["model_only"] = not result["gate_open"] and result["model_16ms_trace10"]["ideal_step"]["passed"]
+        result |= gate(result)
     save(f"{split}_report.json", result)
     print(json.dumps(result, indent=1))
 

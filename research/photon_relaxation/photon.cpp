@@ -369,7 +369,8 @@ API void frame(const Scene* s, const Config* c, real t, int index, int P, real* 
   }
 }
 
-// Pixel averages from an m x m emission grid. `shift` in [0,1) offsets the grid inside its cells.
+// Pixel averages from an m x m emission grid. Every row and column is offset differently, so grid lines do not line up
+// with pixels. `shift` in [0,1) moves the whole pattern.
 API void reference(const Scene* s, real t, int m, real shift, int P, real* img) {
   std::fill(img, img + size_t(P) * P, 0.);
   const real W = 1 + 2 * MARGIN, flux = W * W / (real(m) * m) * P * P;
@@ -381,7 +382,8 @@ API void reference(const Scene* s, real t, int m, real shift, int P, real* img) 
     for (int i = 0; i < m; i++) {
       real u, v, r0 = 0, r1 = 0;
       if (s->rough > 0) emit(q, c, 0, j * m + i, u, v, r0, r1);
-      Photon p = land<false>(*s, t, (i + shift) / m * W - MARGIN, (j + shift) / m * W - MARGIN, r0, r1);
+      Photon p = land<false>(*s, t, (i + std::fmod(shift + j * .6180339887498949, 1.)) / m * W - MARGIN,
+                             (j + std::fmod(shift + i * .4142135623730951, 1.)) / m * W - MARGIN, r0, r1);
       if (p.patch < 0 || p.x < 0 || p.x >= 1 || p.y < 0 || p.y >= 1) continue;
       img[size_t(int(p.y * P)) * P + int(p.x * P)] += flux;
     }
