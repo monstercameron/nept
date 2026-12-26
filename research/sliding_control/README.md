@@ -1,8 +1,8 @@
 # Adding light samples where they are needed: the control for the sliding net
 
-**Status: code and plan only. Nothing here has been run, imported or compiled, including the tests. There are no results.**
+**Status: unit tests pass (21) and settings are tuned on the 14 dev scenes. No test split has been opened. The paired comparison with sliding is still to run.** See [Dev results](#dev-results).
 
-The [sliding-sample study](https://github.com/monstercameron/nept/tree/research/transport-controls/research/sliding_samples) (`slide2d-v1`, pinned at `8ef1f63`) asks whether a net of 2,304 light samples should slide toward shadow edges. This folder holds a strong simple rival: no learning, no sliding, just more samples near edges. It follows that study's interface, scenes and scoring and copies none of them.
+The [sliding-sample study](https://github.com/monstercameron/nept/tree/research/transport-controls/research/sliding_samples) (`slide2d-v1`, pinned at `6e0a503`) asks whether a net of 2,304 light samples should slide toward shadow edges. This folder holds a strong simple rival: no learning, no sliding, just more samples near edges. It follows that study's interface, scenes and scoring and copies none of them.
 
 ## Methods
 
@@ -45,37 +45,65 @@ All but the last keep at most 2,304 vertices as well as 2,304 queries, so they m
 | Irradiance gradients [6] | Sample spacing should follow the rate of change | abstract |
 | Low-density antialiasing [7] | A coarse pass decides where a second pass goes | abstract |
 
-The combination is ours and untested. No novelty is claimed.
+The combination is ours. No novelty is claimed.
 
 ## Rules fixed before any run
 
-1. **Tuning.** Each of the four tuned methods gets 12 settings on the 14 dev scenes at 256 pixels, the same as the sliding methods. Ablations inherit their parent's setting.
+1. **Tuning.** Each of the four tuned methods gets 12 settings on the same 14 dev scenes as the sliding methods. Scoring uses 457 pixels, not 256; see below. Ablations inherit their parent's setting.
 2. **The rival.** For decision 2 of the benchmark, the rival is the causal method with the lowest dev error among `adaptive_pilot`, `adaptive_reuse` and `adaptive_history`. `choose` prints it and stores it before any test split is opened.
 3. **Same information.** Also report the best sliding method against `adaptive_history`. If sliding beats only that one, its gain depends on forbidding a look at the current frame.
 4. **Privileged runs decide nothing.** `adaptive_oracle` only shows how much better placement could get.
 
+## Dev results
+
+Tuning scores, so slightly optimistic: each row is the best of 12 settings on these same 14 scenes. All numbers are percent of mean light. Times are NumPy on a CPU with 8 busy workers (6 for the oracle), so they are rough.
+
+| Method | All | Hard, moving | Penumbra | Near edge | Flicker | Method ms | Query calls |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `adaptive_pilot` | 0.115 | 0.153 | 0.082 | 1.29 | 0.12 | 34 | 10.2 |
+| `adaptive_reuse` | **0.114** | 0.153 | 0.081 | 1.29 | 0.12 | 42 | 9.7 |
+| `adaptive_history` | 0.139 | 0.192 | 0.096 | 1.50 | 0.16 | 67 | 1.0 |
+| `adaptive_oracle` (privileged) | 0.116 | 0.156 | 0.081 | 1.33 | 0.13 | 14 | 1.0 |
+
+- **The rival is `adaptive_reuse`,** by the rule above. Its lead over `adaptive_pilot` is 0.0005 points, which is a tie. Reusing old samples bought almost nothing.
+- **Seeing the current frame helps.** `adaptive_history` has 21% more error than `adaptive_pilot`.
+- **Free current light does not help further.** The oracle uses the same placement rule, so it is not an upper bound on what placement could do.
+- **Against sliding, unpaired:** the sliding study reports 0.175% for its best method on these scenes. That was scored at 256 pixels in a separate run, so it is a hint and not a result.
+- **Not measured yet:** the ablations, so nothing is known about whether motion prediction helps.
+
+### The scoring grid can line up with the mesh
+
+Mesh vertices here sit on a regular lattice. With base 16, the centres of a 256-pixel image fall exactly on it, so the score reads samples back and misses the error between them. The first tuning run picked such a setting. `check_alignment.py` scores the same frames on several grids (`adaptive_pilot`, 6 dev scenes, 4 frames, percent):
+
+| Pixels | 256 | 384 | 457 | 601 | 1021 | 1423 |
+|---|---:|---:|---:|---:|---:|---:|
+| base 16, power 1 | 0.147 | 0.145 | 0.153 | 0.154 | 0.154 | 0.154 |
+| base 16, power 2 (first choice, withdrawn) | **0.121** | 0.174 | 0.180 | 0.181 | 0.181 | 0.181 |
+| base 24, power 1 (chosen now) | 0.149 | **0.167** | 0.146 | 0.145 | 0.145 | 0.145 |
+| base 24, power 2 | 0.153 | 0.173 | 0.147 | 0.146 | 0.146 | 0.146 |
+
+- All four methods were retuned at 457 pixels, a prime that agrees with 1423 within 1% for all six settings checked. The grids of 12 settings did not change. The withdrawn run is kept in `results/superseded_256/`.
+- **The benchmark's own 384 pixels overstate the chosen setting's error by about 15%.** The sliding study's check shows `fixed` and `slide_predict_5` changing by under 1% between 256 and 1152 pixels, so the bias hits only these meshes. A paired comparison should use 457 pixels or another size that does not line up.
+
 ## Running
 
-These need Python with NumPy, and a grant for the experiment slot. `run.py` hashes extra modules from its own folder, so the files must sit beside it. In a scratch checkout of the benchmark at `8ef1f635353e4a80f0904ed71252eac4608c05ad`, from the repository root:
+One experiment at a time, through the project's lock. From this folder, with `research/sliding_samples` of the benchmark on `PYTHONPATH`:
 
 ```
-git checkout <commit of this folder> -- research/sliding_control
-cp research/sliding_control/*.py research/sliding_samples/
-cd research/sliding_samples
-python -B -m unittest -v test_adaptive
-python -B tune_adaptive.py tune --part 0/14    # parts 0 to 13, side by side
-python -B tune_adaptive.py choose
-python -B run.py test --part 0/8 --extra adaptive:make_methods    # after the sliding methods are tuned too
+python -m unittest -v test_adaptive
+python tune_adaptive.py tune pilot      # then reuse, history, oracle
+python tune_adaptive.py choose
+python show_dev.py
+python check_alignment.py
 ```
 
-`make_methods()` refuses to run without `adaptive_tuned.json`, or if `adaptive.py` or `bench.py` changed after tuning. For debugging, untuned instances come from `variants(DEFAULTS)`.
-
-**Open point for the benchmark:** `run.py` hashes `adaptive.py` but not `adaptive_tuned.json`. Do not retune between test parts, or add that file to `result_code`.
+For the benchmark's `run.py`, add this folder to `PYTHONPATH` and pass `--extra adaptive:make_methods`. `make_methods()` refuses to run without `adaptive_tuned.json`, or if `adaptive.py` or `bench.py` changed after tuning. For debugging, untuned instances come from `variants(DEFAULTS)`.
 
 ## Limits
 
-- **More waiting for light.** `adaptive_pilot` and `adaptive_reuse` query in up to 24 dependent batches per frame. The sliding net queries once. On a GPU that matters, and equal sample counts hide it. `batches` is in every frame's info, but `run.py` does not keep it.
-- **Small features.** A shadow that fits between pilots can be missed for some frames. With the default settings one lap of the tour takes 3 frames, and all 15 spots per cell take 34. The fixed grid has no such delay above its own spacing.
+- **More waiting for light.** `adaptive_pilot` and `adaptive_reuse` query in up to 24 dependent batches per frame. The sliding net queries once. On a GPU that matters, and equal sample counts hide it. The benchmark records `query_calls`.
+- **Small features.** A shadow that fits between pilots can be missed for some frames. With the chosen `adaptive_pilot` settings one lap of the tour takes 13 frames, and all 15 spots per cell take 188, longer than a scene. Edges seen before are followed separately. The fixed grid has no such delay above its own spacing.
+- **Tuning reach.** The 12 settings of `adaptive_reuse` did not include `power`, and its other options barely mattered. It may be under-tuned.
 - **Constant speed.** Prediction does not handle acceleration or turning. An edge that moves further per frame than another edge of the same direction is away can be mismatched.
 - **Reuse can be wrong.** An edge that moves less than the rechecks can detect leaves slightly stale values until a later check. Values older than the age limit are dropped.
 - **Noise.** The benchmark light has none. With noisy samples the bend estimate would chase noise.
