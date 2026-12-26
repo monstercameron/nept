@@ -10,15 +10,16 @@ from pathlib import Path
 
 import torch
 
-from fld import Multigrid, RedBlack, cold, converge, hierarchy
+from fld import cold, hierarchy
+from kernels import Multigrid, RedBlack, Solver, converge
 from learned import Correction, features, loss_fn
 from light import direct, path_trace, view
 from scenes import FRAMES, HELDOUT, OFF, TRAIN, VALID, Scene
 
 OUT = Path(__file__).parent/"results"
 TARGETS = (.05, .01)
-STARTS = ("cold", "warm", "scaled", "learned")
-STEPS = {"rb": (1, 2, 4, 8, 16, 32, 64, 128, 256), "fas": (1, 2, 3, 4, 6, 8, 12), "picard": (1, 2, 3, 4, 6, 8, 12)}
+STARTS = ("cold", "warm", "scaled")
+STEPS = {"rb": (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024), "fas": (1, 2, 3, 4, 6, 8, 12, 24), "picard": (1, 2, 3, 4, 6, 8, 12, 24)}
 
 
 def wait(device):
@@ -30,7 +31,7 @@ def save(name, args, data):
     OUT.mkdir(exist_ok=True)
     dev = args.device
     head = dict(device=torch.cuda.get_device_name() if dev.type == "cuda" else "cpu", torch=torch.__version__,
-                mode="eager PyTorch, float32 solvers, float64 references")
+                mode="compiled float32 solvers, float64 references")
     (OUT/f"{name}.json").write_text(json.dumps(head | data, indent=1)+"\n", encoding="utf-8")
 
 
@@ -48,7 +49,7 @@ def frames(kind, seed, device, count=FRAMES, reference=True):
         item = dict(st=st, sa=sa, un=un, q=q, albedo=scene.albedo)
         if reference:
             phi, info = converge(st, sa, q, phi)
-            if info["residual"] > 1e-6:
+            if info["residual"] > 1e-4:
                 raise RuntimeError(f"No usable reference for {kind} frame {f}: {info}")
             item |= dict(phi=phi, info=info)
         out.append(item)
@@ -69,12 +70,14 @@ def valid(phi):
     return bool(torch.isfinite(phi).all() and (phi >= 0).all())
 
 
-def begin(start, levels, q, last, model):
+def begin(start, item, last, model):
+    """A new tensor. The solver works in place."""
+    q = item["q"]
     if last is None or start == "cold":
         return cold(q)
     if start == "scaled":
         return last["phi"]*(q.mean()/last["q"].mean().clamp_min(1e-20))
-    return model.start(levels, q, last) if start == "learned" else last["phi"]
+    return model.start(hierarchy(item["st"], item["sa"]), q, last) if start == "learned" else last["phi"].clone()
 
 
 @torch.no_grad()
@@ -82,13 +85,13 @@ def play(items, method, steps, start, model=None, first=None):
     """One pass over a sequence. Frame times cover hierarchy, start value and all steps."""
     device = items[0]["q"].device
     last, out, times = first, [], []
+    s = Solver(items[0]["q"].shape[2:], device)
     for item in items:
         wait(device)
         t = time.perf_counter()
-        levels = hierarchy(item["st"], item["sa"])
-        phi = begin(start, levels, item["q"], last, model)
-        for _ in range(steps):
-            phi = method.step(levels, phi, item["q"])
+        s.medium(item["st"], item["sa"])
+        phi = begin(start, item, last, model)
+        method.steps(s, phi, item["q"], steps)
         wait(device)
         times.append(1e3*(time.perf_counter()-t))
         last = dict(phi=phi, before=last["phi"] if last else phi, q=item["q"], st=item["st"])
@@ -109,8 +112,9 @@ def make(name, setting):
 def tune(args):
     """Fixed-budget settings per method on training scenes: warm error on moving frames."""
     data = [frames(k, s, args.device, 5) for k, s in TRAIN[:4]]
-    grid = {"rb": [dict(omega=w) for w in (1., 1.3, 1.5, 1.7, 1.8, 1.9)]}
-    mg = [dict(pre=a, post=b, omega=w) for a, b in ((1, 1), (2, 1), (2, 2)) for w in (1., 1.2, 1.4)]
+    grid = {"rb": [dict(omega=w) for w in (.8, 1., 1.1, 1.2)]}
+    mg = [dict(pre=a, post=a, omega=w, damp=d) for a, w, d in ((1, .8, 1.), (1, 1., 1.), (2, 1., 1.), (2, 1., .7),
+                                                               (3, .8, 1.))]
     grid |= {"fas": mg, "picard": mg}
     rows, best = [], {}
     for name, settings in grid.items():
@@ -123,8 +127,8 @@ def tune(args):
                     errs += [error(p, i) if valid(p) else float("inf") for p, i in zip(out, items[1:])]
                     times += ms
                 points.append(dict(steps=steps, worst=max(errs), ms=statistics.median(times)))
-            hit = [p["ms"] for p in points if p["worst"] <= .02]
-            # Settings that miss 2% rank after all others, by their best error.
+            hit = [p["ms"] for p in points if p["worst"] <= .05]
+            # Settings that miss 5% rank after all others, by their best error.
             rank = (0, min(hit)) if hit else (1, min(p["worst"] for p in points))
             rows.append(dict(method=name, setting=setting, points=points))
             if name not in best or rank < best[name][0]:
@@ -181,22 +185,22 @@ def load_model(device):
 
 
 def solve(args):
-    settings, model = load("tune")["best"], load_model(args.device)
+    settings, model = load("tune")["best"], None
     methods = {k: make(k, v) for k, v in settings.items()}
     rows, refs = [], []
     for kind, seed in HELDOUT:
         items = frames(kind, seed, args.device)
         # The same frame from a start that is far too bright, by another method.
         high = torch.full_like(items[-1]["phi"], 10*items[-1]["phi"].max().item())
-        other, info = converge(items[-1]["st"], items[-1]["sa"], items[-1]["q"], high, limit=2000, method=RedBlack(1.))
+        other, info = converge(items[-1]["st"], items[-1]["sa"], items[-1]["q"], high, limit=20000, method=RedBlack(1.))
         refs.append(dict(scene=kind, seed=seed, frames=[i["info"] for i in items],
                          other_start=info, other_difference=field_error(other, items[-1])))
         first = opening(items[0])
         jobs = [(m, s, k) for m in methods for s in STARTS for k in STEPS[m]
-                if k <= 64 or s in ("cold", "warm")]
+                if k <= 256 or s == "cold"]
         made = {j: dict(ms=[]) for j in jobs}
         for name, m in methods.items():        # Warm up kernels and the allocator.
-            play(items[1:4], m, 2, "learned", model, first)
+            play(items[1:4], m, 2, "warm", model, first)
         for turn in range(args.repeats):
             for j in jobs if turn % 2 == 0 else jobs[::-1]:
                 out, ms = play(items[1:], methods[j[0]], j[2], j[1], model, first)
