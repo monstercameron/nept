@@ -67,6 +67,12 @@ The revised lighting did not raise throughput. Two short runs of each shader ave
 
 To reproduce, export the original shader with `git show 00a7632:demo/src/range/transport.wgsl` from the repository root. Use the revised file from ca709bd. Set `TOUR_TRANSPORT` to the absolute path of each shader in the order above with `TOUR_MAX=1` and `TOUR_PROFILE=1`. From the demo directory, run `node tools/quality/tour.mjs TAG 60 1920 0 8` with a new tag each time.
 
+### Stationary flicker
+
+After 128 warmup frames, we measured 180 more frames at 960 × 540 in each of five stationary views. The mean absolute change between successive frames ranged from 0.002 to 0.008 luminance levels out of 255. Across the five views, at most 0.023% of pixels spanned more than five levels. The largest single pixel range was 13.64 levels. The image still has local variation. This test excludes camera motion and switching lights.
+
+[Stationary results](../demo/results/quality/relighting/stability.json). From the demo directory, run `node tools/quality/flicker.mjs stability src/range/renderer.js still,near,rack,steel,lights 960 180`.
+
 ## Research branches
 
 Each report links to its own experiments. The timings below come from different workloads and should only be compared within each study.
