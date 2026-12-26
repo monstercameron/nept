@@ -1,3 +1,4 @@
+import { advanceRange } from '../../src/range/performance.js';
 import { tourProfile } from './tour-profile.mjs';
 // Drive the actual one-minute game with a fixed clock. No substitute camera,
 // scripted damage or prerendered frames. Native captures exclude the DOM HUD.
@@ -33,6 +34,8 @@ if (width) {
     width,
     height,
     {
+      articulated: true,
+      motionBlur: process.env.TOUR_BLUR !== '0',
       profile: process.env.TOUR_PROFILE
         ? (device, keys) => (timer = tourProfile(device, keys, Math.ceil(rate * end) + 1))
         : undefined,
@@ -69,6 +72,7 @@ game.cloth = {
     if (!process.env.NO_CLOTH_HITS) renderer?.cloth.shoot(...a);
   },
 };
+renderer?.cloth.track?.((pose) => game.updateBannerCollision(pose));
 const times = process.env.TOUR_TIMES?.split(',').map(Number) ?? [
   0.9, 2.48, 2.56, 3, 5, 7.44, 9.4, 12, 14.7, 17.91, 18.17, 20.07, 21.92, 23.58, 26.36, 29.38, 31.56, 32.8,
   33.9, 34.34, 34.52, 34.6, 34.8, 35.25, 35.47, 35.6, 35.78, 36, 36.46, 36.95, 37.88, 39.07, 41.66, 43.34,
@@ -93,9 +97,9 @@ for (let i = 0; i <= Math.round(rate * end); i++) {
   const a = game.yaw,
     b = game.pitch;
   if (renderer && tour.time + dt >= 60 - 1e-9) steps += renderer.cloth.steps;
-  const event = tour.step(i ? dt : 0, 16 / 9);
+  const event = advanceRange(game, tour, i ? dt : 0, 16 / 9);
   const speed = Math.hypot(Math.atan2(Math.sin(a - game.yaw), Math.cos(a - game.yaw)), b - game.pitch) / dt;
-  if (speed > maxTurn) {
+  if (i > 0 && speed > maxTurn) {
     maxTurn = speed;
     maxTurnAt = i * dt;
   }
@@ -123,7 +127,7 @@ for (let i = 0; i <= Math.round(rate * end); i++) {
     flash: game.frame[70],
   });
   priorMask = game.frame[75];
-  renderer.draw(game.frame, game.transforms);
+  renderer.draw(game.frame, game.transforms, 0, game);
   drawn++;
   if (i % 6 === 0) await device.queue.onSubmittedWorkDone();
   if (saves.has(i) && !timer) await capture(i);
@@ -133,12 +137,27 @@ const hits = shots.map(({ cue, id, hit }) => ({
   cue,
   id,
   seen: [...(hit?.seen ?? [])],
+  impacts: hit?.impacts?.map(
+    ({ id, distance, age, entrySpeed, exitSpeed, energyIn, energyOut, absorbed, impulse, graze }) => ({
+      id,
+      distance,
+      age,
+      entrySpeed,
+      exitSpeed,
+      energyIn,
+      energyOut,
+      absorbed,
+      impulse: impulse.toArray(),
+      graze,
+    }),
+  ),
   first: hit?.group?.id,
   ok: hit?.seen.has(id) ?? false,
 }));
 const summary = {
   tag,
   rate: +rate,
+  motionBlur: process.env.TOUR_BLUR !== '0',
   width,
   height,
   drawn,

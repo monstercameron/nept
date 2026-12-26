@@ -1,5 +1,9 @@
 import { Vector3 as V, MathUtils } from 'three';
-import { restore } from './mechanisms.js';
+import { maxBlasts, blastLifetime } from './blasts.js';
+import { barrelTip } from './flashlight.js';
+import { count as bannerVertices } from './banner-mesh.js';
+import { projectile, flightStep, advance, contact, launchSpeed } from './projectile.js';
+import { restore, strikeMechanism } from './mechanisms.js';
 import data from './physics-data.json' with { type: 'json' };
 
 const { clamp } = MathUtils;
@@ -48,6 +52,55 @@ function burst(game, p, kind, normal, n, speed, size, life) {
   if (game.fx.length > 256) game.fx.splice(0, game.fx.length - 256);
 }
 
+// Scatter hot metal in the plane of a hard impact. Give grazing hits a
+// longer tail along the incoming direction. This separate sequence keeps
+// visual detail independent of spread, fracture and recoil randomness.
+function sparks(game, p, normal, dir, count, power, blast = false) {
+  const origin = p.clone().addScaledVector(normal, 0.018);
+  const skim = dir.clone().addScaledVector(normal, -normal.dot(dir));
+  let seed = (game.shots * 127 + Math.floor(game.clock * 1000) + count) >>> 0;
+  const unit = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < count; i++) {
+    const v = new V(unit() - 0.5, unit() - 0.5, unit() - 0.5);
+    v.addScaledVector(normal, -v.dot(normal))
+      .normalize()
+      .addScaledVector(skim, 0.8)
+      .addScaledVector(normal, 0.11 + unit() * 0.46)
+      .multiplyScalar(1.6 + unit() * 6.4);
+    if (blast) {
+      v.multiplyScalar(0.8 + unit() * 0.7);
+      v.y += unit() * 4.5;
+    }
+    const life = blast ? 0.39 + unit() * 0.66 : 0.105 + unit() * 0.26;
+    game.fx.push({
+      origin,
+      v,
+      kind: 40,
+      time: game.clock,
+      size: blast ? 0.002 + unit() * 0.004 : 0.0015 + unit() * 0.0025,
+      life,
+      slot: i % 4,
+      spark: power * (0.55 + 0.45 * unit()),
+      gravity: game.gravity,
+    });
+  }
+  if (game.fx.length > 256) game.fx.splice(0, game.fx.length - 256);
+}
+
+// UVs on the static group identify the authored wood panels/bench,
+// sheet steel and concrete. Rigid props have their own material IDs.
+function impactMaterial(game, o, vertex) {
+  if (o.kind !== 0) return o.kind;
+  const u = game.vertices[vertex * 12 + 8],
+    v = game.vertices[vertex * 12 + 9];
+  if (u < -1.5) return 11;
+  if (v >= 0.5 && v < 0.75) {
+    if (u < 0.25 || (u < 0.5 && v < 0.625)) return 10;
+    if (u >= 0.75 || (u >= 0.25 && u < 0.45 && v >= 0.625)) return 11;
+  }
+  return 0;
+}
+
 function hide(game, o) {
   o.broken = true;
   o.restoreAt = game.clock + ([8, 26, 28].includes(o.kind) ? 18 : 14);
@@ -56,61 +109,62 @@ function hide(game, o) {
   game.marks = game.marks.filter((m) => m.g !== o);
 }
 
-export function shatter(game, o) {
+export function shatter(game, o, impact) {
   if (o.broken || !breakable(o.kind)) return;
   hide(game, o);
-  game.play?.(sounds[o.kind], 0.55);
-  burst(game, o.center, o.kind, up, 24, 2.6, 0.021, 1.3);
+  game.play?.(sounds[o.kind], 0.55, 1, o.center);
+  const impulse = impact?.impulse;
+  const speed = impact ? Math.min(4.6, 0.9 + 0.18 * Math.sqrt(impact.absorbed)) : 2.6;
+  burst(game, o.center, o.kind, up, 24, speed, 0.021, 1.3);
+  if (game.physics?.simulatesExtras) {
+    // Launch the larger fragments from distributed points on the shell.
+    // On a hit the whole cloud inherits the parent body's impulse.
+    const drift = game.physics.velocityOf(o);
+    for (const bit of game.fx.slice(-24)) {
+      const radial = bit.v.clone().normalize();
+      bit.p = bit.origin.clone().add(new V(...o.half).multiply(radial).multiplyScalar(0.88));
+      bit.shard = true;
+      bit.v.add(drift);
+      if (impulse) bit.v.addScaledVector(impulse, Math.max(0, radial.dot(impulse)) * 0.14);
+    }
+  }
 }
 
-function strike(game, shot, o, p, normal, dir) {
+function strike(game, shot, o, p, normal, dir, vertex, impulse, power, surface) {
   const k = o.kind,
     t = game.clock,
     c = o.center;
-  const absorbed = k === 17 ? 0.3 : (o.material?.absorption ?? 1),
-    j = 2.9 * shot.power * absorbed;
   let points = 0,
     bull = false;
   if (k > 0) o.hit = t;
-  if (k === 7) {
-    const kick = new V(dir.x * (j + 0.25) + rnd() * 0.08, 0.72, dir.z * (j + 0.25));
-    const magnitude = kick.length();
-    game.physics?.impact(game, o, p, kick.normalize(), magnitude);
-  } else game.physics?.impact(game, o, p, dir, j);
+  if (o.material?.motion === 3) strikeMechanism(game, o, p, impulse);
+  else if (o.material?.motion === 1)
+    game.physics?.impact(game, o, p, impulse.clone().normalize(), impulse.length());
   if (breakable(k)) {
     if (--o.hp <= 0) {
-      shatter(game, o);
+      shatter(game, o, shot.impacts.at(-1));
       points = k <= 4 ? 50 : 40;
     }
   } else if (k === 7) {
     if (o.sprayUntil < 0) o.sprayUntil = t + 1.3;
     points = 25;
   } else if (k === 8) {
+    if (!Number.isFinite(o.igniteAt)) game.play?.('gas_jet', 0.25, 1, p);
     o.igniteAt = Math.min(o.igniteAt, t + (Number.isFinite(o.igniteAt) ? 0.02 : 0.62));
     o.jet = normal;
   } else if (k === 9 || k === 11 || k === 13 || k === 27) points = 10;
   else if (k === 14) {
-    o.speed += (dir.z * j * 1.25 * clamp(0.4 + c.y - p.y, 0.05, 0.78)) / (9.3 * 0.193);
     points = 75;
   } else if (k === 15 || k === 16 || k === 17) {
-    const disc = k === 17 ? game.groups[o.id + 1] : o;
-    const leverage =
-      k === 17 ? clamp((disc.home.y + disc.length - p.y) / disc.length, 0, 1) : k === 15 ? 1.25 : 1;
-    const w = (j * leverage) / (disc.mass * disc.length);
-    disc.speed += dir.z * w;
-    disc.swing += dir.x * w + (p.x - c.x) * (k === 15 ? 2 : k === 16 ? 0.8 : 0);
     bull = k === 16 && p.distanceTo(c) < 0.1;
     points = k === 17 ? 25 : k === 15 ? 100 : bull ? 150 : 75;
   } else if (k === 18 || k === 22) {
-    if (k === 18) o.speed += dir.z * 7.5;
     if (o.downUntil <= t) {
-      if (k === 22) o.speed = 2.6;
       o.downUntil = t + (k === 18 ? 2.4 : 3.2);
       bull = k === 18 ? Math.hypot(p.x - c.x, p.y - c.y) < 0.08 : p.y > c.y + 0.16;
       points = bull ? 200 : 100;
     }
   } else if (k === 20) {
-    game.wheel.speed = clamp(game.wheel.speed + (o.drive * j * 1.25 * 1.04) / (6 * 1.2 * 1.08 + 1.2), -6, 6);
     points = 100;
   } else if (k === 23) points = 50;
 
@@ -125,23 +179,38 @@ function strike(game, shot, o, p, normal, dir) {
     else game.hitTime = t;
   }
   if (!o.broken) {
-    const inverse = o.node.matrixWorld.clone().invert();
+    const inverse = surface.node.matrixWorld.clone().invert();
     const local = p.clone().applyMatrix4(inverse);
-    game.marks.push({ g: o, local, time: t, normal: normal.clone().transformDirection(inverse) });
+    const material = impactMaterial(game, o, vertex);
+    game.marks.push({
+      g: surface,
+      local,
+      material,
+      time: t,
+      normal: normal.clone().transformDirection(inverse),
+    });
     if (game.marks.length > 64) game.marks.shift();
+    if (k === 15 || k === 16) game.play?.('chain', 0.23 * power, 1.03, p);
     const ring = k === 14 || k === 20 || k === 21;
-    game.play?.(sounds[k] || 'hit_concrete', k ? 0.46 : 0.22, ring ? 1 + 0.055 * Math.min(game.combo, 8) : 1);
-    burst(game, p, k, normal, k ? 14 : 9, k ? 3 : 2, 0.009, 0.6);
+    game.play?.(
+      k === 17 ? 'chain' : sounds[material] || 'hit_concrete',
+      material ? 0.46 : 0.22,
+      ring ? 1 + 0.055 * Math.min(game.combo, 8) : 1,
+      p,
+    );
+    const hard = ring || k === 15 || o.material?.hardness > 0.45 || material === 11;
+    const count = hard ? 22 : material === 7 ? 8 : material === 0 ? 4 : 0;
+    burst(game, p, material, normal, hard ? 5 : k ? 14 : 9, k ? 3 : 2, hard ? 0.004 : 0.009, 0.6);
+    if (count) sparks(game, p, normal, dir, count, power * (hard ? 1 : 0.38));
     if (k === 0 || ring || k === 15 || k === 19 || k === 11) {
       const v = dir.clone().reflect(normal).multiplyScalar(1.7).addScaledVector(up, 0.7);
       spawnBody(game, 49, p.clone().addScaledVector(normal, 0.02), v, 0.007, 6);
     }
   }
-  shot.power *= 1 - absorbed;
-  shot.v.multiplyScalar(1 - absorbed);
 }
 
 function muzzle(game) {
+  if (game.poses) return barrelTip(game.frame, game.poses);
   const hip = 1 - game.zoom;
   return new V(0.18 * hip, -0.045 - 0.09 * hip, 1).multiplyScalar(0.95).applyMatrix4(game.camera);
 }
@@ -152,13 +221,8 @@ export function launch(game) {
   const right = new V(Math.cos(game.yaw), 0, -Math.sin(game.yaw));
   const dir = game.forward.clone().addScaledVector(right, b * Math.cos(a));
   dir.y += b * Math.sin(a);
-  const shot = {
-    p: game.eye.clone(),
-    v: dir.normalize().multiplyScalar(365),
-    power: 1,
-    time: game.clock,
-    seen: new Set(),
-  };
+  const shot = projectile(game.eye, dir, game.clock);
+  game.lastProjectile = shot;
   game.bullets.push(shot);
   const side = 0.155 * (1 - game.zoom);
   const port = game.eye
@@ -177,63 +241,107 @@ export function launch(game) {
   return shot;
 }
 
-// Sweep each segment against the posed triangles. A perforated body consumes
-// energy only once, even if its front and back are crossed in different frames.
+// A link triangle takes the full hit. Only use a grazing contact in a
+// gap of the chain, where a point ray can miss the individual rings.
+function chainGraze(o, ray, hits) {
+  const pivot = o.start,
+    end = o.end;
+  const point = new V();
+  if (ray.ray.distanceSqToSegment(pivot, end, point) >= 0.0006) return;
+  const distance = point.distanceTo(ray.ray.origin);
+  if (distance > 0 && distance <= ray.far) hits.push({ distance, point, object: o.node, graze: true });
+}
+
+function fabricHit(game, shot, hit, dir, power) {
+  // Carry the hit back to the rest triangle for the impulse. Barycentric
+  // coordinates keep the fray attached as the surface deforms.
+  const triangle = [hit.face.a, hit.face.b, hit.face.c];
+  const bary = hit.barycoord.toArray();
+  const rest = new V();
+  for (let i = 0; i < 3; i++)
+    rest.addScaledVector(new V().fromArray(game.vertices, triangle[i] * 12), bary[i]);
+  game.cloth?.shoot(rest, dir, power);
+  game.marks.push({ g: game.groups[1], triangle, bary, time: game.clock });
+  if (game.marks.length > 64) game.marks.shift();
+  burst(game, hit.point, 18, dir, 8, 0.95, 0.006, 0.5);
+  game.play?.('hit_cloth', 0.31, 1, hit.point);
+}
+
 function fly(game, shot, dt) {
-  shot.v.y -= game.gravity * dt;
-  const dir = shot.v.clone().normalize();
-  const hits = [],
-    ray = game.ray;
-  ray.set(shot.p, dir);
-  ray.far = dt * shot.v.length();
-  for (const o of game.groups) {
-    if (!o.id || o.broken || shot.seen.has(o.id)) continue;
-    if (o.kind === 17) {
-      // Count a near pass between links, like graze_chain in the Lua script.
-      const disc = game.groups[o.id + 1];
-      const pivot = disc.home.clone().addScaledVector(up, disc.length);
-      const end = disc.center.clone().lerp(pivot, disc.half[0] / disc.length);
-      const point = new V();
-      if (ray.ray.distanceSqToSegment(pivot, end, point) < 0.0006) {
-        const distance = point.distanceTo(shot.p);
-        if (distance > 0 && distance <= ray.far) hits.push({ distance, point, object: o.node, chain: true });
-      }
-      continue;
+  let remaining = Math.min(dt, game.clock - shot.time - shot.age, 1.5 - shot.age);
+  const ray = game.ray;
+  while (remaining > 1e-9) {
+    const h = Math.min(remaining, 1 / 120);
+    const step = flightStep(shot, game.gravity, h);
+    const range = step.delta.length();
+    if (range < 1e-10) break;
+    const dir = step.delta.clone().divideScalar(range);
+    const hits = [];
+    ray.set(shot.p, dir);
+    ray.far = range;
+    for (const o of game.groups) {
+      if (!o.id || o.broken || shot.seen.has(o.chainId ?? o.id)) continue;
+      const start = hits.length;
+      o.node.raycast(ray, hits);
+      if (o.kind === 17 && hits.length === start) chainGraze(o, ray, hits);
     }
-    o.node.raycast(ray, hits);
-  }
-  ray.far = Infinity;
-  let previous = 0;
-  for (const hit of hits.sort((a, b) => a.distance - b.distance)) {
-    const o = game.groups[hit.object.userData.groupId];
-    // Each banner shares the static mesh with the concrete beyond it.
-    // A cloth hit must leave the rest of that mesh eligible for this shot.
-    if (hit.face?.a >= data.firstBanner) {
-      const index = Math.floor((hit.face.a - data.firstBanner) / data.banners[0].mass.length);
-      const id = -1 - index;
-      if (shot.seen.has(id) || hit.distance - previous > dt * shot.v.length()) continue;
-      game.cloth?.shoot(hit.point, dir, shot.power);
-      burst(game, hit.point, 18, dir, 8, 0.95, 0.006, 0.5);
-      game.play?.('hit_card', 0.18);
-      shot.seen.add(id);
-      continue;
+    ray.far = Infinity;
+    let hit, id;
+    for (const candidate of hits) {
+      // Only consider a gap if no section of this chain was actually struck.
+      if (
+        candidate.graze &&
+        hits.some(
+          (other) => !other.graze && other.object.userData.groupId === candidate.object.userData.groupId,
+        )
+      )
+        continue;
+      if (hit && hit.distance <= candidate.distance) continue;
+      // The cloth panels and concrete share a draw group. Each panel
+      // is a separate thin surface, with the wall still hittable beyond.
+      const key =
+        candidate.face?.a >= data.firstBanner && candidate.face.a < data.firstBanner + bannerVertices
+          ? -1 - Math.floor((candidate.face.a - data.firstBanner) / data.banners[0].mass.length)
+          : candidate.object.userData.groupId;
+      if (shot.seen.has(key)) continue;
+      hit = candidate;
+      id = key;
     }
-    if (shot.seen.has(o.id)) continue;
-    const travel = (hit.distance - previous) / shot.v.length();
-    if (travel > dt) break;
-    dt -= travel;
-    previous = hit.distance;
-    shot.p.copy(hit.point);
-    shot.seen.add(o.id);
-    const normal = hit.chain
+    const fraction = hit ? Math.min(1, hit.distance / range) : 1;
+    advance(shot, h, step, fraction, game.gravity);
+    remaining -= h * fraction;
+    if (!hit) continue;
+    const normal = hit.graze
       ? dir.clone().negate()
-      : hit.face.normal.clone().transformDirection(o.node.matrixWorld);
+      : hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     if (normal.dot(dir) > 0) normal.negate();
-    strike(game, shot, o, hit.point, normal, dir);
-    if (shot.power < 0.12 || shot.seen.size >= 5) return false;
+    const o = game.groups[id];
+    const resistance = id < 0 ? 0.004 : hit.graze ? 0.3 : (o.material?.absorption ?? 1);
+    const event = contact(shot, id, normal, resistance, !!hit.graze);
+    const power = event.entrySpeed / launchSpeed;
+    if (id < 0) fabricHit(game, shot, hit, dir, power);
+    else
+      strike(
+        game,
+        shot,
+        o,
+        hit.point,
+        normal,
+        dir,
+        hit.face?.a,
+        event.impulse,
+        power,
+        game.groups[hit.object.userData.surfaceId],
+      );
+    if (shot.stopped) return false;
   }
-  shot.p.addScaledVector(shot.v, dt);
-  return game.clock - shot.time < 1.5;
+  return (
+    shot.age < 1.5 - 1e-9 &&
+    Math.abs(shot.p.x) < 12 &&
+    shot.p.z > -6 &&
+    shot.p.z < 35 &&
+    Math.abs(shot.p.y) < 8
+  );
 }
 
 function spawnBody(game, kind, p, v, radius, life) {
@@ -298,27 +406,33 @@ function bounce(game, b, dt) {
     }
   }
   if (impact > 0.45)
-    game.play?.(b.kind === 30 ? 'hit_steel' : 'shell_ping', clamp(0.07 * impact, 0.04, 0.45));
+    game.play?.(b.kind === 30 ? 'hit_steel' : 'shell_ping', clamp(0.07 * impact, 0.04, 0.45), 1, p);
 }
 
 export function blast(game, p, reach, power) {
-  game.cloth?.push(p, reach, power);
-  game.waves.push({ p: p.clone(), reach, power, radius: 0, seen: new Set() });
-  if (power < 100) return;
-  game.blast = { p: p.clone(), time: game.clock };
-  game.play?.('explosion', 0.75);
-  burst(game, p, 8, up, 58, 5, 0.048, 0.86);
+  const wave = { p: p.clone(), time: game.clock, reach, power, radius: 0, seen: new Set() };
+  game.waves.push(wave);
+  if (power < 100) {
+    game.cloth?.push(p, reach, power);
+    return;
+  }
+  game.blast = wave;
+  game.blasts.unshift(wave);
+  if (game.blasts.length > maxBlasts) game.blasts.pop();
+  game.play?.('explosion', 0.75, 1, p);
+  sparks(game, p, up, up, 56, 1.45, true);
 }
 
 function sweep(game, w, dt) {
   const { p, reach, power } = w;
   const end = w.radius + 48 * dt,
     rb = (2.8 * power) / 170;
+  if (power >= 100 && w.radius < reach) game.cloth?.push(p, reach, power, w.radius, Math.min(end, reach));
   const distance = p.distanceTo(game.eye);
   if (distance >= w.radius && distance < end)
     game.shake = Math.max(game.shake, clamp(((1.5 - 0.1 * distance) * power) / 170, 0.05, 1));
   for (const o of game.groups) {
-    if (!o.half || o.broken || w.seen.has(o.id)) continue;
+    if (!o.half || o.broken || o.kind === 17 || w.seen.has(o.id)) continue;
     const d = o.center.distanceTo(p);
     if (d >= end || d >= reach) continue;
     w.seen.add(o.id);
@@ -330,14 +444,11 @@ function sweep(game, w, dt) {
     } else if (breakable(k) && d < rb) {
       shatter(game, o);
       game.award(25);
-    } else if (k >= 14 && k <= 16) {
+    } else if (o.material?.motion === 3) {
+      if (k === 22 || k === 18) o.downUntil = game.clock + 3.5;
       const area = 4 * o.half[0] * Math.max(o.half[1], o.half[2]);
-      o.speed +=
-        Math.sign(dir.z) * Math.min(6, (power * (1 - d / reach) * area) / Math.max(1, 0.8 * (o.mass || 9.3)));
-    } else if (k === 22 && o.downUntil <= game.clock) {
-      o.speed = 3;
-      o.downUntil = game.clock + 3.5;
-    } else if (k < 14 || k === 23 || k >= 26) {
+      strikeMechanism(game, o, o.center, dir.multiplyScalar(Math.min(9, power * (1 - d / reach) * area)));
+    } else if (o.material?.motion === 1) {
       const [x, y, z] = o.half;
       const area = 4 * (Math.abs(dir.x) * y * z + Math.abs(dir.y) * x * z + Math.abs(dir.z) * x * y);
       game.physics?.impact(game, o, o.center.clone(), dir, power * (1 - d / reach) * area);
@@ -373,14 +484,15 @@ export function stepOrdnance(game, dt) {
     }
   }
   game.bodies = game.bodies.filter((b) => {
-    bounce(game, b, Math.min(dt, Math.max(0, b.end - t + dt)));
+    if (!game.physics?.simulatesExtras) bounce(game, b, Math.min(dt, Math.max(0, b.end - t + dt)));
     if (t < b.end) return true;
     if (b.kind === 30) blast(game, b.p, 4.8, 140);
     return false;
   });
+  game.blasts = game.blasts.filter((b) => t - b.time < blastLifetime);
   game.waves = game.waves.filter((w) => sweep(game, w, dt));
   game.bullets = game.bullets.filter((s) => fly(game, s, dt));
-  game.fx = game.fx.filter((p) => t - p.time < p.life);
+  game.fx = game.fx.filter((p) => !p.expired && t - p.time < p.life);
 }
 
 export function restoreProps(game, dt) {

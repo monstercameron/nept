@@ -9,13 +9,14 @@ struct Frame {
   eye:vec4f, // w = time
   size:vec4f, // width, height, muzzle, exposure
   anim:vec4f, // base bone, next bone, interpolation, mask of disconnected strips
-  controls:vec4f, // x = weapon light
+  controls:vec4f, // weapon light, pressure fronts, ADS, exposure / frame interval
   lamps:vec4f,
   gi:vec4u, // cache frame and history validity
   lastVP:mat4x4f,
   changedLo:vec4f, changedHi:vec4f, // xyz caster bounds, changedLo.w enables rejection
   lastLens:mat4x4f,lastWeapon:mat4x4f,lastAnim:vec4f,reactive:vec4f,
   beamOrigin:vec4f,beamAxis:vec4f,beamRight:vec4f,
+  transportMode:vec4f, // indirect enabled, color enabled, pulse count, moving sources active
 }
 struct ObjectState { m:mat4x4f, tint:vec4f }
 struct Bone { a:vec4f,b:vec4f,c:vec4f }
@@ -86,8 +87,13 @@ fn skinMatrix(j:vec4u,w:vec4f)->mat3x4f{return skinAt(j,w,f.anim);}
   clip=vec4f(clip.xy-samplePosition(layer)*vec2f(2.,-2.)/f.size.xy*clip.w,clip.zw);
   if obj.tint.w<.5 {clip=vec4f(2,2,2,1);}
   let light=resolved[index];
-  let share=select(light.a,-1.-light.a,light.a<0.);
-  return Surface(clip,p,n,v.uv,id,vec4f(light.rgb,share),previous,f32(light.a<0.));
+  var share=select(light.a,-1.-light.a,light.a<0.);
+  var energy=light.rgb;
+  if f.transportMode.w>0.{
+    energy+=movingBounce(index);
+    share*=lum(light.rgb)/max(.000001,lum(energy));
+  }
+  return Surface(clip,p,n,v.uv,id,vec4f(energy,share),previous,f32(light.a<0.));
 }
 fn stripShare(code:f32)->f32{return floor(max(0.,code)/64.)/31.;}
 fn reflectivity(value:f32)->f32{return select(value,-1.-value,value<0.);}
@@ -110,23 +116,8 @@ struct GBuffer{
 }
 @fragment fn geometry(s:Surface)->GBuffer{
   let p=s.p;
-  let t=s.uv*2048.;
-  let detail=f32(coverageSamples-1);
-  var base=textureSampleBias(albedo,linear,s.uv,-.72*detail).rgb;
-  var props=textureSampleBias(orm,linear,s.uv,-.5*detail).rgb;
-  var xy=textureSampleBias(bump,linear,s.uv,-.25*detail).rg*2.-1.;
-  if s.uv.x<0. && s.id==0u {
-    base=vec3f(.89,.95,1.)*s.uv.y;props=vec3f(.94,.46,.63);xy=vec2f(0);
-  }
-  let v=normalize(f.eye.xyz-p);
-  let dx=dpdx(p);let dy=dpdy(p);let u=dpdx(s.uv);let w=dpdy(s.uv);
-  var n=normalize(s.n);
-  if dot(n,v)<0. {n=-n;}
-  let tangent=cross(dy,n)*u.x+cross(n,dx)*w.x;
-  let bitangent=cross(dy,n)*u.y+cross(n,dx)*w.y;
-  let scale=inverseSqrt(max(1e-15,max(dot(tangent,tangent),dot(bitangent,bitangent))));
-  let floorSurface=p.y< -1.249 && t.x>1536. && t.y<1024.;
-  n=normalize(n+(xy.x*tangent+xy.y*bitangent)*scale*select(surfaceRelief,polish,floorSurface));
+  let mat=rangeMaterial(s);
+  let base=mat.base;let props=mat.props;let n=mat.normal;let floorSurface=mat.floorSurface;
   let metal=smoothstep(.35,.7,props.b);
   let nx=dpdx(n);let ny=dpdy(n);
   let variance=min(.095,.18*(dot(nx,nx)+dot(ny,ny)));
@@ -166,8 +157,9 @@ struct GBuffer{
   let irradiance=textureLoad(irradianceMap,q,0);
   let n=unpackNormal(textureLoad(normalMap,q,0).xy);
   let facing=pow(clamp(1.-dot(n,v),0.,1.),5.);
-  let ao=select(1.,contact(q),id!=0u);
   let layerOffset=select(0,i32(f.size.y),q.y>=i32(f.size.y));
+  var ao=1.;
+  if id==0u{ao=viewmodelContact(q,layerOffset);}else{ao=contact(q);}
   let rays=textureLoad(reflections,q-vec2i(0,layerOffset),0);
   let visibility=1.-nearShadow*rays.a;
   var c=irradiance.rgb*select(base.rgb*ao*visibility,vec3f(1),irradiance.a<0.);
@@ -191,6 +183,16 @@ struct GBuffer{
     let intensity=metalLobe*(.019+.070*gloss+1.86*base.w+.23*facing)*(.24+.76*gloss);
     let sheen=f32(f.anim.w<4095.)*tubeFalloff(dominant-p)*shape*shape*max(0.,dot(n,toward))*intensity/(.09+alpha);
     c+=irradiance.rgb*visibility*sheen*mix(vec3f(1.),base.rgb,min(.6,base.w*1.4));
+    if id==0u {
+      // The broad glancing response is modulated by the solved patch.
+      let matte=smoothstep(.55,.60,rough);
+      let grain=pow(clamp(1.-dot(n,v),0.,1.),2.);
+      let diffuse=base.rgb*matte*(.3+grain*1.8)*fabricSheen;
+      let reflected=reflect(-v,n);
+      let stripBank=pow(max(0.,reflected.y),4.);
+      let glint=(.09+.43*grain+.64*stripBank)*(1.-matte)*steelGlint;
+      c+=irradiance.rgb*ao*(diffuse+vec3f(.84,.93,1.)*glint);
+    }
     if base.w>0.{
       let reflectance=mix(.32*base.w,.48*gloss,facing);
       c+=rays.rgb*reflectance*mix(vec3f(1),base.rgb,.26);
@@ -241,6 +243,31 @@ fn depthAt(q:vec2i,layer:i32)->f32{
   let z=textureLoad(viewDepth,clamp(q,vec2i(0),vec2i(f.size.xy)-1)+vec2i(0,layer),0);
   return .03/(1.-z*.999625);
 }
+const vmCrease=0.055;
+const steelGlint=0.14;
+const fabricSheen=0.085;
+// Recover camera-space depth for the viewmodel. Its projected depth was
+// compressed to one percent to keep the hands clear of level geometry.
+fn viewmodelDepth(q:vec2i,layer:i32)->f32{
+  let d=textureLoad(viewDepth,clamp(q,vec2i(0),vec2i(f.size.xy)-1)+vec2i(0,layer),0);
+  return .03/max(.0001,1.-d*99.9625);
+}
+fn viewmodelContact(pixel:vec2i,layer:i32)->f32{
+  let q=pixel-vec2i(0,layer);
+  let center=viewmodelDepth(q,layer);
+  let radius=clamp(f.size.x*.009/center,4.,24.);
+  var occlusion=0.;
+  for(var i=0;i<6;i++){
+    let angle=f32(i)*2.39996;
+    let offset=vec2i(round(vec2f(cos(angle),sin(angle))*(.16+.15*f32(i))*radius));
+    let a=center-viewmodelDepth(q+offset,layer);let b=center-viewmodelDepth(q-offset,layer);
+    let high=max(a,b);
+    let curvature=high-.94*min(abs(a),abs(b));
+    occlusion+=smoothstep(.0007,.0042,curvature)*(1.-smoothstep(.018,.055,high));
+  }
+  return 1.-occlusion*vmCrease;
+}
+
 fn contact(pixel:vec2i)->f32{
   let layer=select(0,i32(f.size.y),pixel.y>=i32(f.size.y));
   let q=pixel-vec2i(0,layer);
@@ -259,21 +286,53 @@ fn contact(pixel:vec2i)->f32{
   return 1.-occ*contactWeight;
 }
 fn displayCurve(input:vec3f)->vec3f{
-  var col=input;
-  col*=vec3f(whitePoint,1.,2.-whitePoint);
-  col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
-  col=pow(clamp(col,vec3f(0),vec3f(1)),vec3f(.455));
-  let y=lum(col);
-  col=mix(vec3f(y),col,chromaGain-.14*smoothstep(.62,1.,y));
-  return (col-.36)*filmContrast+.346+vec3f(.009,.018,.027);
+  // Separate the exposure response from the palette. A gentle cross-channel
+  // mix pulls the brightest colored emitters toward white without clipping.
+  let rgb=max(input,vec3f(0))*vec3f(whitePoint,1.,2.-whitePoint);
+  let peak=max(rgb.r,max(rgb.g,rgb.b));
+  let x=mix(rgb,vec3f(lum(rgb)),.065*smoothstep(.18,4.1,peak));
+  let display=pow((x*(2.46*x+.037))/(x*(2.49*x+.61)+.14),vec3f(.455));
+  let y=lum(display);
+  let toe=1.-smoothstep(.07,.45,y);
+  let shoulder=smoothstep(.55,.97,y);
+  let warmth=smoothstep(.012,.28,display.r-display.b);
+  let cyan=smoothstep(.01,.18,display.b-display.r);
+  let chroma=display-y;
+  let middle=smoothstep(.01,.26,y)*(1.-smoothstep(.56,1.,y));
+  let slope=filmContrast+.061;
+  let density=(y-.34)*slope+.338;
+  let print=mix(.011*smoothstep(0.,.038,y)+.94*y,density,smoothstep(.022,.31,y));
+  let curve=mix(print,.982-(1.-y)*.79,shoulder);
+  let saturation=chromaGain*(.87+.058*middle-.22*shoulder-.12*toe);
+  let tint=vec3f(-.042,.017,.031)*toe*smoothstep(0.,.16,y)+vec3f(.0,.009,.018)*(1.-y)*smoothstep(0.,.039,y);
+  let split=mix(vec3f(-.065,.029,.025)*cyan,vec3f(.045,.012,-.027),warmth);
+  var color=vec3f(curve)+saturation*chroma+tint+middle*split;
+  color+=vec3f(.035,.012,-.029)*smoothstep(.32,.78,y)*(1.-smoothstep(.84,1.,y));
+  // Smoothly reduce chroma where the output gamut narrows near black or white.
+  let hi=max(color.r,max(color.g,color.b));
+  let lo=min(color.r,min(color.g,color.b));
+  let gain=min((1.-curve)/max(hi-curve,.0001),curve/max(curve-lo,.0001));
+  return mix(vec3f(curve),color,clamp(gain,0.,1.));
 }
 @fragment fn finish(@builtin(position) pixel:vec4f)->@location(0) vec4f{
-  let uv=pixel.xy/f.size.xy;
+  let warp=pressureWarp(pixel.xy/f.size.xy);
+  let uv=pixel.xy/f.size.xy+warp.xy;
   var halo=vec3f(0);
   for(var j=-2;j<=2;j++){for(var i=-2;i<=2;i++){
     let o=vec2f(f32(i),f32(j));
     halo+=textureSampleLevel(glow,linear,uv+o*select(8.,2.3,coverageSamples==2)/f.size.xy,0.).rgb*exp(-.53*dot(o,o));
   }}
+  // Very bright sources produce a horizontal lens bloom. The same HDR
+  // buffer drives the narrow core and the low-energy anamorphic wings.
+  var wing=vec3f(0);
+  for(var i=1;i<=8;i++){
+    let t=f32(i);
+    let offset=vec2f((.0035+.00088*t)*t,0.);
+    let pair=textureSampleLevel(glow,linear,uv-offset,0.).rgb+
+             textureSampleLevel(glow,linear,uv+offset,0.).rgb;
+    wing+=max(pair-.18,vec3f(0.))*exp(-.34*t);
+  }
+  halo+=wing*vec3f(.13,.21,.28);
   let r=uv-.5;
   let exposure=f.size.w*exposureBias/(1.+lensFalloff*dot(r,r));
   let q=vec2i(pixel.xy);
@@ -281,7 +340,13 @@ fn displayCurve(input:vec3f)->vec3f{
   var disagreement=0.;
   for(var i=0;i<coverageSamples;i++){
     // Tone-map before averaging so thin emissive edges keep their coverage.
-    let hdr=textureLoad(scene,q+vec2i(0,i*i32(f.size.y)),0).rgb+halo*bloomScale;
+    var hdr=textureLoad(scene,q+vec2i(0,i*i32(f.size.y)),0).rgb;
+    if f.controls.y>0. && any(warp!=vec3f(0)){
+      let st=vec2f(uv.x,(uv.y+f32(i))/f32(coverageSamples));
+      hdr=textureSampleLevel(scene,linear,st,0.).rgb;
+      hdr+=warp.z*(hdr+vec3f(.025,.018,.013)*lum(hdr));
+    }
+    hdr+=halo*bloomScale;
     let sampleColor=displayCurve(hdr*exposure);
     if i==1 {disagreement=abs(lum(sum-sampleColor));}
     sum+=sampleColor;

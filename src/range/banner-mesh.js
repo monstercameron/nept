@@ -9,7 +9,8 @@ const minus = (a, b) => a.map((v, k) => v - b[k]);
 // Assemble the flattened garment buffers expected by the DungeonFlux kernels.
 // The range export already contains the pleated rest positions and their UVs.
 export function bannerMesh({ mesh, data: scene }) {
-  if (first + count !== scene.vertices) throw Error('Re-export the range physics and mesh together');
+  if (first + count !== (scene.originalVertices ?? scene.vertices))
+    throw Error('Re-export the range physics and mesh together');
   const src = new Float32Array(mesh, first * 48, count * 12);
   const indices = new Uint32Array(mesh, scene.vertices * 48);
   const state = new Float32Array(count * 40);
@@ -46,7 +47,7 @@ export function bannerMesh({ mesh, data: scene }) {
     }
   }
   for (let t = 0; t < indices.length; t += 3) {
-    if (indices[t] < first) continue;
+    if (indices[t] < first || indices[t] >= first + count) continue;
     const tri = [indices[t] - first, indices[t + 1] - first, indices[t + 2] - first];
     const face = faces.length / 3;
     faces.push(...tri);
@@ -124,7 +125,7 @@ export function bannerBounds(nodes, tris) {
     if (leaf) {
       let cloth = false;
       for (let i = leaf >> 3; i < (leaf >> 3) + (leaf & 7); i++) {
-        if (tris[i * 4] < first) continue;
+        if (tris[i * 4] < first || tris[i * 4] >= first + count) continue;
         jobs.push(i);
         cloth = true;
       }

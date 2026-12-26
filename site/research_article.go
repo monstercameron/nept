@@ -177,13 +177,13 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 
 <h2 id="webgpu">From CUDA to a WebGPU shoothouse</h2>
 <p>The browser work is a separate implementation, and none of the frame rates above describe it. It has two parts. The <a href="../demo/?lab">renderer lab</a> compares sampling modes on triangle scenes, including the Stanford Dragon and Sponza. The <a href="../demo/?range">shoothouse</a> is a playable range with moving targets, breakable props, cloth and changing light. Both need a WebGPU-capable browser.</p>
-<p>The 867-parameter solver is not part of either one. In the browser, compute shaders gather light at mesh vertices, and each gather reads the previous solution at its ray hits. Bounces therefore accumulate over frames. The exported lighting predictor fills in between refreshes.</p>
+<p>The 867-parameter solver is not part of either one. In the browser, compute shaders gather light at mesh vertices, and reuse up to 24 diffuse ray hits per vertex. Those links carry current direct light and the previous indirect estimate. Bounces therefore accumulate over frames. The exported lighting predictor fills in between refreshes.</p>
 
 <h3>One frame of the range</h3>
 <ol>
 <li><strong>Move the scene.</strong> Jolt Physics simulates loose props. Their transforms refit the top level of a two-level ray hierarchy.</li>
 <li><strong>Solve the banners.</strong> NeDO deforms the cloth on the GPU and writes the result into both the visible mesh and the ray-tracing triangles.</li>
-<li><strong>Gather light.</strong> After four full passes, weapon vertices refresh every four frames, moving targets every three and other surfaces every twelve. Each refresh traces two hemisphere rays plus visibility rays to nearby lights.</li>
+<li><strong>Gather light.</strong> After four full passes, weapon vertices refresh every four frames, moving targets every three and other surfaces every twelve. A routine refresh replaces two hemisphere samples. A new surface starts with four. The same visibility test applies to every wall, prop and floor.</li>
 <li><strong>Predict the rest.</strong> The 314-parameter network extrapolates stale vertices, capped at 15% of the current value.</li>
 <li><strong>Rasterize, then trace.</strong> Two fixed subpixel planes record visible surfaces. One pixel in each 2 &times; 2 block is then sampled for floor shadows and glossy reflections.</li>
 <li><strong>Reconstruct.</strong> Three networks blend reflections, filter shadows and combine the display history.</li>
@@ -193,8 +193,8 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 <p>Twelve overhead strips hang in six rows of two. Each is its own circuit, stored as one bit in a mask that the surface gather, shadow rays, visible tubes, haze and reflected hits all read. During the one-minute tour the circuits fail one at a time in a seeded order until none are left. The rail flashlight switches on after 18.7 seconds.</p>
 <ul>
 <li><strong>Modeled lamps</strong> cast local light with traced visibility. Shooting out one of the four breakable fixtures removes its light.</li>
-<li><strong>Muzzle flashes</strong> are traced to nearby vertices in a separate pass, so the flash is not stored in the slow lighting observations.</li>
-<li><strong>The flashlight</strong> follows the animated weapon. A 320 &times; 320 depth map, traced from the lens through the same hierarchy, gives its shadows. It lights visible surfaces and glossy hits, but adds no diffuse bounce.</li>
+<li><strong>Muzzle flashes, fire and sparks</strong> cast shadows using directional depth samples around each emitter. Their reflected light stays separate from the slow lighting history.</li>
+<li><strong>The flashlight</strong> follows the animated weapon. A 320 &times; 320 depth map, traced from the lens through the same hierarchy, gives its shadows. It lights visible surfaces and glossy hits. The moving lights also send rays into the room, sample the paint at each hit, and connect those reflections to receivers with a traced visibility check. This adds one diffuse bounce.</li>
 </ul>
 <figure>
 <img src="../media/dark.jpg" width="1920" height="1080" loading="lazy" decoding="async" alt="The shoothouse with every overhead strip dark. Wall lamps, paper lanterns and a lit target frame leave small warm pools of light, with a lantern reflected in the floor.">
@@ -227,7 +227,7 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 <p>The display network accounts for most of the gain. The extra reflection estimate barely moved the final image. For shadows, the deployed filter reduced visibility RMSE by 10.7% against the original hand-written rule on five other camera paths. It did not win everywhere: RGB error rose on one of the five. The projection and history checks around these networks follow familiar temporal reconstruction practice [<a href="#ref-svgf">7</a>, <a href="#ref-taa">8</a>]. No comparison with a published denoiser has been run.</p>
 
 <h3>Performance, including the bad news</h3>
-<p>An early optimization pass cut the range&rsquo;s median GPU span at 1080p from 15.34 to 5.44 ms, mainly through better ray traversal and scheduling. The renderer has since gained a second sample plane, a learned resolve, denser lighting, cloth, the flashlight and individually switched lights. The first full-tour profile with those features is much slower.</p>
+<p>An early optimization pass cut the range&rsquo;s median GPU span at 1080p from 15.34 to 5.44 ms, mainly through better ray traversal and scheduling. The renderer has since gained a second sample plane, a learned resolve, denser lighting, cloth, the flashlight and individually switched lights. The following measurements predate the current 30 Hz presentation cap, cached diffuse links, moving-light bounce and lens effects.</p>
 <table>
 <caption>Native WebGPU tour at 1920 &times; 1080, 3,570 frames after warmup</caption>
 <thead><tr><th scope="col">GPU work</th><th scope="col">Median</th><th scope="col">Mean</th><th scope="col">95th percentile</th></tr></thead>
@@ -248,7 +248,7 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 <li><strong>The lighting predictor transferred only a small benefit.</strong> The range reuses Cornell weights with different proximity and motion inputs. Holding the last measurement was nearly as accurate in these four clips.</li>
 <li><strong>The evidence covers few scenes.</strong> Range models were trained and tested in one environment. Several design choices were made after looking at the evaluation cases. Eight paths were reserved for final acceptance, and the log reports no results for them.</li>
 <li><strong>The range is not a physical reference.</strong> It clamps bright samples, limits the reach of lights and approximates each floor shadow with one overhead fixture. Its lighting coefficients were fitted to the look of a single image.</li>
-<li><strong>Some light paths are missing.</strong> The first-person weapon does not block or appear in secondary rays, and the flashlight produces no diffuse bounce.</li>
+<li><strong>Some light paths are missing.</strong> The first-person weapon does not block or appear in secondary rays, and the flashlight adds only a single diffuse bounce.</li>
 <li><strong>History can lag.</strong> Reflections of moving objects, newly exposed surfaces and sudden light changes remain the difficult cases.</li>
 <li><strong>One machine produced the timings.</strong> There are no controlled results on other GPUs, and no equal-time comparison with hardware ray tracing or established real-time global illumination methods.</li>
 </ul>

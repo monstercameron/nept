@@ -44,7 +44,7 @@ export async function createBanners(device, assets, jobs, vertices, triangles, b
     [
       dt,
       9.81,
-      Math.exp(-2.25 * dt),
+      Math.exp(-3.5 * dt),
       -1.25,
       0.01,
       420,
@@ -129,6 +129,31 @@ export async function createBanners(device, assets, jobs, vertices, triangles, b
     const uniform = buffer(params.byteLength, GPUBufferUsage.UNIFORM);
     return { uniform, group: bind(fixed, [uniform, ...mesh]) };
   });
+  // Keep one asynchronous read outstanding at most. A busy GPU can
+  // skip a snapshot without blocking input or waiting for a fence.
+  let receive,
+    staging,
+    epoch = 0;
+  function track(callback) {
+    receive = callback;
+    staging ??= device.createBuffer({
+      size: output.size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+  }
+  function snapshot(enc) {
+    if (!receive || staging.mapState !== 'unmapped') return;
+    const lap = epoch;
+    enc.copyBufferToBuffer(output, 0, staging, 0, output.size);
+    return async () => {
+      try {
+        await staging.mapAsync(GPUMapMode.READ);
+        if (lap === epoch) receive(new Float32Array(staging.getMappedRange()));
+      } finally {
+        staging.unmap();
+      }
+    };
+  }
   const impacts = [];
   let last = null,
     phase = 0,
@@ -136,6 +161,7 @@ export async function createBanners(device, assets, jobs, vertices, triangles, b
     age = 0;
   const iterations = assets.nedoIterations ?? 2;
   function reset() {
+    epoch++;
     last = null;
     phase = 0;
     steps = 0;
@@ -145,9 +171,22 @@ export async function createBanners(device, assets, jobs, vertices, triangles, b
     device.queue.writeBuffer(auxBuffer, 0, aux);
     device.queue.writeBuffer(output, 0, new Uint8Array(output.size));
   }
-  function pressure(p, r, strength, dir) {
+  function pressure(p, r, strength, dir, inner = 0, outer = r) {
+    if (!(r > 0 && strength > 0)) return;
     if (impacts.length >= 20) impacts.shift();
-    impacts.push([p.x, p.y, p.z, r, dir?.x ?? 0, dir?.y ?? 0, dir?.z ?? 0, strength, Number(!!dir)]);
+    impacts.push([
+      p.x,
+      p.y,
+      p.z,
+      r,
+      dir?.x ?? 0,
+      dir?.y ?? 0,
+      dir?.z ?? 0,
+      strength,
+      Number(!!dir),
+      inner,
+      outer,
+    ]);
   }
   function advance(enc, time, timestamps) {
     if (last !== null && time < last) reset();
@@ -162,7 +201,9 @@ export async function createBanners(device, assets, jobs, vertices, triangles, b
       pass.dispatchWorkgroups(workgroups);
     }
     for (let s = 0; s <= n; s++) {
-      words[18] = s < n ? impacts.length : 0;
+      // Hits belong to this frame. Do not backdate them into earlier
+      // catch-up ticks or consume them on an interpolation-only frame.
+      words[18] = s === n - 1 ? impacts.length : 0;
       params[31] = age;
       params[364] = phase;
       for (let k = 0; k < words[18]; k++) params.set(impacts[k], 44 + 16 * k);
@@ -176,7 +217,7 @@ export async function createBanners(device, assets, jobs, vertices, triangles, b
         dispatch('cs_black', Math.ceil(count / 128));
       }
       dispatch('cs_advance', groups);
-      impacts.length = 0;
+      if (s === n - 1) impacts.length = 0;
       age += dt;
       steps++;
     }
@@ -189,12 +230,15 @@ export async function createBanners(device, assets, jobs, vertices, triangles, b
   return {
     advance,
     reset,
+    snapshot,
+    track,
     output,
     iterations,
     get steps() {
       return steps;
     },
-    shoot: (p, dir, power) => pressure(p, 0.33, 190 * power, dir),
-    push: (p, reach, power) => pressure(p, reach, Math.min(195, power * 1.1)),
+    shoot: (p, dir, power) => pressure(p, 0.44, 162 * power, dir),
+    push: (p, reach, power, inner, outer) =>
+      pressure(p, reach, Math.min(195, power * 1.1), null, inner, outer),
   };
 }

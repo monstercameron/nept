@@ -2,7 +2,7 @@
 
 NePT experiments with estimating light between ray-traced measurements. This repository contains the [Python and CUDA research](research/README.md), the [WebGPU renderer](src/range/renderer.js), a playable shoothouse, a six-scene lab and a [static research site](site/).
 
-![Actual WebGPU capture of the range from the firing line](site/media/range.jpg)
+![A red cylinder and its shadow in the rail flashlight beam as a shot lights the crate and wall](results/quality/tour/weapon-light.jpg)
 
 ## Run locally
 
@@ -22,8 +22,8 @@ For the demo alone, run `npm run dev` or double-click **Launch NePT WebGPU.cmd**
 Four small networks with **1,151 parameters** estimate lighting changes, blend reflections, filter shadows and stabilize the image. A separate [NeDO](https://arxiv.org/abs/2612.31513v2) model by Zhou and colleagues drives cloth. The first CUDA solver and its training objective differ from the models shipped in WGSL.
 
 - In two 384 × 384 CUDA room tests, NePT completed full still renders in about half the time of a 2,048-path-per-pixel tracer at slightly lower measured error. The timing includes construction of light links. [Experiment 003](research/runs/2026-12-25-003/resolution/) compares complete algorithms at different sampling budgets.
-- In [four shoothouse clips](results/quality/tour/ablation.json), replacing simple fixed rules with the learned models cut RGB error by 14.1%. The advantage over a motion-aware hand-written filter was 0.6%. The dense reference shares NePT’s lighting approximations.
-- At equal ray budgets both [fixed](results/quality/tour/paired-fixed.json) and [motion-aware](results/quality/tour/paired-analytic.json) controls rendered slightly faster. Absolute throughput varied greatly. These native runs on one GPU do not establish sustained 60 FPS in a browser.
+- In [four earlier shoothouse clips](results/quality/tour/ablation.json), replacing simple fixed rules with the learned models cut RGB error by 14.1%. The advantage over a motion-aware hand-written filter was 0.6%. The dense reference shares NePT’s lighting approximations.
+- In those earlier tests at equal ray budgets both [fixed](results/quality/tour/paired-fixed.json) and [motion-aware](results/quality/tour/paired-analytic.json) controls rendered slightly faster. Absolute throughput varied greatly. These native runs on one GPU do not establish sustained 60 FPS in a browser.
 
 See the [CUDA research log](research/DEVLOG.md), [WebGPU log](DEVLOG.md), [measurement guide](tools/quality/README.md) and [citation records](site/citations.go) for details.
 
@@ -44,13 +44,15 @@ The [Pages workflow](.github/workflows/pages.yml) builds on pushes and pull requ
 
 Open [the shoothouse](http://localhost:5177/?range) to watch the muted 60-second tour. Twelve overhead lights switch off one at a time until reset. Lamps, muzzle flashes and the rail flashlight remain independent. Enter the range for untimed play. Move with WASD, sprint with Shift, aim with right click and fire with left click. Drag to look if pointer lock is unavailable. R reloads, L toggles the flashlight, G throws a grenade, T pushes, X resets and Esc pauses. H toggles frame times, F toggles fullscreen and K or M mutes sound.
 
+Press **I** to hold the tour at any angle. Press **B** to cycle between full diffuse color, neutral secondary reflectance and diffuse bounce off. The visible paint and direct lights stay in place. Watch the floor, the benches or a wall behind a prop. Press **L** to try the flashlight in the same pose. The demo targets 30 Hz with a 180° shutter. Adjust brightness with − and + or reset it with 0.
+
 The range uses NePT exclusively. Rasterization records visible geometry and materials. WGSL traces the scene for lighting, shadow visibility and reflections. Four exported networks predict cached illumination changes, blend reflection samples, reconstruct shadows and combine spatial and temporal color. The range loads its own reflection and display checkpoints, leaving the lab models unchanged. The 95-parameter shadow network comes from pruning a 170-parameter checkpoint selected at 12,000 of 16,000 training steps. Extra shadow rays resolve small objects on floors and worktops. These shadows use one overhead fixture per sample and approximate the amount of light it contributes. The animated first-person weapon receives light but is excluded from secondary ray intersections.
 
-Assets and their licenses are in `public/range`. To regenerate them from a sibling `neon-3d` checkout, run `python tools/range-export.py` with NumPy and Pillow installed. The optional GPU check uses a recent Node.js with `registerHooks` (tested on 26.13), the included `webgpu@0.6.2` and a Python with Pillow. Set `PYTHON` to that interpreter to override automatic virtual environment selection. Run `node tools/range-proof.mjs bench cleared` to check the green bottle shadow before and after removal. The before, after and settled PNGs are saved under `.research/range-*.png`.
+Assets and their licenses are in `public/range`. To regenerate them from a sibling `neon-3d` checkout, run `python tools/range-export.py` with NumPy and Pillow installed. Generate the original printed panels separately with `python tools/range-panels.py`. The optional GPU check uses a recent Node.js with `registerHooks` (tested on 26.13), the included `webgpu@0.6.2` and a Python with Pillow. Set `PYTHON` to that interpreter to override automatic virtual environment selection. Run `node tools/range-proof.mjs bench cleared` to check the green bottle shadow before and after removal. The before, after and settled PNGs are saved under `.research/range-*.png`.
 
 ### Image stability
 
-The shoothouse uses two fixed subpixel locations with independent depth and material samples. The resolve combines both with motion-compensated history. A separate 31-step sampling pattern integrates reflection and shadow rays over time. After four dense frames, the current cache schedule refreshes weapon vertices every four frames, moving targets every three and the remaining surfaces every twelve. Direct illumination responds separately from stochastic bounce estimates. Moving targets and animated weapon parts use their previous transforms. The separate lab filter menu only affects lab scenes.
+The shoothouse uses two fixed subpixel locations with independent depth and material samples. The resolve combines both with motion-compensated history. A separate 31-step sampling pattern integrates reflection and shadow rays over time. After four dense frames, the current cache schedule refreshes weapon vertices every four frames, moving targets every three and the remaining surfaces every twelve. Each patch stores up to 24 sampled surface links. A circuit change updates their illumination and drops the previous indirect history. The flashlight, muzzle, sparks and fire each get one additional diffuse bounce with its own visibility test. Moving targets and animated weapon parts use their previous transforms. The separate lab filter menu only affects lab scenes.
 
 Run `node tools/range-stability.mjs current` with the native dependencies above to measure consecutive frame changes for a frozen scene, moving targets and a camera pan. An optional second argument selects a previous renderer.js for comparison. The script saves measurements to `.research/range-stability/current/summary.json`. Only the frozen scene isolates sampling changes. See `results/stability` for recorded results and full-size images.
 

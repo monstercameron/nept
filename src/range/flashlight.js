@@ -11,9 +11,9 @@ const mount = new Matrix4(),
 
 // Joint zero is the pistol chassis. Its positive X axis points down the
 // bore, local Y is up and local Z points right. The slide recoils separately.
-export function flashlightPose(frame, bones, params, offset) {
-  const a = frame[72] * 12,
-    b = frame[73] * 12,
+function jointTransform(frame, bones, joint) {
+  const a = (frame[72] + joint) * 12,
+    b = (frame[73] + joint) * 12,
     t = frame[74];
   for (let i = 0; i < 12; i++) {
     const column = i % 4,
@@ -21,6 +21,16 @@ export function flashlightPose(frame, bones, params, offset) {
     bone.elements[4 * column + row] = bones[a + i] * (1 - t) + bones[b + i] * t;
   }
   mount.fromArray(frame, 16).multiply(gun.fromArray(frame, 48)).multiply(bone);
+  return mount;
+}
+
+// Joint 2 is the moving barrel. The front ring of its bore sits at these
+// coordinates in the shipped pistol mesh, above the chassis-mounted light.
+export function barrelTip(frame, bones, out = new Vector3()) {
+  return out.set(5.645, 1.058, 0).applyMatrix4(jointTransform(frame, bones, 2));
+}
+export function flashlightPose(frame, bones, params, offset) {
+  jointTransform(frame, bones, 0);
   point.set(lensX, lensY, 0).applyMatrix4(mount);
   forward.set(1, 0.031, -0.008).transformDirection(mount);
   right.set(0.008, 0, 1).transformDirection(mount);

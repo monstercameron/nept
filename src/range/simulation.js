@@ -22,11 +22,13 @@ const soundFor = (k) =>
                 : 'steel_ding';
 
 export class Shoothouse {
-  constructor({ data, mesh }) {
+  constructor({ data, mesh, poses }) {
     this.data = data;
+    this.poses = poses ? new Float32Array(poses) : null;
+    this.vertices = new Float32Array(mesh, 0, data.vertices * 12);
     this.frame = new Float32Array(84);
     this.transforms = new Float32Array(data.groups.length * 20);
-    const positions = new T.InterleavedBuffer(new Float32Array(mesh, 0, data.vertices * 12), 12);
+    const positions = new T.InterleavedBuffer(this.vertices, 12);
     const indices = new Uint32Array(mesh, data.vertices * 48);
     this.groups = data.groups.map((g, id) => {
       const geo = new T.BufferGeometry();
@@ -273,7 +275,7 @@ export class Shoothouse {
     f[70] = action < 0.07 ? Math.exp(-action * 44) : 0;
     f[71] = 1;
     f.set([(start + a) * this.data.joints, (start + b) * this.data.joints, frame - a, 0], 72);
-    f.set([+this.flashlight, 0, 0, 0], 76);
+    f.set([+this.flashlight, this.shots, this.gravity ?? 9.81, 0], 76);
   }
   updateGroups(t) {
     const m = new M(),

@@ -290,6 +290,9 @@ func controls(ctx context.Context) h.Node {
 		{Term: kit.Lit("Moon gravity"), Content: key("V")},
 		{Term: kit.Lit("Flashlight"), Content: key("L")},
 		{Term: kit.Lit("Frame graph"), Content: key("H")},
+		{Term: kit.Lit("Hold tour"), Content: key("I")},
+		{Term: kit.Lit("Compare bounce"), Content: key("B")},
+		{Term: kit.Lit("Brightness"), Content: key("−", "+", "0")},
 	}})
 }
 

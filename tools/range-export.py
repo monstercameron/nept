@@ -78,7 +78,8 @@ for i,g in enumerate(groups):
 with (out/'mesh.bin').open('wb') as f:
     v.tofile(f); tris.tofile(f)
 (out/'scene.json').write_text(json.dumps(dict(groups=groups,colliders=colliders,joints=nj,clips=clips,vertices=len(pos)),separators=(',',':')))
-for name in ['gunshot','steel_ding','gong','hit_steel','glass_break','pot_break','hit_can','hit_card','hit_concrete','hit_wood','dry_fire','reload_mag_in','reload_mag_out','reload_rack','explosion','shell_ping']:
+for name in ['gunshot','steel_ding','gong','hit_steel','glass_break','pot_break','hit_can','hit_card','hit_concrete','hit_wood','dry_fire','reload_mag_in','reload_mag_out','reload_rack','explosion','shell_ping',
+             'hit_cloth','footstep','land_thud','slide_clack','chain','gas_jet']:
     shutil.copyfile(src/'audio'/(name+'.wav'),out/(name+'.wav'))
 shutil.copyfile(repo/'LICENSE',out/'LICENSE')  # Keep the range-specific asset credits.
 print(len(groups),len(tris),len(pos),banners,groups[2:4])

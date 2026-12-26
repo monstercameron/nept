@@ -22,7 +22,7 @@ export function tourProfile(device, keys, limit) {
   );
   const rows = [];
   let next;
-  function stats(rows) {
+  function stats(rows, hz) {
     if (!rows.length) return null;
     const result = { frames: rows.length };
     for (const key of ['total', ...keys]) {
@@ -31,7 +31,7 @@ export function tourProfile(device, keys, limit) {
       const pct = (p) => values[Math.floor((values.length - 1) * p)];
       result[key] = { mean: +avg.toFixed(4), median: pct(0.5), p95: pct(0.95) };
     }
-    result.overBudgetPct = +((100 * rows.filter((r) => r.total > 1000 / 60).length) / rows.length).toFixed(2);
+    result.overBudgetPct = +((100 * rows.filter((r) => r.total > 1000 / hz).length) / rows.length).toFixed(2);
     return result;
   }
   return {
@@ -68,13 +68,16 @@ export function tourProfile(device, keys, limit) {
       }
       read.unmap();
       const warm = rows.slice(Math.min(30, Math.floor(rows.length * 0.1))).filter((r) => r.time < 60);
+      const budgetHz = summary.rate ?? 60;
+      const group = (rows) => stats(rows, budgetHz);
       const report = {
+        budgetHz,
         summary,
-        all: stats(warm),
-        events: stats(warm.filter((r) => r.switched)),
-        flashlight: stats(warm.filter((r) => r.lamp && !r.switched)),
-        day: stats(warm.filter((r) => !r.lamp && !r.switched)),
-        muzzle: stats(warm.filter((r) => r.flash)),
+        all: group(warm),
+        events: group(warm.filter((r) => r.switched)),
+        flashlight: group(warm.filter((r) => r.lamp && !r.switched)),
+        day: group(warm.filter((r) => !r.lamp && !r.switched)),
+        muzzle: group(warm.filter((r) => r.flash)),
       };
       writeFileSync(dir + '/gpu.json', JSON.stringify(report, null, 2));
       writeFileSync(dir + '/frames.json', JSON.stringify(rows));

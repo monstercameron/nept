@@ -34,7 +34,7 @@ struct SimParams {
     // x = pin_meta_off (in mesh_topo), y = face_dm_off (in mesh_geom),
     // z = hinge_weight_off (in mesh_geom), w = uv_mat_off (in mesh_geom)
     topo2: vec4<u32>,
-    // x = garment_phys_off (in mesh_geom), y = collider_count, z = cape start, w = cape size
+    // x = garment_phys_off (in mesh_geom), y = collider_count, z = pressure count
     topo3: vec4<u32>,
     // x = dt, y = gravity, z = damping_exp, w = floor_y
     phys0: vec4f,
@@ -288,7 +288,9 @@ fn cs_predict(@builtin(global_invocation_id) gid: vec3<u32>) {
     let freedom = smoothstep(0.0,0.066*params.fabric.w,abs(guide.w));
     let moved = pos + change * (1.0 - freedom);
     state_vec[slot_pos(i)] = vec4f(moved, 0.0);
-    let inert = moved + (dt * damp) * vel;
+    // Clip the prediction before the stretch solve so a panel driven
+    // into the wall doesn't lose all its pleat depth in the final clamp.
+    let inert = wall_stop(g_id, moved + dt * (damp * vel + pressure_impulse(guide, moved)));
     let cand = predict_panel(i, inert, layer_off);
     state_vec[slot_inertial(i)] = vec4f(inert, 0.0);
     state_vec[slot_cand(i)] = vec4f(cand, 0.0);
@@ -1115,22 +1117,44 @@ fn cs_nedo_scale_and_apply(
     state_vec[slot_last_upd(i)] = vec4f(proposal - current, 0.0);
 }
 
-// The upper edge is fixed, so we can reuse the dormant collider bank for
-// localized pressure fields without allocating a ninth storage buffer.
+fn wall_stop(panel: u32, p: vec3f) -> vec3f {
+    let side = mesh_geom[params.topo3.x + panel*8u + 7u];
+    if side == 0. {return p;}
+    return vec3f(side*max(side*p.x,-7.575),p.yz);
+}
+
+// The static raycast identifies a material point, even when a gust or the
+// previous round has moved it. Explosions act on the current world surface.
+// Apply momentum once, before the solver, using the dormant collider bank.
+fn pressure_impulse(guide: vec4f, p: vec3f) -> vec3f {
+    var impulse = vec3f(0.);
+    for (var k=0u; k<params.topo3.z; k++) {
+        let hit = params.colliders[k];
+        let radius = hit.a_now_r.w;
+        let speed = hit.b_now_f.w*params.phys0.x;
+        if hit.a_prev.x > 0. {
+            let r = guide.xyz - hit.a_now_r.xyz;
+            let w = max(0.,1.-dot(r,r)/(radius*radius));
+            impulse += hit.b_now_f.xyz*(speed*w*w*w);
+        } else {
+            let r = p - hit.a_now_r.xyz;
+            let d = length(r);
+            // Each radial load acts only as its pressure front crosses a vertex.
+            if d < hit.a_prev.y || d >= hit.a_prev.z {continue;}
+            let w = 1.-smoothstep(0.,radius,d);
+            impulse += r*(speed*w*w/max(d,0.001));
+        }
+    }
+    // Fade loads next to the fixed rod and bound simultaneous impacts.
+    return impulse * (smoothstep(0.,0.38,guide.w)*min(1.,2.7/max(length(impulse),1e-6)));
+}
+
 fn panel_acceleration(i: u32, p: vec3f) -> vec3f {
     let guide = state_vec[slot_pin(i)];
     let gp = params.topo3.x + garment_of(i)*8u;
     let flow = wind_force_at(p,mesh_geom[gp+5u]);
     let freedom = smoothstep(0.,1.8,guide.w);
-    var a = flow*(0.32+0.91*freedom) + (guide.xyz-p)*mix(46.,12.,freedom);
-    for (var k=0u; k<params.topo3.z; k++) {
-        let hit = params.colliders[k];
-        let r = p - hit.a_now_r.xyz;
-        let d = length(r);
-        let direction = select(r/max(d,0.001),hit.b_now_f.xyz,hit.a_prev.x>0.);
-        let falloff = 1.-smoothstep(0.,hit.a_now_r.w,d);
-        a += direction*(hit.b_now_f.w*falloff*falloff);
-    }
+    let a = flow*(0.32+0.91*freedom) + (guide.xyz-p)*mix(46.,12.,freedom);
     return a - vec3f(0.,params.phys0.y,0.);
 }
 
@@ -1165,6 +1189,12 @@ fn cs_red(@builtin(global_invocation_id) gid:vec3u){relax(gid.x,0u);}
 @compute @workgroup_size(64)
 fn cs_black(@builtin(global_invocation_id) gid:vec3u){relax(gid.x,1u);}
 
+// Spread a fraction of the displacement to adjacent yarns. Work relative
+// to each vertex's rest point so the pleats survive the smoothing.
+fn displacement(i:u32)->vec3f {
+    return state_vec[slot_cand(i)].xyz-state_vec[slot_pin(i)].xyz;
+}
+
 @compute @workgroup_size(64)
 fn cs_advance(@builtin(global_invocation_id) gid: vec3u) {
     let i = gid.x;
@@ -1174,14 +1204,17 @@ fn cs_advance(@builtin(global_invocation_id) gid: vec3u) {
     if (is_pinned(i)) {return;}
     let guide = state_vec[slot_pin(i)];
     let dt = params.phys0.x;
+    let offset = displacement(i);
+    var laplacian = displacement(i-16u)-offset;
+    if i%384u<368u {laplacian+=displacement(i+16u)-offset;}
+    if i%16u!=0u {laplacian+=displacement(i-1u)-offset;}
+    if i%16u!=15u {laplacian+=displacement(i+1u)-offset;}
     // Keep a stretched column within 0.8% of its cut length. Motion is
     // constrained to the swept volume used by the transport BVH.
     let rod = guide.xyz + vec3f(0.,guide.w,0.);
-    let diff = state_vec[slot_cand(i)].xyz - rod;
+    let diff = state_vec[slot_cand(i)].xyz + 0.095*laplacian - rod;
     var p = rod + diff*min(1.,1.008*guide.w/max(length(diff),1e-6));
-    let gp = params.topo3.x + garment_of(i)*8u;
-    let side = mesh_geom[gp+7u];
-    if (side != 0.) {p.x = side*max(side*p.x,-7.575);}
+    p = wall_stop(garment_of(i),p);
     let relative = p-guide.xyz;
     p = guide.xyz + relative*min(1.,params.facing.w/max(1e-6,length(relative)));
     let delta = p-old;

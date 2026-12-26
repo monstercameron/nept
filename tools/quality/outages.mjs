@@ -32,6 +32,7 @@ const { renderer, output } = await openRange(
   width,
   height,
   {
+    articulated: true,
     nedo: readFileSync('public/range/nedo/nedo-2026-12-08.bin').buffer,
     shadowProbe(device) {
       const buffer = device.createBuffer({

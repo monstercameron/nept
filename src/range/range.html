@@ -23,13 +23,18 @@
 </nav>
 <aside
   id="monitor"
-  title="Frame intervals over the last 144 frames. Amber marks frames slower than 60 FPS. Press H to hide."
+  title="Frame intervals over the last 144 frames. Amber marks frames over the 33.3 ms budget. Press H to hide."
 >
   <div class="backend"><span>NePT</span> WebGPU · WGSL</div>
+  <div class="shutter">30 Hz cap · 180° shutter</div>
+  <button id="bounce" aria-keyshortcuts="B" title="Cycle diffuse bounce (B)">Full color bounce</button>
+  <button id="hold" aria-keyshortcuts="I" aria-pressed="false" title="Hold this camera for inspection (I)">
+    Hold tour
+  </button>
   <div class="reading"><strong data-fps>—</strong> FPS <span data-ms>— ms</span></div>
   <div class="plot">
     <canvas aria-label="Frame time history in milliseconds" width="308" height="72"></canvas
-    ><small data-budget>16.7</small>
+    ><small data-budget>33.3</small>
   </div>
 </aside>
 <div id="hud">
@@ -61,6 +66,24 @@
   <details>
     <summary>Controls</summary>
     <div class="bindings">
+      <div class="brightness">
+        <label for="brightness">Brightness</label>
+        <output id="ev" for="brightness">0.0 EV</output>
+        <input
+          type="range"
+          min="-1.5"
+          max="2.5"
+          step="0.1"
+          value="0"
+          id="brightness"
+          aria-keyshortcuts="- = 0"
+        />
+        <button id="defaultBrightness" type="button" title="Reset brightness (0)">Reset</button>
+      </div>
+      <span><kbd>− / +</kbd> Brightness</span>
+      <span><kbd>H</kbd> Frame graph</span>
+      <span><kbd>B</kbd> Compare bounce</span>
+      <span><kbd>I</kbd> Hold tour</span>
       <span><kbd>Shift</kbd> Sprint</span><span><kbd>Ctrl / C</kbd> Crouch</span>
       <span><kbd>Space</kbd> Jump</span><span><kbd>G</kbd> Grenade</span>
       <span><kbd>L</kbd> Flashlight</span>

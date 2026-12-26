@@ -1,3 +1,53 @@
+export const targetHz = 30;
+export const frameMs = 1000 / targetHz;
+export const shutterDegrees = 180;
+export const exposureSeconds = shutterDegrees / (360 * targetHz);
+
+// Phase-lock to presentation deadlines, not a rounded millisecond timer.
+// A late callback consumes its missed slots, never a burst of catch-up draws.
+export class FramePacer {
+  next = null;
+  last = null;
+  reset() {
+    this.next = this.last = null;
+  }
+  take(now) {
+    if (this.next === null) {
+      this.last = now;
+      this.next = now + frameMs;
+      return 0;
+    }
+    const late = now - this.next;
+    // Fractional refresh periods and sub-ms RAF timestamp rounding.
+    if (late < -0.65 || now - this.last < frameMs * 0.56) return null;
+    const slots = 1 + Math.floor((late + 0.65) / frameMs);
+    this.next += slots * frameMs;
+    this.last = now;
+    // Keep absolute phase through short stalls, including 59.94 Hz displays.
+    return Math.min(3, slots) / targetHz;
+  }
+}
+
+// Fixed simulation steps keep recoil, fast hits and collisions independent
+// of display refresh. The renderer integrates only the resulting two poses.
+export function advanceRange(game, tour, dt, aspect, keys, aim) {
+  const steps = Math.max(1, Math.round(dt * 60));
+  let event = null;
+  for (let i = 0; i < steps; i++) {
+    if (tour) event = tour.step(dt / steps, aspect) ?? event;
+    else {
+      if (dt) game.move(dt / steps, keys);
+      game.update(dt / steps, aspect, aim);
+    }
+  }
+  return event;
+}
+
+export function shutterScale(elapsed) {
+  if (!(elapsed > 0 && elapsed <= 0.11)) return 0;
+  return Math.min(1, exposureSeconds / elapsed);
+}
+
 // Intervals between submitted frames include skipped animation callbacks.
 export class FrameHistory {
   constructor() {
@@ -32,12 +82,12 @@ export function createMonitor(root) {
   const stats = new FrameHistory();
   const fps = root.querySelector('[data-fps]'),
     ms = root.querySelector('[data-ms]');
-  const limit = 1000 / 60;
+  const limit = frameMs;
   let lastPlot = 0;
   function draw() {
     const w = canvas.width,
       h = canvas.height;
-    const top = Math.max(33.333, Math.ceil(Math.max(...stats.values) / 16.667) * 16.667);
+    const top = Math.max(1.5 * limit, (Math.ceil(Math.max(...stats.values) / (limit / 2)) * limit) / 2);
     const y = (v) => h - 2 - (v / top) * (h - 5);
     const target = y(limit);
     ctx.clearRect(0, 0, w, h);

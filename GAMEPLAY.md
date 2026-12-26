@@ -11,18 +11,22 @@ The muted 60-second tour uses the live range. Click **Enter range** or press a m
 | G, T, V | Throw a grenade, push, toggle moon gravity |
 | X or F5, [ and ], K or M | Reset, adjust mouse speed, mute |
 | F, H, L | Fullscreen, toggle frame monitor, toggle weapon light |
+| I, B | Hold or resume tour, cycle diffuse lighting controls |
+| −, +, 0 | Darken, brighten, reset exposure |
 
 ## Ported behavior
 
 - Movement uses ground and air acceleration, collision, buffered jumps and travel-based sway. Aiming takes 0.19 s and returning to the hip takes 0.15 s. Shots add spread, view recoil and spring motion.
 - A 15-round magazine and 60 spare rounds support tactical and empty reloads, automatic reload and resupply behind the firing line. The score multiplier caps at 8× and expires after 3.5 s.
-- Swept shots travel at 365 m/s. Material absorption controls penetration and impulse. Chain grazes, suspended discs, rack plates, rail targets, silhouettes, a reversible wheel and conveyor props react independently. Crates take multiple hits. Propane and grenades launch expanding blast waves.
+- The simulation launches an 8 g projectile at 365 m/s, then integrates gravity and drag with swept collision tests. Material absorption controls penetration and impulse. Chain grazes, suspended discs, rack plates, rail targets, silhouettes, a reversible wheel and conveyor props react independently. Crates take multiple hits. Propane and grenades launch expanding blast waves.
 - The live `InteractiveRange` returns an in-flight shot from `shoot()`. Its first contact supplies `group`, `kind`, `point` and `valid`. Native QA still uses `Shoothouse` with synchronous hits, a timed round, the 84-float frame and 20 floats per group.
 
 ## Integration and limits
 
-Physics receives `reset(game)`, one `step(game, dt)` after animation per update, and `impact(game, group, point, direction, impulse)`. The live adapter also restores individual props and reports impact speeds to `game.collision`. The optional renderer cloth interface receives `reset()`, `shoot(point, direction, power)` and `push(point, reach, power)`. Banner hits use the exported triangle positions.
+Jolt simulates loose props, flying debris, grenades and ejected brass. Hanging discs transfer impulses to articulated chain sections. The segmented swing and twist are an approximation of linked rings. The GPU updates seven cloth panels with NeDO. The game uses the latest completed copy of the deformed mesh for hit tests, which can lag a frame. Impacts and expanding pressure fronts drive the cloth.
 
-NePT handles light from the twelve overhead circuits, modeled lamps, muzzle flashes and gun flashlight. During a tour each overhead circuit goes dark once and stays off until reset. The flashlight comes on at 18.66 seconds unless manually overridden. Blasts affect props without adding a light. Marks, smoke, fragments, grenades and spent ammunition are projected sprites. Cover rejection uses boxes. Grenades and spent ammunition bounce against static colliders. The exported sound set has no music and lacks several native cues, so footsteps and landings reuse the concrete sample. Native depth of field, full debris meshes and spatial mixing remain outside this port.
+During the tour each of the twelve overhead circuits goes dark once and stays off until reset. Local lamps, muzzle flashes, sparks, fire and the flashlight remain independent. The flashlight comes on at 18.66 seconds unless manually overridden. Press I during the tour to freeze the camera and simulation while the renderer keeps sampling. Press B to compare full bounce, neutral secondary reflectance and diffuse bounce off. Both controls leave direct lights and glossy tracing enabled. Allow the new diffuse estimate to settle after changing modes.
 
-Run `node --test test/range-gameplay.test.js test/range-motion.test.js test/range.test.js` from the project root.
+The browser targets 30 Hz and a 180° shutter. Aiming focuses at the center of the view. The renderer shades particles in linear HDR before bloom and display mapping. Marks follow rigid objects or cloth triangles. Smoke, fragments, brass and blast fronts use depth-tested image effects. The first-person weapon receives light and casts a separate muzzle shadow but stays outside the hall ray hierarchy. The effect bank contains 22 NEON-3D clips with spatial playback and no music.
+
+Run `npm test` from the project root.

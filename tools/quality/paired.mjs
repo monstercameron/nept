@@ -29,6 +29,7 @@ for (const mode of ['learned', control]) {
   mkdirSync(dir);
   let timer;
   const { renderer } = await openRange(width, height, {
+    articulated: true,
     controls: fixedRules(mode === 'analytic' ? 'fixed' : mode),
     disableResolve: mode === 'analytic',
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
@@ -52,16 +53,30 @@ for (let first = 0; first < frames; first += 60) {
       mask = frame[75];
     const info = { time: i / 60, mask, switched: mask !== previous, lamp: frame[76], flash: frame[70] };
     previous = mask;
-    block.push({ frame, info, transforms: game.transforms.slice(), events });
+    block.push({
+      frame,
+      info,
+      transforms: game.transforms.slice(),
+      fx: {
+        fx: game.fx.map((b) =>
+          b.shard ? { ...b, p: b.p.clone(), v: b.v.clone(), axis: b.axis?.clone() } : b,
+        ),
+        zoom: game.zoom,
+        blasts: game.blasts.map((b) => ({ ...b })),
+        marks: game.marks.slice(),
+        bodies: game.bodies.map((b) => ({ ...b, p: b.p.clone(), axis: b.axis?.clone() })),
+      },
+      events,
+    });
   }
   for (const run of first % 120 ? [...runs].reverse() : runs) {
     const { renderer, timer } = run;
     await renderer.device.queue.onSubmittedWorkDone();
     const start = performance.now();
-    for (const [i, { frame, transforms, info, events }] of block.entries()) {
+    for (const [i, { frame, transforms, info, fx, events }] of block.entries()) {
       for (const [name, args] of events) renderer.cloth[name](...args);
       timer.frame(info);
-      renderer.draw(frame, transforms);
+      renderer.draw(frame, transforms, 0, fx);
       if (i % 6 === 5) await renderer.device.queue.onSubmittedWorkDone();
     }
     run.blocks.push(performance.now() - start);

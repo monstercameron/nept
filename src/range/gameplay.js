@@ -1,4 +1,6 @@
-import { MathUtils, Vector3 } from 'three';
+import { BufferAttribute, MathUtils, Vector3 } from 'three';
+import { first as firstBanner, count as bannerVertices } from './banner-mesh.js';
+import { rangeMesh } from './panels.js';
 import { Shoothouse } from './simulation.js';
 import { movePlayer, resetPlayer, recoil, updateView } from './player.js';
 import { resetMechanisms, updateMechanisms } from './mechanisms.js';
@@ -7,14 +9,39 @@ import { blast, grenade, launch, stepOrdnance, shatter, restoreProps } from './o
 // The interactive range is continuous. Native image benchmarks instantiate the
 // base class directly and retain synchronous shots and the fixed 60 s round.
 export class InteractiveRange extends Shoothouse {
+  constructor(assets) {
+    super(rangeMesh(assets));
+  }
+  // The exported positions remain immutable rest coordinates. The wall
+  // raycaster gets a private position stream with the last completed pose.
+  updateBannerCollision(pose) {
+    if (!this.collisionPositions) {
+      const positions = new BufferAttribute(new Float32Array(this.data.vertices * 3), 3);
+      const shell = this.groups[1].node.geometry;
+      const source = shell.attributes.position;
+      for (let i = 0; i < this.data.vertices; i++)
+        positions.setXYZ(i, source.getX(i), source.getY(i), source.getZ(i));
+      shell.setAttribute('position', positions);
+      this.collisionPositions = positions;
+    }
+    for (let i = 0; i < bannerVertices; i++) {
+      const j = firstBanner + i;
+      const k = pose ? 20 * i : 12 * j;
+      const p = pose ?? this.vertices;
+      this.collisionPositions.setXYZ(j, p[k], p[k + 1], p[k + 2]);
+    }
+  }
   resetState() {
+    if (this.collisionPositions) this.updateBannerCollision(null);
     super.resetState();
     resetPlayer(this);
     resetMechanisms(this);
     this.cloth?.reset();
+    this.lastProjectile = null;
     this.bullets = [];
     this.bodies = [];
     this.waves = [];
+    this.blasts = [];
     this.heat = this.nextWisp = 0;
     this.shotUntil = this.comboUntil = -1;
     this.awardTime = -1;
@@ -22,7 +49,10 @@ export class InteractiveRange extends Shoothouse {
     this.reloadProgress = 0;
     this.fireClip = 3;
     this.drawWeapon = true;
-    for (const o of this.groups) o.node.userData.groupId = o.id;
+    for (const o of this.groups) {
+      o.node.userData.groupId = o.chainId ?? o.id;
+      o.node.userData.surfaceId = o.id;
+    }
   }
   look(dx, dy) {
     const scale = 0.00175 * this.sensitivity * (1 - 0.36 * this.zoom);

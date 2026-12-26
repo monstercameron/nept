@@ -93,3 +93,16 @@ node tools/quality/tour.mjs my-tour 60 1920
 The ablation builds independent dense lighting for 25 poses on each of four paths. Reconstruction uses a double-resolution reference with a 4 × 4 sample grid. The sparse arms preserve the camera path and rays, changing only the neural or hand-written filters. The paired tour shares one Jolt trajectory, alternates 60-frame blocks between renderers and discards the first block. Compare times within each pair.
 
 The outage test holds poses still and measures the switch and recovery against settled lighting. Restoration is only for measurement. The live tour restores power at reset. The cloth test uses `--jitless` to avoid an observed Node 26 ARM64 native crash. All data stays under `.research/` until explicitly copied to `results/`.
+
+## Diffuse transport and moving lights
+
+Run from the root with the same native dependencies as above.
+
+```sh
+node tools/quality/radiosity.mjs material-check all 768 76
+node tools/quality/response.mjs blackout src/range/renderer.js 448 96
+```
+
+The first command captures identical poses with full color transfer, neutral secondary albedo and diffuse bounce disabled. The paint seen by the camera stays colored in every pass. Each JSON reports linear lighting differences on matching world surfaces, plus differences between the displayed images. The pigment map shows the linear full-minus-neutral difference scaled by 512 around gray 128. The diffuse map scales the linear full-minus-disabled difference by 360. Those visualizations exaggerate subtle changes. The full, neutral and direct PNGs are ordinary captures. Replace `all` with `booth,table,far,torch` for a shorter run.
+
+The second command cuts all overheads together, switches the flashlight on and off, then restores the overheads. It records mean incident light, temporal noise and error relative to the last 14 frames of each phase. The poses and exposure are fixed. This measures the renderer's settling behavior. A converged independent path tracer would be needed for a physical error claim.

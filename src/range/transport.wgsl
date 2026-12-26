@@ -6,8 +6,8 @@ struct SurfaceHit {t:f32, ids:vec3u, bary:vec3f}
 struct Observation {
   irradiance:vec4f, // RGB and the frame sampled
   slope:vec3f, powers:u32,
-  pose:vec4f, // World position and effective number of visits
-  direct:vec4f // Low variance lighting, tracked separately from noisy rays
+  pose:vec4f, // World position and number of sampled ray pairs
+  direct:vec4f // Shadowed strip lighting and running primary sample power
 }
 const practicalTint=vec3f(1.,.385,.105);
 fn lighting(obs:Observation)->vec3f{
@@ -29,6 +29,27 @@ struct Triangle {p:vec4f,e:vec4f,h:vec4f}
 @group(0) @binding(19) var<storage,read> adjacent:array<vec4u>;
 @group(0) @binding(20) var<storage,read> resolved:array<vec4f>;
 
+// Cache visibility separately from light. Each link is an unbiased draw
+// from the barycentric weights, plus the material at the actual ray hit.
+// Two packed links per aligned word, updated in batches of two.
+const linkPairs=12u;
+@group(0) @binding(46) var<storage,read_write> newLinks:array<vec4u>;
+@group(0) @binding(47) var<storage,read> links:array<vec4u>;
+@group(0) @binding(48) var<storage,read_write> newIndirect:array<vec4f>;
+@group(0) @binding(49) var<storage,read> incoming:array<vec4f>;
+@group(0) @binding(50) var<storage,read> previousIndirect:array<vec4f>;
+@group(0) @binding(51) var<storage,read_write> historyOut:array<vec4f>;
+fn makeLink(hit:SurfaceHit,xi:f32)->vec2u{
+  if hit.ids.x==0u{return vec2u(0);}
+  let a=mesh[hit.ids.x];let b=mesh[hit.ids.y];let c=mesh[hit.ids.z];
+  let w=hit.bary;
+  let uv=a.uv*w.x+b.uv*w.y+c.uv*w.z;
+  let rho=paintAt(uv,1.);
+  if any(emission(uv,rho,a.p.xyz)>vec3f(0)){return vec2u(0);}
+  let id=select(select(hit.ids.z,hit.ids.y,xi<w.x+w.y),hit.ids.x,xi<w.x);
+  let color=mix(vec3f(lum(rho)),rho,f.transportMode.y);
+  return vec2u(id,pack4x8unorm(vec4f(color,0.)));
+}
 fn random01(x:u32)->f32{
   var h=x*747796405u+2891336453u;
   h=((h>>((h>>28u)+4u))^h)*277803737u;
@@ -82,23 +103,20 @@ fn rangeHit(origin:vec3f,dir:vec3f,limit:f32,anyHit:bool)->SurfaceHit{
   return hit;
 }
 
-// Incoming radiance uses the previous dispatch's solved irradiance at the
-// secondary hit. This allows light to travel farther with later updates.
-fn rayColor(hit:SurfaceHit)->vec3f{return estimateHit(hit,false);}
-fn estimateHit(hit:SurfaceHit,diffuse:bool)->vec3f{
+// Glossy rays can read the fully solved field after the estimate pass.
+fn rayColor(hit:SurfaceHit)->vec3f{
   if hit.ids.x==0u{return vec3f(0);}
   let a=mesh[hit.ids.x];let b=mesh[hit.ids.y];let c=mesh[hit.ids.z];let w=hit.bary;
   let uv=a.uv*w.x+b.uv*w.y+c.uv*w.z;
-  let rho=textureSampleLevel(albedo,linear,uv,1.).rgb;
+  let rho=paintAt(uv,1.);
   // Start indirect paths with a neutral prior until a solved frame exists.
   var y=vec3f(0);
   if f.gi.x>0u{
     y=resolved[hit.ids.x].rgb*w.x+resolved[hit.ids.y].rgb*w.y+resolved[hit.ids.z].rgb*w.z;
   }
-  // Do not sample the direct emitters again in the diffuse bounce.
   let emitted=emission(uv,rho,a.p.xyz);
-  if any(emitted>vec3f(0)){return select(emitted,vec3f(0),diffuse);}
-  if !diffuse && f.beamOrigin.w>0. {
+  if any(emitted>vec3f(0)){return emitted;}
+  if f.beamOrigin.w>0. {
     let m=objects[u32(a.p.w)].m;
     let p=(m*vec4f(a.p.xyz*w.x+b.p.xyz*w.y+c.p.xyz*w.z,1.)).xyz;
     let n=(m*vec4f(a.n.xyz*w.x+b.n.xyz*w.y+c.n.xyz*w.z,0.)).xyz;
@@ -145,13 +163,20 @@ fn tubeFalloff(d:vec3f)->f32{
 // The primary strip uses a pair of stratified samples or a screen-space
 // visibility estimate. Other active strips contribute shadowed transport
 // at the patch itself. No free-standing fill, sky or ambient term.
+fn stripSpectrum(p:vec3f,source:vec3f)->vec3f{
+  // Every strip uses the same symmetric distribution along its axis.
+  let d=source-p;
+  let t=abs(d.z)*inverseSqrt(.12+d.y*d.y+.08*d.x*d.x);
+  let intensity=.11+2.25*smoothstep(.31,.63,t)*(1.-smoothstep(1.17,2.1,t));
+  return tubeTint(source)*intensity;
+}
 fn illuminate(p:vec3f,n:vec3f,seed:u32,receiver:bool,shift:f32,sampled:ptr<function,vec3f>)->vec4f{
   let off=u32(f.anim.w);
   if off==4095u{return vec4f(0);}
   let source=stripCenter(p);
   let strip=source+vec3f(0.,0.,2.36*(fract(random01(seed+6u)+shift)-.5));
-  let white=tubeTint(p);
   let d=source-p;
+  let white=stripSpectrum(p,source);
   let d2=dot(d,d);
   let direct=white*min(5.,tubeFalloff(d)*keyPower*max(0.,dot(normalize(d),n))/(.36+d2));
   var y=direct;
@@ -169,7 +194,7 @@ fn illuminate(p:vec3f,n:vec3f,seed:u32,receiver:bool,shift:f32,sampled:ptr<funct
     let center=vec3f(select(-3.1,3.1,(i&1u)!=0u),2.70,stripRows[i>>1u]);
     let delta=center-p;
     if dot(delta,delta)>=110.||dot(n,delta)<=0.{continue;}
-    y+=tubeTint(center)*stripPower*tubeFalloff(delta)*lightSample(p,n,delta);
+    y+=stripSpectrum(p,center)*stripPower*tubeFalloff(delta)*lightSample(p,n,delta);
   }
   return vec4f(min(y,vec3f(12)),select(0.,lum(direct),receiver));
 }
@@ -210,52 +235,89 @@ fn gather(@builtin(global_invocation_id) tid:vec3u){
   }
   let axis=select(vec3f(0,1,0),vec3f(0,0,1),abs(n.y)>.95);
   let u=normalize(cross(n,axis));let b=cross(n,u);
-  // Advance the emitter and hemisphere sequences once per observation.
-  // Each frequency band has its own visit counter after four dense passes.
-  let visit=select(step,4u+(step-4u)/job.y,step>=4u);
-  let seed=i*13u;
-  let sequence=f32(visit%16384u);
-  let stratum=f32(reverseBits(visit))*2.32830644e-10;
-  var sum=vec3f(0);
-  for(var j=0u;j<2u;j++){
-    let a=(f32(j)+fract(random01(seed+j)+sequence*.754877666))*.5;
-    let phi=6.2831853*(fract(random01(seed+4u)+sequence*.569840296+.381966*f32(j)));
-    let dir=n*sqrt(1.-a)+sqrt(a)*(cos(phi)*u+sin(phi)*b);
-    sum+=min(vec3f(2.),estimateHit(rangeHit(origin,dir,20.,false),true));
-  }
+  // Retain rays while their receiver stays still. Restart a short sequence
+  // after substantial motion. Moving props still cast into the live BVH.
   let first=step==0u||old.powers==0u;
-  // The change in world position since this vertex was last sampled
-  // determines how much of its previous stochastic lighting to keep.
   let travel=distance(p,old.pose.xyz);
   let moving=smoothstep(.0005,.018,travel);
-  let limit=select(125.,3.,p.y<2. && shadowChanged(p));
-  let priorCount=select(min(limit,old.pose.w),0.,first);
-  let count=min(125.,priorCount+1.);
-  let slow=1./count;
-  let alpha=select(1.-.10*moving,1.,switched);
-  let stochastic=max(slow,select(.22,.26,id==0u)*moving);
-  var sampled=vec3f(0);
-  let light=illuminate(origin,n,seed,id!=0u && n.y>.18 && p.y<2.,stratum,&sampled);
-  let sampleLight=light.rgb+diffuseGain*sum;
-  let fixed=light.rgb-sampled;
-  var direct=fixed;
-  var y=sampleLight;
-  if !first {
-    direct=mix(old.direct.rgb,fixed,alpha);
-    // A switch changes the integrand of the sampled strip immediately.
-    // Retain the separately estimated diffuse bounce to avoid a sparkling reset.
-    var history=old.irradiance.rgb-old.direct.rgb;
-    if switched {
-      let white=tubeTint(p);
-      history=max(vec3f(0),history-white*old.direct.w)+sampled;
+  let refresh=first||travel>.085;
+  let cursor=select(u32(old.pose.w),0u,refresh);
+  let batches=select(1u,2u,refresh);
+  let visit=select(step,4u+(step-4u)/job.y,step>=4u);
+  let seed=i*29u;
+  if f.transportMode.x>0.{
+    for(var k=0u;k<batches;k++){
+      let seq=f32((cursor+k)%16384u);
+      var pair=vec4u(0);
+      for(var j=0u;j<2u;j++){
+        let a=(f32(j)+fract(random01(seed)+seq*.754877666))*.5;
+        let phi=6.2831853*fract(random01(seed+4u)+seq*.569840296+.381966*f32(j));
+        let dir=n*sqrt(1.-a)+sqrt(a)*(cos(phi)*u+sin(phi)*b);
+        let hit=rangeHit(origin,dir,20.,false);
+        let l=makeLink(hit,random01(seed+11u+j+(cursor+k)*345679u));
+        pair[2u*j]=l.x;pair[2u*j+1u]=l.y;
+      }
+      newLinks[i*linkPairs+(cursor+k)%linkPairs]=pair;
     }
-    y=direct+mix(history,sampleLight-fixed,stochastic);
+  }
+  let stratum=f32(reverseBits(visit))*2.32830644e-10;
+  let screenShadow=id!=0u && n.y>.18 && p.y<2.;
+  var sampled=vec3f(0);
+  let light=illuminate(origin,n,seed,screenShadow,stratum,&sampled);
+  let direct=max(vec3f(0),light.rgb-sampled);
+  let source=stripCenter(origin);
+  let white=stripSpectrum(origin,source);
+  let oldSample=old.direct.w;
+  let a=max(1./(1.+min(125.,f32(cursor))),select(.22,.26,id==0u)*moving);
+  let sampledPower=mix(oldSample,sampled.g/white.g,select(a,1.,first||switched));
+  let y=direct+white*sampledPower;
+  // Camera pixels have their own fine shadow test. A secondary ray hitting
+  // this patch needs its own visibility, even when off screen.
+  var outgoing=y;
+  if screenShadow && light.a>0.{
+    let delta=source-origin;
+    let dist=length(delta);
+    if rangeHit(origin,delta/dist,dist-.045,true).ids.x!=0u {
+      outgoing=max(vec3f(0),outgoing-white*(light.a/max(.00001,lum(white))));
+    }
   }
   let power=pack2x16float(vec2f(1.+light.a,practicalEnergy(origin,n)));
   let slope=select((y-old.irradiance.xyz)/max(1.,f32(step)-old.irradiance.w),vec3f(0),first||switched);
-  let rawPower=sampled.g/tubeTint(p).g;
-  let filtered=mix(old.direct.w,rawPower,select(stochastic,1.,first||switched));
-  observations[i]=Observation(vec4f(y,f32(step)),slope,power,vec4f(p,count),vec4f(direct,filtered));
+  observations[i]=Observation(vec4f(y,f32(step)),slope,power,vec4f(p,f32(cursor+batches)),vec4f(outgoing,sampledPower));
+}
+
+fn linkedEnergy(l:vec2u,reset:bool)->vec3f{
+  if l.x==0u{return vec3f(0);}
+  let obs=observations[l.x];
+  if obs.powers==0u{return vec3f(0);}
+  let lit=obs.direct.rgb+practicalTint*unpack2x16float(obs.powers).y;
+  let y=lit+select(previousIndirect[l.x].rgb,vec3f(0),reset);
+  return min(unpack4x8unorm(l.y).rgb*y,vec3f(2.));
+}
+
+@compute @workgroup_size(64)
+fn exchange(@builtin(global_invocation_id) tid:vec3u){
+  let i=tid.x;
+  if i>=arrayLength(&mesh){return;}
+  let obs=observations[i];
+  if obs.powers==0u||f.transportMode.x==0.{newIndirect[i]=vec4f(0);return;}
+  let step=f.gi.x;
+  let prior=previousIndirect[i];
+  let reset=step==0u||f.reactive.w>0.;
+  let updated=obs.irradiance.w==f32(step);
+  if !updated&&!reset&&f.reactive.y==0.&&prior.w<=0.{
+    newIndirect[i]=prior;return;
+  }
+  let count=min(u32(obs.pose.w),linkPairs);
+  var sum=vec3f(0);
+  for(var j=0u;j<count;j++){
+    let pair=links[i*linkPairs+j];
+    sum+=linkedEnergy(pair.xy,reset)+linkedEnergy(pair.zw,reset);
+  }
+  let indirect=diffuseGain*sum/f32(max(1u,count));
+  let weight=select(max(.12,2./max(1.,obs.pose.w)),1.,reset||prior.w>0.||f.reactive.y>0.);
+  let extra=select(max(0.,prior.w-1.),2.,reset||f.reactive.y>0.);
+  newIndirect[i]=vec4f(mix(prior.rgb,indirect,weight),extra);
 }
 
 @compute @workgroup_size(64)
@@ -266,7 +328,8 @@ fn estimate(@builtin(global_invocation_id) tid:vec3u){
   if id>=arrayLength(&objects){return;}
   let obs=observations[i];
   let age=f32(f.gi.x)-obs.irradiance.w;
-  var y=lighting(obs);
+  let diffuse=incoming[i];historyOut[i]=diffuse;
+  var y=lighting(obs)+diffuse.rgb;
   let near=adjacent[i];
   // Filter observations across the one-ring before slope extrapolation.
   // Adjacent flat faces have distinct vertex IDs along hard edges.
@@ -274,14 +337,14 @@ fn estimate(@builtin(global_invocation_id) tid:vec3u){
   for(var j=0u;j<4u;j++){
     let u=mesh[near[j]];
     let weight=max(0.,dot(v.n.xyz,u.n.xyz))/(1.+distance(u.p.xyz,v.p.xyz)*2.);
-    smoothSum+=weight*lighting(observations[near[j]]);mass+=weight;
+    smoothSum+=weight*(lighting(observations[near[j]])+incoming[near[j]].rgb);mass+=weight;
   }
   y=(y*2.+smoothSum)/(2.+mass);
   if age>0. && obs.powers!=0u {
     var avg=vec3f(0);var spread=vec3f(0);
     for(var j=0u;j<4u;j++){avg+=.25*observations[near[j]].slope.xyz;}
     for(var j=0u;j<4u;j++){spread+=.25*abs(observations[near[j]].slope.xyz-avg);}
-    let rho=textureSampleLevel(albedo,linear,v.uv,2.).rgb;
+    let rho=paintAt(v.uv,2.);
     let p=(objects[id].m*vec4f(v.p.xyz,1)).xyz;
     let proximity=clamp(5.*(distance(p,f.eye.xyz)-.55),0.,6.);
     for(var c=0u;c<3u;c++){
@@ -301,30 +364,4 @@ fn estimate(@builtin(global_invocation_id) tid:vec3u){
     if abs(lum(y)-old)>.015*(.16+old+lum(y)) {state=-1.-share;}
   }
   bounce[i]=vec4f(max(y,vec3f(0)),state);
-}
-@compute @workgroup_size(64)
-fn impulse(@builtin(global_invocation_id) tid:vec3u){
-  let i=tid.x;
-  if i>=arrayLength(&mesh){return;}
-  let v=mesh[i];let id=u32(v.p.w);
-  if id>=arrayLength(&objects){return;}
-  var y=bounce[i].rgb;
-  // Resolve short impulses in the transport pass without leaving a flash
-  // in the slow irradiance estimates after the shot.
-  if f.size.z>0. {
-    var p=(objects[id].m*vec4f(v.p.xyz,1.)).xyz;
-    var n=(objects[id].m*vec4f(v.n.xyz,0.)).xyz;
-    if id==0u{
-      let j=(vec4u(v.skin.x)>>vec4u(0,8,16,24))&vec4u(255);
-      let m=skinMatrix(j,unpack4x8unorm(v.skin.y));
-      p=(f.camera*f.weapon*vec4f(vec4f(v.p.xyz,1)*m,1)).xyz;
-      n=(f.camera*f.weapon*vec4f(vec4f(v.n.xyz,0)*m,0)).xyz;
-      if dot(n,f.eye.xyz-p)<0.{n=-n;}
-    }
-    let gun=f.eye.xyz+f.camera[2].xyz*.98-p;
-    if f.size.z>0. && dot(gun,gun)<16. {y+=vec3f(1.,.54,.24)*f.size.z*4.*lightSample(p+n*.005,n,gun);}
-  }
-  let state=bounce[i].a;
-  let share=select(state,-1.-state,state<0.)*lum(bounce[i].rgb)/max(.0001,lum(y));
-  bounce[i]=vec4f(max(y,vec3f(0)),select(share,-1.-share,state<0.));
 }

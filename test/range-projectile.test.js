@@ -1,0 +1,188 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
+import { InteractiveRange } from '../src/range/gameplay.js';
+import { createRangePhysics } from '../src/range/physics.js';
+import { projectile, flightStep, advance, contact, launchSpeed, roundMass } from '../src/range/projectile.js';
+import { Transients, maxLights } from '../src/range/transients.js';
+import { barrelTip } from '../src/range/flashlight.js';
+import { first, count } from '../src/range/banner-mesh.js';
+const file = (name) => readFileSync(new URL('../public/range/' + name, import.meta.url));
+const assets = {
+  data: JSON.parse(file('scene.json')),
+  mesh: file('mesh.bin').buffer,
+  poses: file('poses.bin').buffer,
+};
+const tick = (game, n) => {
+  for (let i = 0; i < n; i++) game.update(1 / 120, 16 / 9, true);
+};
+function shoot(game, o) {
+  const d = o.clone().sub(game.eye).normalize();
+  game.pitch = -Math.asin(d.y);
+  game.yaw = Math.atan2(d.x, d.z);
+  game.update(0, 16 / 9, true);
+  game.spread = 0;
+  return game.shoot();
+}
+function close(a, b, tol = 1e-6) {
+  assert.ok(Math.abs(a - b) < tol, a + ' != ' + b);
+}
+test('swept bullets account for drag, gravity and every contact on the path', () => {
+  const g = new InteractiveRange(assets);
+  tick(g, 24);
+  const shot = shoot(g, g.groups[3].center);
+  assert.equal(g.lastProjectile, shot);
+  close(shot.energy, (roundMass * launchSpeed ** 2) / 2);
+  tick(g, 6);
+  assert.deepEqual(
+    shot.impacts.map((h) => h.id),
+    [3, 4],
+  );
+  const [first, second] = shot.impacts;
+  assert.ok(first.distance < second.distance && first.age < second.age);
+  assert.ok(first.entrySpeed < launchSpeed && second.entrySpeed < first.exitSpeed);
+  assert.ok(shot.dragLoss > 0);
+  close(first.impulse.length(), shot.mass * (first.entrySpeed - first.exitSpeed));
+  close(
+    shot.energy + first.absorbed + second.absorbed + shot.dragLoss - shot.gravityWork,
+    (roundMass * launchSpeed ** 2) / 2,
+  );
+  assert.equal(shot.energy, 0);
+  assert.ok(shot.stopped && !g.bullets.includes(shot));
+  g.reset();
+  assert.equal(g.lastProjectile, null);
+});
+test('energy loss is larger at a glancing incidence and lower gravity reduces drop', () => {
+  const run = (gravity, x) => {
+    const s = projectile(new Vector3(), new Vector3(0, 0, 1), 0);
+    for (let i = 0; i < 10; i++) advance(s, 0.005, flightStep(s, gravity, 0.005), 1, gravity);
+    const hit = contact(s, 1, new Vector3(x, 0, -1).normalize(), 0.25);
+    assert.ok(hit.entrySpeed > hit.exitSpeed && hit.energyIn > hit.energyOut);
+    return s;
+  };
+  const normal = run(9.81, 0);
+  assert.ok(normal.p.y < run(1.62, 0).p.y);
+  assert.ok(normal.energy > run(9.81, 1.5).energy);
+});
+test('a broken support releases its load and clears the Jolt fragments on reset', async (t) => {
+  let seed = 123;
+  t.mock.method(Math, 'random', () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+  const g = new InteractiveRange(assets);
+  g.physics = await createRangePhysics(g);
+  t.after(() => g.physics.dispose());
+  g.eye.set(5.05, 0.4, 9.4);
+  tick(g, 24);
+  const box = g.groups[26],
+    load = g.groups[27];
+  for (let i = 0; i < 2; i++) {
+    shoot(g, box.center);
+    tick(g, 16);
+  }
+  assert.ok(box.broken && !load.broken);
+  assert.ok(g.fx.some((bit) => bit.shard && bit.axis));
+  assert.ok(g.physics.extraCount >= 24);
+  tick(g, 105);
+  assert.ok(load.home.y - load.center.y > 0.51);
+  g.reset();
+  assert.equal(g.physics.extraCount, 0);
+  assert.ok(load.home.distanceTo(load.center) < 0.001);
+});
+test('shooting each hanging target bends the links while keeping the rail and clasp attached', async () => {
+  const g = new InteractiveRange(assets);
+  g.physics = await createRangePhysics(g);
+  try {
+    for (const id of [55, 57, 59, 61]) {
+      g.reset();
+      const disc = g.groups[id];
+      const { parts, nodes } = disc.hanger;
+      g.eye.x = disc.home.x;
+      g.eye.z = disc.home.z - 2.5;
+      tick(g, 24);
+      const original = nodes.map((n) => n.world.clone());
+      const hit = shoot(g, disc.center);
+      let flex = 0,
+        travel = 0;
+      for (let i = 0; i < 120; i++) {
+        tick(g, 1);
+        const end = nodes.at(-1).world;
+        travel = Math.max(travel, end.distanceTo(original.at(-1)));
+        close(nodes[0].world.distanceTo(original[0]), 0);
+        close(end.distanceTo(disc.center), disc.half[0]);
+        for (const [j, part] of parts.entries()) {
+          const a = nodes[j],
+            b = nodes[j + 1];
+          const expected = original[j].clone().applyMatrix4(part.node.matrixWorld);
+          close(a.world.distanceTo(expected), 0);
+          close(a.world.distanceTo(b.world), a.y - b.y);
+          const straight = disc.pivot.clone().lerp(end, (nodes[0].y - a.y) / (nodes[0].y - nodes.at(-1).y));
+          flex = Math.max(flex, a.world.distanceTo(straight));
+          assert.deepEqual(
+            Array.from(g.transforms.subarray(20 * part.id, 20 * part.id + 16)),
+            part.node.matrixWorld.elements.map(Math.fround),
+          );
+        }
+      }
+      assert.equal(hit.impacts[0].id, id);
+      assert.ok(flex > 0.008, 'flex ' + id + ' ' + flex);
+      assert.ok(travel > 0.04, 'travel ' + id + ' ' + travel);
+    }
+  } finally {
+    g.physics.dispose();
+  }
+});
+test('direct chain contact throws moving lights that cool to zero', () => {
+  const g = new InteractiveRange(assets);
+  tick(g, 24);
+  const shot = shoot(g, g.groups[54].center);
+  g.update(0, 16 / 9, true);
+  const pass = new Transients();
+  const tip = barrelTip(g.frame, g.poses);
+  pass.pack(g.frame, g.poses, g);
+  assert.equal(pass.lights, 1);
+  assert.ok(pass.tip.distanceTo(tip) < 1e-6);
+  tick(g, 3);
+  const data = pass.pack(g.frame, g.poses, g);
+  assert.equal(shot.impacts[0].id, 54);
+  assert.equal(shot.impacts[0].graze, false);
+  assert.equal(pass.lights, 1 + 4);
+  assert.ok(pass.lights <= maxLights);
+  assert.ok(data.every(Number.isFinite));
+  const center = data.slice(16, 19),
+    heat = data[24];
+  tick(g, 4);
+  const later = pass.pack(g.frame, g.poses, g);
+  assert.notDeepEqual(later.slice(16, 19), center);
+  assert.ok(later[24] < heat);
+  tick(g, 52);
+  pass.pack(g.frame, g.poses, g);
+  assert.equal(pass.lights, 0);
+});
+test('banner collision follows the last displayed pose and applies the impulse in rest space', () => {
+  const g = new InteractiveRange(assets);
+  const points = [];
+  g.cloth = { shoot: (p) => points.push(p), reset() {} };
+  const pose = new Float32Array(count * 20);
+  for (let i = 0; i < count; i++) {
+    const j = 12 * (first + i);
+    pose.set(g.vertices.subarray(j, j + 3), i * 20);
+    pose[i * 20 + 2] -= 0.12;
+  }
+  const hitAt = () => {
+    g.eye.set(-5.75, 0.4, 9);
+    const s = shoot(g, new Vector3(-5.75, 1.4, 10.65));
+    tick(g, 5);
+    const mark = g.marks.find((m) => m.triangle);
+    assert.ok(mark && s.seen.has(1));
+    const hit = s.impacts.find((h) => h.id < 0);
+    assert.ok(hit.absorbed > 0 && hit.exitSpeed > 0);
+    return hit.point;
+  };
+  g.updateBannerCollision(pose);
+  const moved = hitAt();
+  close(points[0].z - moved.z, 0.12, 0.0001);
+  g.reset();
+  const rest = hitAt();
+  close(points[1].z - rest.z, 0, 0.0001);
+  assert.ok(rest.distanceTo(moved) > 0.05);
+});

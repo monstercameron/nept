@@ -27,9 +27,9 @@ const interpreter = [
   '../NePT/.venv/Scripts/python.exe',
 ].find((p) => existsSync(p));
 export const python = process.env.PYTHON || interpreter || 'python';
-const images = ['color', 'orm', 'normal'].map((k) => {
+const images = ['color', 'orm', 'normal', 'panels'].map((k) => {
   const atlas = process.env['RANGE_' + k.toUpperCase()] ?? process.env.RANGE_ATLAS;
-  const dir = atlas ? '.research/range-quality/atlas-' + atlas : 'public/range';
+  const dir = atlas && k !== 'panels' ? '.research/range-quality/atlas-' + atlas : 'public/range';
   const bytes = execFileSync(
     python,
     [

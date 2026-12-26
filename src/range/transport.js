@@ -155,6 +155,7 @@ export function transportGeometry({ data, mesh, nedo }) {
       center.push((a + b) / 2);
       extent.push((b - a) / 2);
     }
+    if (id >= 128 || start >= 131072) throw Error('The range BVH tag would lose precision');
     leaves.push({ id, start, center, extent });
     start = nodes[8 * start + 3];
   }

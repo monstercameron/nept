@@ -1,6 +1,6 @@
-// Refine only flat, affine quads. Keep the game's collision mesh and BVH
-// intact. Extra vertices are lighting samples for the NePT surface solver.
-export function refinePlanes(assets, originalAdjacent, spacing = 0.34) {
+// Replace flat affine shell quads with a metric grid. Keep original vertex
+// IDs and game colliders. Lighting and visible triangles use the same grid.
+export function refinePlanes(assets, originalAdjacent, spacing = 0.28) {
   const { data, mesh } = assets;
   if (!Number.isFinite(spacing) || spacing < 0.1) throw Error('Invalid lighting sample spacing');
   const stride = 12;
@@ -28,12 +28,9 @@ export function refinePlanes(assets, originalAdjacent, spacing = 0.34) {
       if (Math.abs(v[pa + k] + v[pc + k] - v[pb + k] - v[pd + k]) > 2e-5) return false;
     }
     if (norm(pa + 4) < 0.95 || [pb, pc, pd].some((p) => distance(pa + 4, p + 4) > 0.0001)) return false;
-    const y = (v[pa + 1] + v[pc + 1]) * 0.5,
-      z = (v[pa + 2] + v[pc + 2]) * 0.5;
-    const floor = y < -1.249 && v[pa + 5] > 0.98;
-    const table = y > -1.13 && y < 0.3 && z > 4.1 && z < 5.55;
-    const beam = y > 1.8 && z > 5.4 && z < 6.2;
-    const step = spacing * (table ? 0.42 : beam ? 0.52 : floor ? 1 : z < 14 ? 1.35 : 2.2);
+    // Shorter spans tend to be trim or furniture. Give them an interior
+    // sample even if they are barely wider than the nominal step.
+    const step = Math.max(spacing * 0.55, Math.min(spacing, Math.min(width, height) * 0.5));
     const cols = Math.ceil(width / step),
       rows = Math.ceil(height / step);
     if (cols * rows <= 1) return false;
@@ -93,9 +90,21 @@ export function refinePlanes(assets, originalAdjacent, spacing = 0.34) {
   faces.set(f.subarray(0, shell.first));
   faces.set(indices, shell.first);
   faces.set(f.subarray(end), shell.first + indices.length);
-  const adjacent = new Uint32Array(vertices * 4);
-  adjacent.set(originalAdjacent);
-  adjacent.set(adj, data.vertices * 4);
-  for (const [id, values] of overrides) adjacent.set(values, id * 4);
-  return { vertexCount: vertices, mesh: out, adjacent };
+  const delta = indices.length - shell.count;
+  const groups = data.groups.map((g, i) =>
+    i === 0 ? g : i === 1 ? { ...g, count: indices.length } : { ...g, first: g.first + delta },
+  );
+  const refinedData = { ...data, groups, vertices, originalVertices: data.originalVertices ?? data.vertices };
+  function overrideAdjacency(target) {
+    target.set(adj, data.vertices * 4);
+    for (const [id, values] of overrides) target.set(values, id * 4);
+    return target;
+  }
+  let adjacent;
+  if (originalAdjacent) {
+    adjacent = new Uint32Array(vertices * 4);
+    adjacent.set(originalAdjacent);
+    overrideAdjacency(adjacent);
+  }
+  return { vertexCount: vertices, data: refinedData, mesh: out, adjacent, overrideAdjacency };
 }

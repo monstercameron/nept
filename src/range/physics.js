@@ -1,5 +1,5 @@
 import initJolt from 'jolt-physics';
-import { Matrix4, Quaternion } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import data from './physics-data.json' with { type: 'json' };
 
 const fixed = 0,
@@ -64,13 +64,15 @@ export async function createRangePhysics(game) {
     const entry = { group, body, id, position, rotation, dynamic, kinematic, present: true };
     records.push(entry);
     if (group) indexed.set(group.id, entry);
+    return entry;
   }
   create([0, -1.5, 14], [9, 0.25, 19], identity, { friction: 0.7 });
   for (const [i, box] of game.data.colliders.entries()) {
     if (box[1] < -4 || box.slice(3).some((x) => x <= 0)) continue;
-    create(box.slice(0, 3), box.slice(3), identity, { friction: data.surfaces[i] });
+    create(box.slice(0, 3), box.slice(3), identity, { friction: data.surfaces[i] ?? 0.54 });
   }
   for (const g of game.groups.slice(2)) {
+    if (g.chainId !== undefined) continue; // Ghost links are constrained by the hanger solver.
     const info = data.bodies[g.id];
     if (!info.ghost) create(g.pos, g.half, g.rot, info, g);
   }
@@ -93,7 +95,97 @@ export async function createRangePhysics(game) {
     place(r, ...r.position);
     r.free = false;
   }
+  // Recycle short-lived bodies so intense bursts don't leave WASM shapes
+  // allocated. They share the floor, props, machinery and gravity in Jolt.
+  const extras = new Map(),
+    idle = new Map();
+  const angular = new J.Vec3();
+  function release(item, r) {
+    bodies.RemoveBody(r.id);
+    r.present = false;
+    if (item.shard) item.expired = true;
+    extras.delete(item);
+    idle.get(r.type).push(r);
+  }
+  function attach(item) {
+    const type = item.shard ? 'shard' : item.kind;
+    if (!idle.has(type)) idle.set(type, []);
+    let r = idle.get(type).pop();
+    const p = item.p,
+      v = item.v;
+    if (!r) {
+      const grenade = type === 30,
+        brass = type === 48,
+        shard = type === 'shard';
+      const half = grenade
+        ? [0.046, 0.053, 0.046]
+        : shard
+          ? [0.009, 0.014, 0.004]
+          : brass
+            ? [0.005, 0.009, 0.005]
+            : [0.006, 0.004, 0.006];
+      r = create(p.toArray(), half, identity, {
+        motion: 1,
+        mass: grenade ? 0.38 : shard ? 0.011 : brass ? 0.005 : 0.008,
+        cylinder: !shard,
+        friction: shard ? 0.72 : 0.52,
+        restitution: grenade ? 0.32 : brass ? 0.44 : 0.3,
+      });
+      r.type = type;
+    } else place(r, p.x, p.y, p.z);
+    item.axis = new Vector3(0, 1, 0);
+    bodies.ActivateBody(r.id);
+    vec.Set(v.x, v.y, v.z);
+    const spin = type === 30 ? 6 : 24;
+    angular.Set(spin * (0.45 + Math.sin(p.x * 35)), spin * 0.47, spin * Math.cos(p.z * 35));
+    bodies.SetLinearAndAngularVelocity(r.id, vec, angular);
+    extras.set(item, r);
+  }
+  function prepareExtras(game) {
+    if (!game.bodies) return;
+    const live = new Set(game.bodies);
+    let shards = 0;
+    for (let i = game.fx.length - 1; i >= 0 && shards < 64; i--) {
+      const bit = game.fx[i];
+      if (bit.shard) {
+        live.add(bit);
+        shards++;
+      }
+    }
+    for (const [item, r] of extras) if (!live.has(item)) release(item, r);
+    for (const item of live) {
+      if (!extras.has(item)) attach(item);
+      extras.get(item).speed = item.v.length();
+    }
+  }
+  function readExtras(game) {
+    for (const [item, r] of extras) {
+      const p = r.body.GetPosition(),
+        v = r.body.GetLinearVelocity(),
+        q = r.body.GetRotation();
+      item.p.set(p.GetX(), p.GetY(), p.GetZ());
+      item.v.set(v.GetX(), v.GetY(), v.GetZ());
+      quat.set(q.GetX(), q.GetY(), q.GetZ(), q.GetW()).normalize();
+      item.axis.set(0, 1, 0).applyQuaternion(quat);
+      item.asleep = !r.body.IsActive();
+      const loss = r.speed - item.v.length();
+      if (!item.shard && loss > 0.48 && game.clock > (item.quietUntil ?? -1)) {
+        game.play?.(item.kind === 30 ? 'hit_steel' : 'shell_ping', Math.min(0.41, 0.09 * loss), 1, item.p);
+        item.quietUntil = game.clock + 0.07;
+      }
+    }
+  }
+  // Removing a support must wake the sleeping prop above it.
+  function wakeNeighbors(g) {
+    const radius = Math.hypot(...g.half) + 0.035;
+    for (const r of indexed.values()) {
+      if (!r.dynamic || !r.present || r.group.broken) continue;
+      if (g.center.distanceTo(r.group.center) < radius + Math.hypot(...r.group.half))
+        bodies.ActivateBody(r.id);
+    }
+  }
   function reset() {
+    for (const [item, r] of extras) release(item, r);
     for (const r of indexed.values()) restore(r.group);
   }
   function impact(_game, group, point, direction, strength = 2.9) {
@@ -111,6 +203,7 @@ export async function createRangePhysics(game) {
       const g = r.group;
       if (g.broken) {
         if (r.present) {
+          wakeNeighbors(g);
           bodies.RemoveBody(r.id);
           r.present = false;
         }
@@ -137,7 +230,11 @@ export async function createRangePhysics(game) {
         r.speed = r.body.GetLinearVelocity().Length();
       }
     }
-    if (dt > 0) world.Step(dt, Math.min(24, Math.max(1, Math.ceil(dt * 240))));
+    if (dt > 0) {
+      prepareExtras(game);
+      world.Step(dt, Math.min(24, Math.max(1, Math.ceil(dt * 240))));
+      readExtras(game);
+    }
     for (const r of indexed.values()) {
       if (!r.dynamic || !r.present) continue;
       const g = r.group;
@@ -161,7 +258,7 @@ export async function createRangePhysics(game) {
       if (r.present) bodies.RemoveBody(r.id);
       bodies.DestroyBody(r.id);
     }
-    for (const item of [zero, vec, rot, pos, world]) J.destroy(item);
+    for (const item of [angular, zero, vec, rot, pos, world]) J.destroy(item);
   }
   reset();
   return {
@@ -170,6 +267,14 @@ export async function createRangePhysics(game) {
     step,
     impact,
     dispose,
+    simulatesExtras: true,
+    velocityOf(group) {
+      const v = indexed.get(group.id)?.body.GetLinearVelocity();
+      return v ? new Vector3(v.GetX(), v.GetY(), v.GetZ()) : new Vector3();
+    },
+    get extraCount() {
+      return extras.size;
+    },
     bodyCount: records.length,
     dynamicCount: records.filter((r) => r.dynamic).length,
   };

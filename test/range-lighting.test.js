@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { rangeMesh } from '../src/range/panels.js';
+import { transportGeometry } from '../src/range/transport.js';
+import { first, count } from '../src/range/banner-mesh.js';
 import { refinePlanes } from '../src/range/patches.js';
 
 function panel() {
@@ -87,5 +90,62 @@ test('refinement leaves every animated vertex and prop triangle unchanged', () =
   for (let i = data.vertices; i < output.vertexCount; i++) {
     assert.equal(v[12 * i + 3], 1);
     for (const j of output.adjacent.subarray(i * 4, i * 4 + 4)) assert.equal(v[j * 12 + 3], 1);
+  }
+});
+
+test('surface sampling is independent of location and material chart', () => {
+  function grid(offset, uv) {
+    const input = panel();
+    const v = new Float32Array(input.mesh, 0, 48);
+    for (let i = 0; i < 4; i++) {
+      v[i * 12] += offset[0];
+      v[i * 12 + 1] += offset[1];
+      v[i * 12 + 2] += offset[2];
+      v[i * 12 + 8] += uv;
+    }
+    const res = refinePlanes(input, new Uint32Array(16));
+    return new Uint32Array(res.mesh, 48 * res.vertexCount);
+  }
+  const expected = grid([0, 0, 0], 0);
+  for (const [offset, uv] of [
+    [[0, -1.25, -2.8], -4],
+    [[1, 0, 4.75], 0],
+    [[0, 2, 5.65], -2.5],
+    [[0, 0, 21], 0],
+  ]) {
+    assert.deepEqual(grid(offset, uv), expected);
+  }
+});
+test('the ray hierarchy uses the same refined shell as visible surfaces and preserves the cloth range', () => {
+  const read = (name) => readFileSync(new URL('../public/range/' + name, import.meta.url));
+  const raw = read('mesh.bin');
+  const input = rangeMesh({
+    mesh: raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength),
+    data: JSON.parse(read('scene.json')),
+  });
+  const res = refinePlanes(input, null);
+  const { data, mesh } = res,
+    indices = new Uint32Array(mesh, 48 * data.vertices);
+  const v = new Float32Array(mesh, 0, data.vertices * 12);
+  const tree = transportGeometry({ data, mesh, nedo: true });
+  const used = new Set(indices.subarray(data.groups[1].first, data.groups[1].first + data.groups[1].count));
+  const atlas = new Set();
+  let surface = 0;
+  for (let j = 0; j < tree.tris.length; j += 4) {
+    if (tree.tris[j + 3] !== 1) continue;
+    for (let k = j; k < j + 3; k++) {
+      const id = tree.tris[k];
+      used.delete(id);
+      if (id < input.data.vertices) continue;
+      if (v[12 * id + 8] < -1.5) atlas.add(id);
+      else surface++;
+    }
+  }
+  assert.equal(used.size, 0);
+  assert.ok(atlas.size > 100 && surface > 1000);
+  assert.equal(tree.triangles.length / 12, (indices.length - data.groups[0].count) / 3);
+  assert.equal(tree.clothJobs.length, 7 * 15 * 23 * 2);
+  for (const j of tree.clothJobs) {
+    for (const id of tree.tris.subarray(j * 4, j * 4 + 3)) assert.ok(id >= first && id < first + count);
   }
 });

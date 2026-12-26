@@ -55,6 +55,38 @@ canvas {
   font-size: 12px;
   font-weight: 650;
 }
+.shutter {
+  margin-top: 4px;
+  color: #b3c4d4;
+}
+#monitor button {
+  display: block;
+  width: 100%;
+  padding: 3px 0;
+  color: #bfe7e1;
+  text-align: left;
+  pointer-events: auto;
+}
+#monitor button::after {
+  float: right;
+  content: attr(aria-keyshortcuts);
+  color: #c7d1dc;
+  padding: 0 4px;
+  border: 1px solid #ffffff35;
+  border-radius: 3px;
+}
+#monitor #bounce {
+  border-top: 1px solid #ffffff21;
+  margin-top: 5px;
+  padding-top: 5px;
+}
+#monitor button[data-control],
+#monitor button[aria-pressed='true'] {
+  color: #ffc044;
+}
+.locked #monitor button {
+  pointer-events: none;
+}
 .reading {
   margin: 4px 0;
   color: #cdd6e1;
@@ -282,7 +314,34 @@ svg {
   cursor: pointer;
   color: #d6e1ed;
 }
+.brightness {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #a9bbce40;
+}
+.brightness output {
+  font-variant-numeric: tabular-nums;
+  color: #ffcb74;
+  text-align: right;
+}
+.brightness input {
+  width: 100%;
+  margin: 0;
+  accent-color: #ffb42f;
+  cursor: pointer;
+}
+.brightness button {
+  border: 1px solid #ffffff35;
+  border-radius: 4px;
+  padding: 3px 7px;
+}
 .bindings {
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
   position: absolute;
   bottom: calc(100% + 10px);
   right: 0;

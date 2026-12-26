@@ -11,7 +11,7 @@ export function tune(coefficients) {
     }
     const changed = source.replace(/\b[A-Za-z_]\w*\b/g, (name) => coefficients[name] ?? name);
     return changed.replace(
-      /(beamRight:vec4f,|lastAnim:vec4f,reactive:vec4f,(?!\s*beamOrigin))/,
+      /(transportMode:vec4f,|beamRight:vec4f,(?!\s*transportMode)|lastAnim:vec4f,reactive:vec4f,(?!\s*beamOrigin))/,
       '$1 look:array<vec4f,' + names.length / 4 + '>,',
     );
   };

@@ -3,7 +3,8 @@ import { InteractiveRange } from './gameplay.js';
 import { createRangePhysics } from './physics.js';
 import { RangeTour } from './tour.js';
 import { drawEffects } from './effects.js';
-import { createMonitor } from './performance.js';
+import { createMonitor, FramePacer, advanceRange, shutterDegrees, targetHz } from './performance.js';
+import { createRangeAudio } from './audio.js';
 import markup from './range.html?raw';
 import './range.css';
 
@@ -20,29 +21,121 @@ let game,
   active = false,
   aim = false,
   paused = false,
-  failed = false,
-  muted = false;
-let last = 0,
-  pending = 0,
+  failed = false;
+const pacer = new FramePacer();
+let pending = 0,
   drag = null,
   limited = false,
   points = '',
   status = '',
   statusUntil = -1;
 const monitor = createMonitor($('monitor'));
-let refresh = false;
+let refresh = false,
+  held = false,
+  settle = 0;
+const bounceLabels = { full: 'Full color bounce', neutral: 'Neutral bounce', direct: 'Diffuse bounce off' };
+function compareBounce() {
+  if (!renderer) return;
+  const modes = Object.keys(bounceLabels);
+  const mode = modes[(modes.indexOf(renderer.bounceMode) + 1) % modes.length];
+  renderer.setBounceMode(mode);
+  $('bounce').textContent = bounceLabels[mode];
+  $('bounce').toggleAttribute('data-control', mode !== 'full');
+  if (paused) settle = 40;
+  if (active) {
+    status = bounceLabels[mode];
+    statusUntil = game.clock + 1.4;
+  }
+}
+function holdTour(value) {
+  held = value;
+  $('hold').textContent = held ? 'Resume tour' : 'Hold tour';
+  $('hold').setAttribute('aria-pressed', String(held));
+  pacer.reset();
+}
+$('hold').onclick = () => {
+  if (renderer && !active && !paused) holdTour(!held);
+};
+$('bounce').onclick = compareBounce;
 const locked = () => document.pointerLockElement === canvas;
-const player = new Map();
-function sound(name, volume, pitch = 1) {
-  if (!active || muted) return;
-  if (!player.has(name)) player.set(name, new Audio('./range/' + name + '.wav'));
-  const audio = player.get(name);
-  if (!audio.paused && audio.currentTime < 0.035) return;
-  audio.volume = volume;
-  audio.preservesPitch = false;
-  audio.playbackRate = pitch;
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
+// Until the user chooses, play has sound and the unattended tour is silent.
+let soundPreference;
+const soundOn = () => soundPreference ?? (active || paused);
+const tourSound = document.createElement('button');
+$('watch').after(tourSound);
+const audio = createRangeAudio((error) => {
+  console.warn('Range audio unavailable', error);
+  soundPreference = false;
+  syncSound();
+});
+function syncSound() {
+  const on = soundOn();
+  tourSound.hidden = active || paused;
+  tourSound.innerHTML = '<kbd>K</kbd> Sound ' + (on ? 'on' : 'off');
+  $('audio').classList.toggle('muted', !on);
+  for (const button of [$('audio'), tourSound]) {
+    button.setAttribute('aria-label', 'Sound');
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-keyshortcuts', 'K M');
+    button.title = on ? 'Mute sound (K)' : 'Enable sound (K)';
+  }
+  audio.enable(on && !paused && !document.hidden && !failed);
+}
+function toggleSound() {
+  soundPreference = !soundOn();
+  syncSound();
+  if (active) {
+    status = soundOn() ? 'Sound on' : 'Sound off';
+    statusUntil = game.clock + 0.85;
+  }
+}
+$('audio').onclick = tourSound.onclick = toggleSound;
+document.addEventListener('visibilitychange', () => {
+  pacer.reset();
+  syncSound();
+  renderer?.restart();
+});
+syncSound();
+
+// Exposure changes the linear image before the film shoulder. HUD, light
+// transport, lamp switches and particle energy stay in their own units.
+const brightness = $('brightness');
+let exposure = 1;
+function setBrightness(value, save = true) {
+  brightness.value = String(Number.isFinite(value) ? value : 0);
+  const ev = brightness.valueAsNumber;
+  const label = (ev > 0 ? '+' : '') + ev.toFixed(1) + ' EV';
+  $('ev').value = label;
+  brightness.setAttribute('aria-valuetext', label);
+  exposure = 2 ** ev;
+  if (save) {
+    try {
+      localStorage.setItem('nept.range.ev', String(ev));
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }
+  if (!game) return;
+  if (paused) refresh = true;
+  if (active) {
+    status = 'Brightness  ' + label;
+    statusUntil = game.clock + 1.2;
+  }
+}
+let initialEV = 0;
+try {
+  initialEV = Number(localStorage.getItem('nept.range.ev'));
+} catch {
+  /* Use default exposure. */
+}
+setBrightness(initialEV, false);
+brightness.oninput = () => setBrightness(brightness.valueAsNumber);
+$('defaultBrightness').onclick = () => setBrightness(0);
+
+function sound(name, volume, pitch, point) {
+  audio.play(name, volume, pitch, point);
+  // The slide returns on a loaded chamber and locks back on the last shot.
+  if (name === 'gunshot' && game.ammo) audio.play('slide_clack', 0.19, pitch);
 }
 function resize() {
   if (!renderer) return;
@@ -58,14 +151,15 @@ function resize() {
   overlay.width = w;
   overlay.height = h;
   game.frame.set([w, h], 68);
-  if (paused) {
-    game.update(0, w / h, aim);
+  if (paused || held) {
+    game.update(0, w / h, held ? game.zoom > 0.5 : aim);
     refresh = true;
     hud();
   }
 }
 function fail(e) {
   failed = true;
+  audio.enable(false);
   console.error(e);
   $('loading').hidden = false;
   $('loading').textContent = String(e.message || e);
@@ -75,6 +169,10 @@ function enter() {
   if (!paused) reset();
   active = true;
   paused = false;
+  held = false;
+  settle = 0;
+  $('hold').hidden = true;
+  syncSound();
   canvas.focus();
   $('instructions').hidden = true;
   try {
@@ -92,7 +190,8 @@ function pause() {
   aim = false;
   active = false;
   paused = true;
-  for (const clip of player.values()) clip.pause();
+  pacer.reset();
+  syncSound();
   game.shotUntil = -1;
   $('instructions').hidden = false;
   $('start').textContent = 'Resume';
@@ -101,7 +200,10 @@ function pause() {
 }
 function reset() {
   if (!tour || !renderer) return;
+  audio.clear();
+  holdTour(false);
   tour.restart();
+  pacer.reset();
   aim = false;
   drag = null;
   keys.clear();
@@ -123,14 +225,10 @@ $('reset').onclick = reset;
 $('watch').onclick = () => {
   paused = false;
   reset();
+  syncSound();
   $('watch').hidden = true;
+  $('hold').hidden = false;
   $('start').textContent = 'Enter range';
-};
-$('audio').onclick = () => {
-  muted = !muted;
-  if (muted) for (const clip of player.values()) clip.pause();
-  $('audio').classList.toggle('muted', muted);
-  $('audio').setAttribute('aria-pressed', String(muted));
 };
 $('fullscreen').onclick = () =>
   document.fullscreenElement
@@ -167,15 +265,46 @@ window.addEventListener('keydown', (e) => {
     pause();
     return;
   }
+  if (['Minus', 'Equal', 'Digit0', 'NumpadAdd', 'NumpadSubtract', 'Numpad0'].includes(e.code)) {
+    e.preventDefault();
+    const up = e.code === 'Equal' || e.code === 'NumpadAdd';
+    setBrightness(e.code.endsWith('0') ? 0 : brightness.valueAsNumber + (up ? 0.1 : -0.1));
+    return;
+  }
+  if (
+    e.target === brightness &&
+    [
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Home',
+      'End',
+      'PageUp',
+      'PageDown',
+      'Space',
+      'Enter',
+    ].includes(e.code)
+  )
+    return;
   if (e.repeat) return;
   if (e.code === 'KeyX' || e.code === 'F5') {
     e.preventDefault();
     reset();
     return;
   }
+  if (e.code === 'KeyB') {
+    compareBounce();
+    return;
+  }
+  if (e.code === 'KeyI' && !active && !paused) {
+    holdTour(!held);
+    return;
+  }
   if (e.code === 'KeyH') $('monitor').hidden = !$('monitor').hidden;
   if (e.code === 'KeyL' && !paused) {
     game.flashlight = !game.flashlight;
+    if (held) game.frame[76] = Number(game.flashlight);
     if (!active) tour.flashlightOverride = game.flashlight;
     status = game.flashlight ? 'Flashlight on' : 'Flashlight off';
     statusUntil = game.clock + 0.85;
@@ -274,30 +403,41 @@ function hud() {
   $('note').hidden = !active || !message;
   $('note').textContent = message;
 }
+function present() {
+  game.frame[71] = exposure;
+  renderer.draw(game.frame, game.transforms, 0, game);
+}
 function tick(now) {
   if (failed) return;
   requestAnimationFrame(tick);
-  if (pending >= 2) return;
-  const dt = last ? Math.min(active ? 0.05 : 0.1, (now - last) / 1000) : 0;
-  last = now;
+  if (pending >= 2 || document.hidden) return;
   if (paused) {
     monitor(now, false);
-    if (refresh) {
-      renderer.draw(game.frame, game.transforms);
+    if ((refresh || settle > 0) && pacer.take(now) !== null) {
+      present();
       refresh = false;
+      if (settle > 0) settle--;
+      pending++;
+      renderer.device.queue.onSubmittedWorkDone().then(() => pending--);
     }
     return;
   }
-  const aspect = canvas.width / canvas.height;
-  if (active) {
-    game.move(dt, keys);
-    game.update(dt, aspect, aim);
-  } else {
-    const lap = tour.laps;
-    tour.step(dt, aspect);
-    if (lap !== tour.laps) renderer.restart();
+  const dt = pacer.take(now);
+  if (dt === null) return;
+  const lap = tour.laps;
+  const step = Math.floor(game.walk / Math.PI);
+  if (!held || (!renderer.step && !tour.time))
+    advanceRange(game, active ? null : tour, dt, canvas.width / canvas.height, keys, aim);
+  if (!active) {
+    if (lap !== tour.laps) {
+      audio.clear();
+      renderer.restart();
+    } else if (step !== Math.floor(game.walk / Math.PI)) {
+      audio.play('footstep', 0.1, step % 2 ? 0.96 : 1.03);
+    }
   }
-  renderer.draw(game.frame, game.transforms);
+  audio.listen(game);
+  present();
   refresh = false;
   hud();
   pending++;
@@ -317,12 +457,21 @@ async function boot() {
   };
   renderer = await createRangeRenderer(canvas, assets, fail);
   game.cloth = renderer.cloth;
+  game.cloth.track((pose) => game.updateBannerCollision(pose));
   resize();
   window.range = {
     game,
     tour,
     fps: 0,
+    targetHz,
+    shutterDegrees,
     parity: renderer.parity,
+    get bounceMode() {
+      return renderer.bounceMode;
+    },
+    get held() {
+      return held;
+    },
     get step() {
       return renderer.step;
     },

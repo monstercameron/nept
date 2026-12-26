@@ -4,10 +4,12 @@ import data from './physics-data.json' with { type: 'json' };
 // Attract mode uses the same camera, pose, raycast and score path as a player.
 export const tourDuration = 60;
 const path = [
-  [0, 0, 0],
-  [2.6, -0.72, 1.23],
-  [5.1, -1.48, 2.58],
-  [7.7, -0.53, 2.96],
+  [0, 2.68, 1.06],
+  [1.45, 0.32, 0.32],
+  [2.82, -1.77, 0.52],
+  [4.72, -1.06, 1.33],
+  [6.54, -1.48, 2.58],
+  [8.4, -0.53, 2.96],
   [10.2, 0.55, 2.04],
   [12.6, -0.17, 2.56],
   [15.4, -0.12, 5.01],
@@ -28,17 +30,18 @@ const path = [
   [52.2, 0.09, 5.96],
   [54.6, -0.22, 3.71],
   [57.05, -0.62, 1.65],
-  [60, 0, 0],
+  [58.7, 1.76, 0.46],
+  [60, 2.68, 1.06],
 ];
 // Time, scene group, use sights. Group zero is an open view down the lane.
 export const tourShots = [
-  [2.55, 7, true],
-  [4.25, 5, false],
-  [5.76, 6, false],
-  [7.51, 59, true],
-  [9.36, 11, true],
+  [4.63, 7, true],
+  [5.96, 5, false],
+  [7.12, 6, false],
+  [8.44, 59, true],
+  [9.81, 11, true],
   [10.87, 16, false],
-  [12.65, 51, true],
+  [13.03, 51, true],
   [15.58, 53, true],
   [17.88, 19, false],
   [20.11, 61, true],
@@ -58,7 +61,7 @@ export const tourShots = [
   [46.67, 87, false],
   [47.8, 89, false],
   [49.64, 27, false],
-  [51.58, 23, false],
+  [52.04, 23, false],
   [54.44, 55, true],
   [56.76, 57, true],
 ];
@@ -175,7 +178,7 @@ export class RangeTour {
     }
     const t = (this.time += dt);
     const [x, z] = tourPosition(t);
-    const travel = Math.hypot(x - game.eye.x, z - game.eye.z);
+    const travel = t <= dt ? 0 : Math.hypot(x - game.eye.x, z - game.eye.z);
     this.distance += travel;
     const speed = dt > 0 ? Math.min(1, travel / dt) : 0;
     game.eye.set(x, 0.4 + Math.sin(9.2 * this.distance) * 0.008 * speed, z);
@@ -186,6 +189,13 @@ export class RangeTour {
     const [cue, id, aim, dx = 0, dy = 0] = beats[this.next] ?? beats.at(-1);
     const group = game.groups[id];
     let target = id ? group?.center : null;
+    // Catch the outer rings of suspended targets so the camera sees
+    // the disc twist, the links recoil and the pendulum return.
+    if (group?.hanger) {
+      target = target.clone();
+      target.x += (id === 59 || id === 55 ? 1 : -1) * group.half[0] * 0.52;
+      target.y -= 0.12 * group.half[0];
+    }
     if (id < 0) {
       target = panels[-id - 1].clone();
       target.x += dx;
@@ -197,20 +207,32 @@ export class RangeTour {
       target = target.clone();
       target.x += 0.36 * (dt + Math.max(dt, target.distanceTo(game.eye) / 365));
     }
-    const a = angles(game.eye, this.lastPoint),
-      b = angles(game.eye, target);
+    // Walk across the color wall twice, first in warm overhead light and
+    // again at the end with only the gun light and practicals. Keep yaw
+    // continuous as the sight crosses the +/- pi boundary.
+    const start = previous === 0;
+    const wallLook = new Vector3(
+      1.04 - 3.67 * smooth(t / 3.18),
+      -0.29 - 0.31 * Math.sin(Math.PI * Math.min(1, t / 3)),
+      -2.8,
+    );
+    if (!id) wallLook.x = 1.04;
+    const a = angles(game.eye, start ? wallLook : this.lastPoint),
+      b = angles(game.eye, id ? target : wallLook);
     // Pause on the ripple after the second shot. Keep the cloth center
     // visible as the sights lower, then turn back toward the plate rack.
-    const hold = oldId < 0 && id > 0 ? 1.14 : 0.24;
+    const hanger = game.groups[oldId]?.hanger;
+    const propane = game.groups[oldId]?.kind === 8;
+    const hold = start ? 2.68 : oldId < 0 && id > 0 ? 1.14 : propane ? 1.04 : hanger ? 0.65 : 0.24;
     const lead = id < 0 ? 0.18 : 0.36;
     const blend = smooth((t - previous - hold) / Math.max(0.18, cue - previous - hold - lead));
     // Let the physical kick finish, then gently settle back onto the mark.
     const r = game.recoil;
     const release = 1 - smooth((t - previous - 0.06) / 0.38);
-    const yaw = a[0] + turn(a[0], b[0]) * blend + (r.currentX - r.restX) * release;
+    const yaw = a[0] + (start ? b[0] - a[0] : turn(a[0], b[0])) * blend + (r.currentX - r.restX) * release;
     const pitch = a[1] + (b[1] - a[1]) * blend - (r.currentY - r.restY) * release;
-    game.turnX = turn(game.yaw, yaw);
-    game.turnY = pitch - game.pitch;
+    game.turnX = t <= dt ? 0 : turn(game.yaw, yaw);
+    game.turnY = t <= dt ? 0 : pitch - game.pitch;
     game.yaw = yaw;
     game.pitch = pitch;
     const ads = (aim && cue - t < 0.58) || (wasAiming && t - previous < 0.17);
