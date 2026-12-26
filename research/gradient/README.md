@@ -1,6 +1,6 @@
 # A learned optimizer for gradient-domain rendering
 
-**The network saves no time.** It reaches converged image quality in fewer steps than hand-written solvers in some cases, but it was not the fastest method in any of eight held-out tests. Two to four trained constants do the same job. Weighted gradient-domain reconstruction itself works well: 3.4% image error on the doorway, versus 15.1% for plain path tracing with the same number of paths.
+**The network saves no time.** It was not the fastest method in any of eight held-out tests. The multigrid network needs no more steps than a V(1,1) multigrid cycle, and usually fewer, but V(2,2) needed the fewest steps every time. A few trained constants do nearly the same job as the network. Weighted gradient-domain reconstruction itself works well: 3.4% image error on the doorway, versus 15.1% for plain path tracing with the same number of paths.
 
 ## Results
 
@@ -33,7 +33,7 @@ Image error in percent, relative RMS in linear RGB. The reference uses 16,384 sa
 
 **Does the network matter?** Barely. On validation rooms, the energy gap after one step was 10^-2.37 with the network and 10^-2.35 with four constants. After three steps it was 10^-4.54 versus 10^-4.32. Training levelled off within a few hundred updates.
 
-**Energy falls while the image gets worse.** On the doorway at 4 samples, stopping at step 22 gave 2.96% error, but the fully converged solution has 3.44%. Room 1001 shows the same (2.06% versus 2.21%). The minimum of this noisy energy is not the best image. The energy gap also flatters early steps: after one V(1,1) step about 1% of the gap remained while image error was still about three times the converged value. This is why the tables use image error.
+**Energy falls while the image gets worse.** On the doorway at 4 samples, stopping at step 22 gave 2.96% error, but the fully converged solution has 3.44%. Room 1001 shows the same (2.06% versus 2.21%). The minimum of this noisy energy is not the best image. The energy gap also flatters early steps: after one V(1,1) step about 1% of the gap remained while image error was still 1.9 to 4.5 times the converged value. This is why the tables use image error.
 
 ## Limits
 
