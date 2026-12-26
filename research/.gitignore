@@ -1,0 +1,30 @@
+# Environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+
+# Scratch outputs of the early experiments. Published copies are under runs/.
+/results/
+/validation/
+/replay/
+/resolution/
+/complexity/
+/temporal/
+/cornell/
+/moving_objects/
+/selective_results/
+/ablation/*
+!/ablation/coefficients.json
+
+# Generated lighting teacher, 166 MB. Rebuild with predict_data.py.
+/predict_results/cornell.pt
+
+# Viewer output
+/live-error.log
+/predict90_results/live.json
+
+# The project root ignores logs. These record the published test runs.
+!/orbital_results/tests.log
+!/predict_results/tests.log
+!/predict90_results/tests.log
+!/ray_results/tests.log

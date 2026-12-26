@@ -1,0 +1,3840 @@
+{
+  "config": {
+    "width": 768,
+    "height": 432,
+    "settle": 192,
+    "noise": 60,
+    "keys": [
+      0,
+      1,
+      2,
+      3,
+      7,
+      11,
+      15,
+      23,
+      31,
+      47,
+      63,
+      95,
+      127
+    ],
+    "grid": 8,
+    "seed": 23,
+    "order": "BGRA",
+    "lights": [
+      {
+        "at": 3.6981412404501004,
+        "strip": 3,
+        "mask": 4
+      },
+      {
+        "at": 7.6756637881055365,
+        "strip": 4,
+        "mask": 12
+      },
+      {
+        "at": 12.126871233020442,
+        "strip": 6,
+        "mask": 44
+      },
+      {
+        "at": 16.46475868908375,
+        "strip": 8,
+        "mask": 172
+      },
+      {
+        "at": 21.254141991148828,
+        "strip": 11,
+        "mask": 1196
+      },
+      {
+        "at": 26.29161297088881,
+        "strip": 12,
+        "mask": 3244
+      },
+      {
+        "at": 30.019135788712017,
+        "strip": 10,
+        "mask": 3756
+      },
+      {
+        "at": 34.80560899368999,
+        "strip": 9,
+        "mask": 4012
+      },
+      {
+        "at": 38.418013864111295,
+        "strip": 7,
+        "mask": 4076
+      },
+      {
+        "at": 43.651320447039495,
+        "strip": 5,
+        "mask": 4092
+      },
+      {
+        "at": 47.32014943622429,
+        "strip": 2,
+        "mask": 4094
+      },
+      {
+        "at": 51.585731000127275,
+        "strip": 1,
+        "mask": 4095
+      }
+    ]
+  },
+  "summary": {
+    "darkening": 2.5989304,
+    "localDarkening": 20.2863969,
+    "changedPct": 8.3646547,
+    "recoveredRMSE": 0.5711452,
+    "count": 12,
+    "states": {
+      "on": {
+        "meanLuma": 20.2172911,
+        "rmsSD": 0.0561854,
+        "over1SDPct": 0.0128601,
+        "range5Pct": 0.0021099,
+        "p99SD": 0.2848986,
+        "receiverPixels": 77748.1666667,
+        "shadowRMSE": 0.0351014,
+        "shadowMAE": 0.0163722,
+        "occludedPct": 35.7641671
+      },
+      "off": {
+        "meanLuma": 17.6183607,
+        "rmsSD": 0.0629974,
+        "over1SDPct": 0.0253434,
+        "range5Pct": 0.0054253,
+        "p99SD": 0.3056436,
+        "receiverPixels": 61785.25,
+        "shadowRMSE": 0.0368902,
+        "shadowMAE": 0.0178155,
+        "occludedPct": 34.7882082
+      },
+      "back": {
+        "meanLuma": 20.2559751,
+        "rmsSD": 0.0618914,
+        "over1SDPct": 0.0262979,
+        "range5Pct": 0.0059528,
+        "p99SD": 0.3141302,
+        "receiverPixels": 77748.1666667,
+        "shadowRMSE": 0.0350869,
+        "shadowMAE": 0.0163734,
+        "occludedPct": 35.7614568
+      }
+    },
+    "timing": {
+      "off": {
+        "0": {
+          "rmse": 1.1400858,
+          "localMAE": 1.3508688,
+          "quietMAE": 0.1710976,
+          "response": 0.9548347,
+          "shadowRMSE": 0.0838263,
+          "movedMAE": 0.0765717,
+          "instantShadowRMSE": 0.0829051
+        },
+        "1": {
+          "rmse": 1.0764572,
+          "localMAE": 1.2768432,
+          "quietMAE": 0.160183,
+          "response": 0.9564584,
+          "shadowRMSE": 0.074438,
+          "movedMAE": 0.0693889,
+          "instantShadowRMSE": null
+        },
+        "2": {
+          "rmse": 1.0244338,
+          "localMAE": 1.2502185,
+          "quietMAE": 0.1518842,
+          "response": 0.957778,
+          "shadowRMSE": 0.0647699,
+          "movedMAE": 0.064517,
+          "instantShadowRMSE": null
+        },
+        "3": {
+          "rmse": 0.9751815,
+          "localMAE": 1.2217465,
+          "quietMAE": 0.1447578,
+          "response": 0.959251,
+          "shadowRMSE": 0.0594322,
+          "movedMAE": 0.0610712,
+          "instantShadowRMSE": null
+        },
+        "7": {
+          "rmse": 0.8349853,
+          "localMAE": 1.0892368,
+          "quietMAE": 0.1203424,
+          "response": 0.9640343,
+          "shadowRMSE": 0.0472896,
+          "movedMAE": 0.0509702,
+          "instantShadowRMSE": null
+        },
+        "11": {
+          "rmse": 0.7358664,
+          "localMAE": 0.9443809,
+          "quietMAE": 0.1022011,
+          "response": 0.9678339,
+          "shadowRMSE": 0.0430028,
+          "movedMAE": 0.0468509,
+          "instantShadowRMSE": null
+        },
+        "15": {
+          "rmse": 0.66047,
+          "localMAE": 0.8849835,
+          "quietMAE": 0.0889042,
+          "response": 0.970841,
+          "shadowRMSE": 0.0407371,
+          "movedMAE": 0.044304,
+          "instantShadowRMSE": null
+        },
+        "23": {
+          "rmse": 0.5523069,
+          "localMAE": 0.7181207,
+          "quietMAE": 0.0718571,
+          "response": 0.9752902,
+          "shadowRMSE": 0.0389785,
+          "movedMAE": 0.0421397,
+          "instantShadowRMSE": null
+        },
+        "31": {
+          "rmse": 0.4751604,
+          "localMAE": 0.6127804,
+          "quietMAE": 0.0606591,
+          "response": 0.9787002,
+          "shadowRMSE": 0.0382417,
+          "movedMAE": 0.0408856,
+          "instantShadowRMSE": null
+        },
+        "47": {
+          "rmse": 0.3650791,
+          "localMAE": 0.4621902,
+          "quietMAE": 0.0440724,
+          "response": 0.9841719,
+          "shadowRMSE": 0.0379235,
+          "movedMAE": 0.0399447,
+          "instantShadowRMSE": null
+        },
+        "63": {
+          "rmse": 0.2861742,
+          "localMAE": 0.3148213,
+          "quietMAE": 0.0333141,
+          "response": 0.9880103,
+          "shadowRMSE": 0.0375054,
+          "movedMAE": 0.0390869,
+          "instantShadowRMSE": null
+        },
+        "95": {
+          "rmse": 0.1766755,
+          "localMAE": 0.1535534,
+          "quietMAE": 0.0194424,
+          "response": 0.9938181,
+          "shadowRMSE": 0.03732,
+          "movedMAE": 0.0387203,
+          "instantShadowRMSE": null
+        },
+        "127": {
+          "rmse": 0.1013334,
+          "localMAE": 0.0498688,
+          "quietMAE": 0.0103691,
+          "response": 0.9975662,
+          "shadowRMSE": 0.0371395,
+          "movedMAE": 0.0379515,
+          "instantShadowRMSE": null
+        }
+      },
+      "back": {
+        "0": {
+          "rmse": 1.116934,
+          "localMAE": 1.2230487,
+          "quietMAE": 0.1559787,
+          "response": 0.9470897,
+          "shadowRMSE": 0.0779961,
+          "movedMAE": 0.0989121,
+          "instantShadowRMSE": 0.0780138
+        },
+        "1": {
+          "rmse": 1.0469731,
+          "localMAE": 1.2178005,
+          "quietMAE": 0.1446873,
+          "response": 0.9496929,
+          "shadowRMSE": 0.0696951,
+          "movedMAE": 0.0885237,
+          "instantShadowRMSE": null
+        },
+        "2": {
+          "rmse": 0.9901368,
+          "localMAE": 1.2105401,
+          "quietMAE": 0.1362478,
+          "response": 0.9518666,
+          "shadowRMSE": 0.0598935,
+          "movedMAE": 0.0831567,
+          "instantShadowRMSE": null
+        },
+        "3": {
+          "rmse": 0.9383721,
+          "localMAE": 1.1374764,
+          "quietMAE": 0.1289726,
+          "response": 0.9538107,
+          "shadowRMSE": 0.0541862,
+          "movedMAE": 0.0809039,
+          "instantShadowRMSE": null
+        },
+        "7": {
+          "rmse": 0.7893565,
+          "localMAE": 0.9309578,
+          "quietMAE": 0.1048352,
+          "response": 0.9604534,
+          "shadowRMSE": 0.042826,
+          "movedMAE": 0.0687324,
+          "instantShadowRMSE": null
+        },
+        "11": {
+          "rmse": 0.6859142,
+          "localMAE": 0.7716375,
+          "quietMAE": 0.0876349,
+          "response": 0.9651204,
+          "shadowRMSE": 0.0389165,
+          "movedMAE": 0.0643702,
+          "instantShadowRMSE": null
+        },
+        "15": {
+          "rmse": 0.6067412,
+          "localMAE": 0.6587014,
+          "quietMAE": 0.0751732,
+          "response": 0.9692046,
+          "shadowRMSE": 0.0369273,
+          "movedMAE": 0.063381,
+          "instantShadowRMSE": null
+        },
+        "23": {
+          "rmse": 0.4961085,
+          "localMAE": 0.5456039,
+          "quietMAE": 0.0593329,
+          "response": 0.9750265,
+          "shadowRMSE": 0.0356113,
+          "movedMAE": 0.0627456,
+          "instantShadowRMSE": null
+        },
+        "31": {
+          "rmse": 0.420764,
+          "localMAE": 0.4104396,
+          "quietMAE": 0.0498202,
+          "response": 0.9791428,
+          "shadowRMSE": 0.0353706,
+          "movedMAE": 0.0633942,
+          "instantShadowRMSE": null
+        },
+        "47": {
+          "rmse": 0.3225103,
+          "localMAE": 0.3126771,
+          "quietMAE": 0.0373468,
+          "response": 0.9848349,
+          "shadowRMSE": 0.0350694,
+          "movedMAE": 0.0643752,
+          "instantShadowRMSE": null
+        },
+        "63": {
+          "rmse": 0.2549262,
+          "localMAE": 0.2374114,
+          "quietMAE": 0.0284648,
+          "response": 0.9885869,
+          "shadowRMSE": 0.0352017,
+          "movedMAE": 0.0618122,
+          "instantShadowRMSE": null
+        },
+        "95": {
+          "rmse": 0.1606692,
+          "localMAE": 0.1106394,
+          "quietMAE": 0.0168435,
+          "response": 0.9939592,
+          "shadowRMSE": 0.0351363,
+          "movedMAE": 0.064126,
+          "instantShadowRMSE": null
+        },
+        "127": {
+          "rmse": 0.0960271,
+          "localMAE": 0.0495789,
+          "quietMAE": 0.0093087,
+          "response": 0.9972777,
+          "shadowRMSE": 0.0351109,
+          "movedMAE": 0.0642357,
+          "instantShadowRMSE": null
+        }
+      }
+    }
+  },
+  "events": [
+    {
+      "id": 0,
+      "strip": 3,
+      "states": {
+        "on": {
+          "meanLuma": 30.241245690656402,
+          "rmsSD": 0.10937220918208139,
+          "over1SDPct": 0.030442226080246913,
+          "range5Pct": 0.004219714506172839,
+          "p99SD": 0.4357069134712219,
+          "receiverPixels": 118574,
+          "shadowRMSE": 0.04151281828541951,
+          "shadowMAE": 0.02213302590717646,
+          "occludedPct": 71.19014286437162
+        },
+        "off": {
+          "meanLuma": 24.378350303859392,
+          "rmsSD": 0.11048810989511908,
+          "over1SDPct": 0.04400559413580247,
+          "range5Pct": 0.01326195987654321,
+          "p99SD": 0.4386290907859802,
+          "receiverPixels": 118574,
+          "shadowRMSE": 0.03968726911158572,
+          "shadowMAE": 0.021310023856757794,
+          "occludedPct": 64.31848465936883
+        },
+        "back": {
+          "meanLuma": 30.270116140531965,
+          "rmsSD": 0.12151502524696138,
+          "over1SDPct": 0.06239149305555555,
+          "range5Pct": 0.01597463348765432,
+          "p99SD": 0.45032525062561035,
+          "receiverPixels": 118574,
+          "shadowRMSE": 0.04126720667931857,
+          "shadowMAE": 0.022024391485156936,
+          "occludedPct": 71.20616661325417
+        }
+      },
+      "darkening": 5.862895384776167,
+      "localDarkening": 19.24271281980771,
+      "changedPct": 25.941297743055557,
+      "recoveredRMSE": 0.9832892487150953,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 36208,
+          "frames": {
+            "0": {
+              "rmse": 2.1878419878232163,
+              "localMAE": 1.4002070618899445,
+              "quietMAE": 0.49221420338797495,
+              "response": 0.9283823947648361,
+              "shadowRMSE": 0.10422254332381241,
+              "movedMAE": 0.04888833222323901,
+              "instantShadowRMSE": 0.10253259271689857
+            },
+            "1": {
+              "rmse": 2.0527549507836147,
+              "localMAE": 1.3130418191158066,
+              "quietMAE": 0.46191536631011665,
+              "response": 0.9328407110504285,
+              "shadowRMSE": 0.0926822275873529,
+              "movedMAE": 0.04473716618474268,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.9343906646022604,
+              "localMAE": 1.2453043023808814,
+              "quietMAE": 0.4352398767584801,
+              "response": 0.9363053405792814,
+              "shadowRMSE": 0.08130155629160707,
+              "movedMAE": 0.04101525931246661,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.8285337177887555,
+              "localMAE": 1.1871748030460518,
+              "quietMAE": 0.41239641017921613,
+              "response": 0.9392785405074837,
+              "shadowRMSE": 0.07439229850764005,
+              "movedMAE": 0.03879202160222099,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.5291234643548675,
+              "localMAE": 0.9943256477890658,
+              "quietMAE": 0.3399444403690946,
+              "response": 0.9491423635426908,
+              "shadowRMSE": 0.05581867720745944,
+              "movedMAE": 0.031541920530021694,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 1.3185505696502715,
+              "localMAE": 0.8496111926672529,
+              "quietMAE": 0.28760242610766307,
+              "response": 0.9565441993145707,
+              "shadowRMSE": 0.04839952511357394,
+              "movedMAE": 0.027976571170302868,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 1.1616205697005384,
+              "localMAE": 0.7464141671999135,
+              "quietMAE": 0.24929315721805614,
+              "response": 0.9618225070966978,
+              "shadowRMSE": 0.04471276500825069,
+              "movedMAE": 0.026532015071418818,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.9632203137970033,
+              "localMAE": 0.6074366265460407,
+              "quietMAE": 0.2017578203948115,
+              "response": 0.9689309119276722,
+              "shadowRMSE": 0.04187153208176631,
+              "movedMAE": 0.024931175119835773,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.8255641503921574,
+              "localMAE": 0.5076646014121985,
+              "quietMAE": 0.16773537220159823,
+              "response": 0.9740340382466495,
+              "shadowRMSE": 0.0412029459986332,
+              "movedMAE": 0.024580875962274665,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.6409352642555255,
+              "localMAE": 0.3782883508995487,
+              "quietMAE": 0.11488462579396702,
+              "response": 0.9806513575619186,
+              "shadowRMSE": 0.040374718102156315,
+              "movedMAE": 0.02349294280247303,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.5070740496590406,
+              "localMAE": 0.2835462789408281,
+              "quietMAE": 0.0826457072446074,
+              "response": 0.9854972125025034,
+              "shadowRMSE": 0.040128204910589826,
+              "movedMAE": 0.022898687812747863,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.3070712013535577,
+              "localMAE": 0.15781738990872138,
+              "quietMAE": 0.043839669109636076,
+              "response": 0.9919279770561427,
+              "shadowRMSE": 0.039810251006663244,
+              "movedMAE": 0.022035067712528434,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.17360463321429687,
+              "localMAE": 0.0797869733294789,
+              "quietMAE": 0.021814285829913082,
+              "response": 0.9959190664621371,
+              "shadowRMSE": 0.03969078032302055,
+              "movedMAE": 0.021569515507251776,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 36203,
+          "frames": {
+            "0": {
+              "rmse": 2.515790234577552,
+              "localMAE": 2.2087804564822524,
+              "quietMAE": 0.39712139183410394,
+              "response": 0.8869173970402697,
+              "shadowRMSE": 0.11251914195075391,
+              "movedMAE": 0.05900009223131489,
+              "instantShadowRMSE": 0.11258621403608837
+            },
+            "1": {
+              "rmse": 2.342443736088487,
+              "localMAE": 2.0548183922576944,
+              "quietMAE": 0.3634291309436884,
+              "response": 0.8947997698349359,
+              "shadowRMSE": 0.09966011188838636,
+              "movedMAE": 0.05198009714245075,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 2.1953104655441145,
+              "localMAE": 1.9285017083924103,
+              "quietMAE": 0.3366950547123437,
+              "response": 0.901266786222557,
+              "shadowRMSE": 0.08640551301327755,
+              "movedMAE": 0.04605450827887785,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 2.0681046924244373,
+              "localMAE": 1.825800473600945,
+              "quietMAE": 0.31383904642837085,
+              "response": 0.9065247659929383,
+              "shadowRMSE": 0.07842157938660073,
+              "movedMAE": 0.042756256304982386,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.6971470066468681,
+              "localMAE": 1.5022745023766344,
+              "quietMAE": 0.2466422283247276,
+              "response": 0.9230882767953591,
+              "shadowRMSE": 0.057386756284540805,
+              "movedMAE": 0.031579392886809166,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 1.4512799552090412,
+              "localMAE": 1.27452203067987,
+              "quietMAE": 0.20318726844418228,
+              "response": 0.9347484860544542,
+              "shadowRMSE": 0.049652677267679454,
+              "movedMAE": 0.02686054819911711,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 1.2634618799653392,
+              "localMAE": 1.0981775991419442,
+              "quietMAE": 0.17230026854560104,
+              "response": 0.9437767655637367,
+              "shadowRMSE": 0.04524231092504451,
+              "movedMAE": 0.02370350840894951,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 1.0077576820822418,
+              "localMAE": 0.8487035014258247,
+              "quietMAE": 0.13340369371515015,
+              "response": 0.9565490536641569,
+              "shadowRMSE": 0.04227187647909789,
+              "movedMAE": 0.02138033617340662,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.8363155585947004,
+              "localMAE": 0.6794582580098162,
+              "quietMAE": 0.10799085047655559,
+              "response": 0.9652138771000343,
+              "shadowRMSE": 0.041733146712138555,
+              "movedMAE": 0.02066886768457498,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.627620334739364,
+              "localMAE": 0.4712418124355161,
+              "quietMAE": 0.07733043263298287,
+              "response": 0.9758739033491184,
+              "shadowRMSE": 0.04128280529388139,
+              "movedMAE": 0.020184687421166646,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.4932903667931232,
+              "localMAE": 0.34713211566037006,
+              "quietMAE": 0.05523345026742997,
+              "response": 0.9822279289484884,
+              "shadowRMSE": 0.041558773855606516,
+              "movedMAE": 0.020233413716941512,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.2985811055339046,
+              "localMAE": 0.18532485268794602,
+              "quietMAE": 0.03089582146462777,
+              "response": 0.9905119512110959,
+              "shadowRMSE": 0.041179789672737915,
+              "movedMAE": 0.01984374749641723,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.18024975497666615,
+              "localMAE": 0.11063818968173283,
+              "quietMAE": 0.017412005198279287,
+              "response": 0.9943356731361666,
+              "shadowRMSE": 0.041176068114001395,
+              "movedMAE": 0.019752445120319255,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 1,
+      "strip": 4,
+      "states": {
+        "on": {
+          "meanLuma": 22.683341710132648,
+          "rmsSD": 0.04631370828127968,
+          "over1SDPct": 0.0009042245370370369,
+          "range5Pct": 0.0006028163580246913,
+          "p99SD": 0.32216256856918335,
+          "receiverPixels": 11190,
+          "shadowRMSE": 0.06203759190680235,
+          "shadowMAE": 0.023471673755799158,
+          "occludedPct": 18.445040214477213
+        },
+        "off": {
+          "meanLuma": 21.4259723455428,
+          "rmsSD": 0.05597325292497314,
+          "over1SDPct": 0.008138020833333332,
+          "range5Pct": 0.0021098572530864196,
+          "p99SD": 0.34772932529449463,
+          "receiverPixels": 11190,
+          "shadowRMSE": 0.06232475929749045,
+          "shadowMAE": 0.023731422424316407,
+          "occludedPct": 18.445040214477213
+        },
+        "back": {
+          "meanLuma": 22.728421743796723,
+          "rmsSD": 0.0527394804321435,
+          "over1SDPct": 0.019290123456790122,
+          "range5Pct": 0.008138020833333332,
+          "p99SD": 0.3326939344406128,
+          "receiverPixels": 11190,
+          "shadowRMSE": 0.06253318696626428,
+          "shadowMAE": 0.023725099367579782,
+          "occludedPct": 18.445040214477213
+        }
+      },
+      "darkening": 1.2573693646530086,
+      "localDarkening": 9.610078234797015,
+      "changedPct": 3.949049961419753,
+      "recoveredRMSE": 0.927303888229185,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 0.688608132150577,
+              "localMAE": 0.3396337643308942,
+              "quietMAE": 0.13832575881144335,
+              "response": 0.9721994716859861,
+              "shadowRMSE": 0.09924244521881631,
+              "movedMAE": null,
+              "instantShadowRMSE": 0.09920625451816567
+            },
+            "1": {
+              "rmse": 0.650070919651091,
+              "localMAE": 0.32409617379865036,
+              "quietMAE": 0.13119554525534413,
+              "response": 0.9734712923083384,
+              "shadowRMSE": 0.09004521900759632,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.625510321188648,
+              "localMAE": 0.31227546883910473,
+              "quietMAE": 0.12457294828868329,
+              "response": 0.974438869379384,
+              "shadowRMSE": 0.07954114291232942,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.6048437907465244,
+              "localMAE": 0.2981509641461146,
+              "quietMAE": 0.11912819142317047,
+              "response": 0.9755950226652992,
+              "shadowRMSE": 0.07504033991828807,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.5415187968861981,
+              "localMAE": 0.26132914649131844,
+              "quietMAE": 0.1006745490870869,
+              "response": 0.978609051574652,
+              "shadowRMSE": 0.06629188838194575,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.49177042049013137,
+              "localMAE": 0.22208564732479077,
+              "quietMAE": 0.0864745499400654,
+              "response": 0.9818213058446871,
+              "shadowRMSE": 0.06448965250631926,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.4503076315117196,
+              "localMAE": 0.1935115860966467,
+              "quietMAE": 0.07683962475758814,
+              "response": 0.9841602193498987,
+              "shadowRMSE": 0.0634563994555281,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.39262455764307563,
+              "localMAE": 0.15738965526343737,
+              "quietMAE": 0.06443796443485379,
+              "response": 0.9871169594221464,
+              "shadowRMSE": 0.06290149284887768,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.35268823151141704,
+              "localMAE": 0.1334363851605836,
+              "quietMAE": 0.05534579200482904,
+              "response": 0.9890776407019347,
+              "shadowRMSE": 0.06203907126142532,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.28444334381486225,
+              "localMAE": 0.09881819447084814,
+              "quietMAE": 0.04137110240000622,
+              "response": 0.9919112929813125,
+              "shadowRMSE": 0.062340843833813865,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.23677380672374723,
+              "localMAE": 0.07354120736840189,
+              "quietMAE": 0.03142018443418863,
+              "response": 0.9939803263620747,
+              "shadowRMSE": 0.06289729979871678,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.15531635239004524,
+              "localMAE": 0.04023222857723708,
+              "quietMAE": 0.018659049593502258,
+              "response": 0.9967068138472603,
+              "shadowRMSE": 0.06289654874616661,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.09370387495002579,
+              "localMAE": 0.015457994288532739,
+              "quietMAE": 0.009213826820550941,
+              "response": 0.9987346946828363,
+              "shadowRMSE": 0.06199834779646122,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 0.6807191865779638,
+              "localMAE": 0.7907271966112969,
+              "quietMAE": 0.11191893182411328,
+              "response": 0.935213059139559,
+              "shadowRMSE": 0.10039617571357645,
+              "movedMAE": null,
+              "instantShadowRMSE": 0.10044006428684102
+            },
+            "1": {
+              "rmse": 0.6389539167090775,
+              "localMAE": 0.7809826010325505,
+              "quietMAE": 0.1049341400364649,
+              "response": 0.936011466656304,
+              "shadowRMSE": 0.09083033073519194,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.6070238884783835,
+              "localMAE": 0.7768674608364922,
+              "quietMAE": 0.09891290864156967,
+              "response": 0.9363486339444117,
+              "shadowRMSE": 0.07975335491179218,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.5873870420409752,
+              "localMAE": 0.7705774004883192,
+              "quietMAE": 0.0934530888456066,
+              "response": 0.9368639997615128,
+              "shadowRMSE": 0.07550160412376733,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.5005442686740654,
+              "localMAE": 0.6367914805615554,
+              "quietMAE": 0.07457359388807515,
+              "response": 0.947825530513712,
+              "shadowRMSE": 0.06599586674432366,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.44177703603642393,
+              "localMAE": 0.5611783535862457,
+              "quietMAE": 0.062003041728082214,
+              "response": 0.9540207685257801,
+              "shadowRMSE": 0.0639853369060255,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.3988057969981308,
+              "localMAE": 0.49430819161928913,
+              "quietMAE": 0.05377876411305196,
+              "response": 0.959499665985293,
+              "shadowRMSE": 0.06321461846054047,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.3425404852624669,
+              "localMAE": 0.3971722265146758,
+              "quietMAE": 0.042347856769462754,
+              "response": 0.9674583425726471,
+              "shadowRMSE": 0.06289340264225385,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.30922122721863743,
+              "localMAE": 0.31922745836807415,
+              "quietMAE": 0.03569373701589437,
+              "response": 0.9738446197943436,
+              "shadowRMSE": 0.06239947386098497,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.26296768207621796,
+              "localMAE": 0.22542316422328168,
+              "quietMAE": 0.027014164488455113,
+              "response": 0.9815303213653261,
+              "shadowRMSE": 0.062246883887917104,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.2244383005274314,
+              "localMAE": 0.15305247083772613,
+              "quietMAE": 0.021620689349258197,
+              "response": 0.9874598958791315,
+              "shadowRMSE": 0.06255408676532431,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.14897064226128975,
+              "localMAE": 0.07552351517461489,
+              "quietMAE": 0.013002587772382791,
+              "response": 0.9938121041844022,
+              "shadowRMSE": 0.06235052866499842,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.09004492130580195,
+              "localMAE": 0.030976307456265187,
+              "quietMAE": 0.006828144950180311,
+              "response": 0.9974620068617288,
+              "shadowRMSE": 0.0625360990518989,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "strip": 6,
+      "states": {
+        "on": {
+          "meanLuma": 17.13662139197992,
+          "rmsSD": 0.05284328056751667,
+          "over1SDPct": 0.004521122685185185,
+          "range5Pct": 0.0021098572530864196,
+          "p99SD": 0.33578407764434814,
+          "receiverPixels": 7412,
+          "shadowRMSE": 0.06357423141170306,
+          "shadowMAE": 0.023492735138598224,
+          "occludedPct": 21.86994063680518
+        },
+        "off": {
+          "meanLuma": 12.781501836386656,
+          "rmsSD": 0.07472013494065076,
+          "over1SDPct": 0.0554591049382716,
+          "range5Pct": 0.014166184413580248,
+          "p99SD": 0.367992639541626,
+          "receiverPixels": 7412,
+          "shadowRMSE": 0.06875681913484816,
+          "shadowMAE": 0.02351076128157293,
+          "occludedPct": 15.124123043712897
+        },
+        "back": {
+          "meanLuma": 17.181431609697114,
+          "rmsSD": 0.07280962684572312,
+          "over1SDPct": 0.042799961419753084,
+          "range5Pct": 0.022605613425925927,
+          "p99SD": 0.3574012517929077,
+          "receiverPixels": 7412,
+          "shadowRMSE": 0.06290098405522396,
+          "shadowMAE": 0.023246651138412715,
+          "occludedPct": 21.86994063680518
+        }
+      },
+      "darkening": 4.3551195550198045,
+      "localDarkening": 39.07283831685707,
+      "changedPct": 10.293390721450617,
+      "recoveredRMSE": 1.195810343269425,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 685,
+          "frames": {
+            "0": {
+              "rmse": 0.9719531321863947,
+              "localMAE": 0.6938107361532598,
+              "quietMAE": 0.14701867488395998,
+              "response": 0.9822491664823089,
+              "shadowRMSE": 0.16051149174159995,
+              "movedMAE": 0.09707171586308166,
+              "instantShadowRMSE": 0.15985124452346866
+            },
+            "1": {
+              "rmse": 0.9310175986377142,
+              "localMAE": 0.6828593194063596,
+              "quietMAE": 0.14080998939281678,
+              "response": 0.9825293535208302,
+              "shadowRMSE": 0.14932291974138892,
+              "movedMAE": 0.09495891933023494,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.8917881977240025,
+              "localMAE": 0.6701719389343946,
+              "quietMAE": 0.13439882075299972,
+              "response": 0.9828539544051897,
+              "shadowRMSE": 0.11104743993943114,
+              "movedMAE": 0.0827117919921875,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.8619723523723999,
+              "localMAE": 0.6562248204726849,
+              "quietMAE": 0.12958262293043973,
+              "response": 0.9832107851155906,
+              "shadowRMSE": 0.09222896614445444,
+              "movedMAE": 0.07422906360486999,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.7830268067455303,
+              "localMAE": 0.6117499090152132,
+              "quietMAE": 0.10990915384780174,
+              "response": 0.9843486555863946,
+              "shadowRMSE": 0.07554293649719018,
+              "movedMAE": 0.06910086304601962,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.7231300825101231,
+              "localMAE": 0.5717526435430337,
+              "quietMAE": 0.09490416237151278,
+              "response": 0.9853719675122031,
+              "shadowRMSE": 0.07193124057590396,
+              "movedMAE": 0.06672895668196852,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.6748305569942341,
+              "localMAE": 0.539925827167064,
+              "quietMAE": 0.08391256629155565,
+              "response": 0.9861862421975737,
+              "shadowRMSE": 0.07136565529709549,
+              "movedMAE": 0.06590066060532619,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.6071207185621411,
+              "localMAE": 0.4962547336467801,
+              "quietMAE": 0.06978250216364597,
+              "response": 0.9873035473504344,
+              "shadowRMSE": 0.06942320594834157,
+              "movedMAE": 0.06517607974309991,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.5559591874940553,
+              "localMAE": 0.45919232472318344,
+              "quietMAE": 0.06076418223474849,
+              "response": 0.9882517723003896,
+              "shadowRMSE": 0.0697947080727225,
+              "movedMAE": 0.0649622339401802,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.4663336284306567,
+              "localMAE": 0.3893924040024954,
+              "quietMAE": 0.045667773121751284,
+              "response": 0.9900375716656898,
+              "shadowRMSE": 0.07037116489462573,
+              "movedMAE": 0.0649160788877167,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.3887102545567151,
+              "localMAE": 0.32312052978660794,
+              "quietMAE": 0.0345929473141324,
+              "response": 0.9917331075587115,
+              "shadowRMSE": 0.06883082038740036,
+              "movedMAE": 0.06491001992330064,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.2478981099949447,
+              "localMAE": 0.19583245043860903,
+              "quietMAE": 0.01948815578505406,
+              "response": 0.9949897154310835,
+              "shadowRMSE": 0.0705190350607917,
+              "movedMAE": 0.06473929969063641,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.134422094457011,
+              "localMAE": 0.09120622220242192,
+              "quietMAE": 0.010068867611409222,
+              "response": 0.9976665301043495,
+              "shadowRMSE": 0.07040562398524454,
+              "movedMAE": 0.06484764823078239,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 685,
+          "frames": {
+            "0": {
+              "rmse": 1.121961232514413,
+              "localMAE": 0.8908774223806833,
+              "quietMAE": 0.13567756076607526,
+              "response": 0.9772168102881847,
+              "shadowRMSE": 0.17035094340182688,
+              "movedMAE": 0.23726370038777372,
+              "instantShadowRMSE": 0.170409279480829
+            },
+            "1": {
+              "rmse": 1.0540102700251957,
+              "localMAE": 0.8538840805669853,
+              "quietMAE": 0.12823430266799735,
+              "response": 0.9781628734652751,
+              "shadowRMSE": 0.15569509016743313,
+              "movedMAE": 0.20175496122262773,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.000161982700801,
+              "localMAE": 0.8241493300719163,
+              "quietMAE": 0.12124795994445862,
+              "response": 0.9789233063200581,
+              "shadowRMSE": 0.11339588932925299,
+              "movedMAE": 0.1537911296760949,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.931821476387407,
+              "localMAE": 0.7768662204917244,
+              "quietMAE": 0.11541546131506195,
+              "response": 0.9801325187534041,
+              "shadowRMSE": 0.09551485086841803,
+              "movedMAE": 0.1335231808850365,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.7951403332899428,
+              "localMAE": 0.6623692119604309,
+              "quietMAE": 0.09395629659056279,
+              "response": 0.9830606511779894,
+              "shadowRMSE": 0.07103607844452835,
+              "movedMAE": 0.08528633953010949,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.7022718804640486,
+              "localMAE": 0.5749742597379062,
+              "quietMAE": 0.0790609157810469,
+              "response": 0.985295678945356,
+              "shadowRMSE": 0.06737620336957632,
+              "movedMAE": 0.07848711222627737,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.637119323132251,
+              "localMAE": 0.5167088939073281,
+              "quietMAE": 0.06831515030531003,
+              "response": 0.9867857502503387,
+              "shadowRMSE": 0.06502501554111895,
+              "movedMAE": 0.07104349623631387,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.5636144042498565,
+              "localMAE": 0.44791303239892594,
+              "quietMAE": 0.055607303079227594,
+              "response": 0.9885451271575962,
+              "shadowRMSE": 0.06393012713350947,
+              "movedMAE": 0.0653569799270073,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.5090441230420233,
+              "localMAE": 0.40083966032205076,
+              "quietMAE": 0.04758588041590882,
+              "response": 0.989748975789809,
+              "shadowRMSE": 0.0636134808316284,
+              "movedMAE": 0.06819364450273722,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.42163833341187734,
+              "localMAE": 0.31833157130682027,
+              "quietMAE": 0.037016768179766256,
+              "response": 0.9918590275181041,
+              "shadowRMSE": 0.06314037126629615,
+              "movedMAE": 0.06861598996350365,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.35331019436549965,
+              "localMAE": 0.25595991536990176,
+              "quietMAE": 0.02923727662263418,
+              "response": 0.9934541125816064,
+              "shadowRMSE": 0.06374537652880989,
+              "movedMAE": 0.06378236199817518,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.2291025846063151,
+              "localMAE": 0.15114702524536647,
+              "quietMAE": 0.017019362157067997,
+              "response": 0.9961345845522279,
+              "shadowRMSE": 0.06457526782331496,
+              "movedMAE": 0.06538157219434307,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.12728219722893389,
+              "localMAE": 0.07502783901300274,
+              "quietMAE": 0.008571424656044322,
+              "response": 0.998081247265945,
+              "shadowRMSE": 0.06329694421021288,
+              "movedMAE": 0.06769039404653285,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "strip": 8,
+      "states": {
+        "on": {
+          "meanLuma": 24.014581593895915,
+          "rmsSD": 0.06845879041214482,
+          "over1SDPct": 0.016276041666666664,
+          "range5Pct": 0.005123939043209876,
+          "p99SD": 0.35740146040916443,
+          "receiverPixels": 51641,
+          "shadowRMSE": 0.0585122534696601,
+          "shadowMAE": 0.030734237265650104,
+          "occludedPct": 59.14873840553049
+        },
+        "off": {
+          "meanLuma": 21.38932572889186,
+          "rmsSD": 0.07877710505202126,
+          "over1SDPct": 0.030442226080246913,
+          "range5Pct": 0.008138020833333332,
+          "p99SD": 0.370768666267395,
+          "receiverPixels": 51641,
+          "shadowRMSE": 0.056733572521502566,
+          "shadowMAE": 0.0330664376585926,
+          "occludedPct": 66.73379678937279
+        },
+        "back": {
+          "meanLuma": 24.09222772066198,
+          "rmsSD": 0.076799377906354,
+          "over1SDPct": 0.0382788387345679,
+          "range5Pct": 0.012056327160493827,
+          "p99SD": 0.36780738830566406,
+          "receiverPixels": 51641,
+          "shadowRMSE": 0.05799655342865896,
+          "shadowMAE": 0.030700344255519447,
+          "occludedPct": 59.14873840553049
+        }
+      },
+      "darkening": 2.625255860825476,
+      "localDarkening": 23.918216806644338,
+      "changedPct": 8.944890528549383,
+      "recoveredRMSE": 0.9195853988595512,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 9487,
+          "frames": {
+            "0": {
+              "rmse": 1.7458290155111253,
+              "localMAE": 0.5487128984282617,
+              "quietMAE": 0.3473380684926142,
+              "response": 0.9774786495087967,
+              "shadowRMSE": 0.1631558605278771,
+              "movedMAE": 0.10250130717013248,
+              "instantShadowRMSE": 0.1626850296501975
+            },
+            "1": {
+              "rmse": 1.606570511089427,
+              "localMAE": 0.5218556190272541,
+              "quietMAE": 0.3221341973221191,
+              "response": 0.9785809786218225,
+              "shadowRMSE": 0.14115787740028649,
+              "movedMAE": 0.08990880291266173,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.497305637467943,
+              "localMAE": 0.5040577860282911,
+              "quietMAE": 0.30156306840835395,
+              "response": 0.9793114721751939,
+              "shadowRMSE": 0.12230515511137752,
+              "movedMAE": 0.08138762086337718,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.3991716061064634,
+              "localMAE": 0.48727562486345616,
+              "quietMAE": 0.28353564862080743,
+              "response": 0.9800002785339941,
+              "shadowRMSE": 0.1088569310380213,
+              "movedMAE": 0.07445787566723708,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.1300576083294067,
+              "localMAE": 0.4307125653747331,
+              "quietMAE": 0.2277854433165828,
+              "response": 0.9823218505095195,
+              "shadowRMSE": 0.080936796528626,
+              "movedMAE": 0.05719457678414376,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.9580471640301418,
+              "localMAE": 0.39000759304747745,
+              "quietMAE": 0.19096003042532453,
+              "response": 0.9839925437830742,
+              "shadowRMSE": 0.06883406962594622,
+              "movedMAE": 0.04989211632427104,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.8311402684168084,
+              "localMAE": 0.3551084447967051,
+              "quietMAE": 0.1634616411483037,
+              "response": 0.9854249430429631,
+              "shadowRMSE": 0.0631172017295431,
+              "movedMAE": 0.04583177619806215,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.6609612033175846,
+              "localMAE": 0.30528883675200125,
+              "quietMAE": 0.1274507481234747,
+              "response": 0.98746973706425,
+              "shadowRMSE": 0.05867560070816556,
+              "movedMAE": 0.042472758131810305,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.5494320725631936,
+              "localMAE": 0.2673107777047562,
+              "quietMAE": 0.10433098993482627,
+              "response": 0.9890285070170407,
+              "shadowRMSE": 0.05751645066054623,
+              "movedMAE": 0.04136908784409751,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.41062323894811736,
+              "localMAE": 0.20727833467872875,
+              "quietMAE": 0.07450637957109325,
+              "response": 0.9914924762331919,
+              "shadowRMSE": 0.056963356449979664,
+              "movedMAE": 0.04075163363455419,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.321686317559241,
+              "localMAE": 0.1605048265785022,
+              "quietMAE": 0.05528149479968076,
+              "response": 0.9934122462488881,
+              "shadowRMSE": 0.05696316123512679,
+              "movedMAE": 0.039555069215810125,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.19940207777899888,
+              "localMAE": 0.08754831490858761,
+              "quietMAE": 0.030126435596594392,
+              "response": 0.9964066704270698,
+              "shadowRMSE": 0.056916803760349216,
+              "movedMAE": 0.0387309884527429,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.12107838370836593,
+              "localMAE": 0.0398772655106205,
+              "quietMAE": 0.015572302340669041,
+              "response": 0.9983632790922758,
+              "shadowRMSE": 0.056589002636987115,
+              "movedMAE": 0.03838099007914613,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 9476,
+          "frames": {
+            "0": {
+              "rmse": 1.7353040712935774,
+              "localMAE": 0.49432128182992613,
+              "quietMAE": 0.34295184157266545,
+              "response": 0.9798093007013842,
+              "shadowRMSE": 0.15492683424906156,
+              "movedMAE": 0.049785587847006374,
+              "instantShadowRMSE": 0.15482734879143956
+            },
+            "1": {
+              "rmse": 1.605702553213159,
+              "localMAE": 0.45534143093947665,
+              "quietMAE": 0.3182497598682804,
+              "response": 0.9814014442666388,
+              "shadowRMSE": 0.13574042565389272,
+              "movedMAE": 0.04619041843824922,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.4891680575406927,
+              "localMAE": 0.4259953260417736,
+              "quietMAE": 0.2975949995328891,
+              "response": 0.9826000946208815,
+              "shadowRMSE": 0.11745699817864427,
+              "movedMAE": 0.04319154144390166,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.3849171331568857,
+              "localMAE": 0.4010738541516195,
+              "quietMAE": 0.2784641188441966,
+              "response": 0.9836180195282419,
+              "shadowRMSE": 0.10528111979286599,
+              "movedMAE": 0.04131720306602597,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.09767576560066,
+              "localMAE": 0.326984806959691,
+              "quietMAE": 0.22016882023373172,
+              "response": 0.9866442086246034,
+              "shadowRMSE": 0.07914284722892621,
+              "movedMAE": 0.03586789594515812,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.9227816412386566,
+              "localMAE": 0.27403105756369395,
+              "quietMAE": 0.18123939219968901,
+              "response": 0.9888071202169001,
+              "shadowRMSE": 0.06873430355589136,
+              "movedMAE": 0.033517213147518855,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.7972735960700215,
+              "localMAE": 0.236423849977163,
+              "quietMAE": 0.15350114011102123,
+              "response": 0.990343197759484,
+              "shadowRMSE": 0.06311504215712234,
+              "movedMAE": 0.03295004060873254,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.630200152401209,
+              "localMAE": 0.18747228103237226,
+              "quietMAE": 0.11724429069240726,
+              "response": 0.9923426391047987,
+              "shadowRMSE": 0.05920369839585829,
+              "movedMAE": 0.032138339373168685,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.5237934534693193,
+              "localMAE": 0.15809986692926298,
+              "quietMAE": 0.0948843991777601,
+              "response": 0.9935423640663357,
+              "shadowRMSE": 0.05856672571536516,
+              "movedMAE": 0.031935831925797534,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.39245567557324157,
+              "localMAE": 0.11769591806174072,
+              "quietMAE": 0.0675079962376467,
+              "response": 0.9951926753356398,
+              "shadowRMSE": 0.058512075389155906,
+              "movedMAE": 0.03184528479650585,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.31065227657901995,
+              "localMAE": 0.0913946612000879,
+              "quietMAE": 0.04958031257285935,
+              "response": 0.9962669579692004,
+              "shadowRMSE": 0.058265944241652406,
+              "movedMAE": 0.031679783455175206,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.19317604686332368,
+              "localMAE": 0.05073277782260293,
+              "quietMAE": 0.026459491153832053,
+              "response": 0.9979278046500291,
+              "shadowRMSE": 0.05801909340232481,
+              "movedMAE": 0.032029192978040535,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.11675381779119927,
+              "localMAE": 0.025962766378030393,
+              "quietMAE": 0.014002278336974646,
+              "response": 0.998939543110589,
+              "shadowRMSE": 0.058364652239988046,
+              "movedMAE": 0.03199039546182358,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "strip": 11,
+      "states": {
+        "on": {
+          "meanLuma": 17.47149573014683,
+          "rmsSD": 0.07344836738094873,
+          "over1SDPct": 0.015673225308641976,
+          "range5Pct": 0.003918306327160494,
+          "p99SD": 0.35680460929870605,
+          "receiverPixels": 70061,
+          "shadowRMSE": 0.05047752927200337,
+          "shadowMAE": 0.03209742608710617,
+          "occludedPct": 86.19488731248484
+        },
+        "off": {
+          "meanLuma": 17.380523492250237,
+          "rmsSD": 0.06339637607872203,
+          "over1SDPct": 0.021701388888888888,
+          "range5Pct": 0.004219714506172839,
+          "p99SD": 0.3503752052783966,
+          "receiverPixels": 70061,
+          "shadowRMSE": 0.04992548760080889,
+          "shadowMAE": 0.031744367663436746,
+          "occludedPct": 86.18917800202681
+        },
+        "back": {
+          "meanLuma": 17.502109986529984,
+          "rmsSD": 0.06083367035970907,
+          "over1SDPct": 0.01597463348765432,
+          "range5Pct": 0.003918306327160494,
+          "p99SD": 0.3477294147014618,
+          "receiverPixels": 70061,
+          "shadowRMSE": 0.05048353204784275,
+          "shadowMAE": 0.032105576333381514,
+          "occludedPct": 86.19488731248484
+        }
+      },
+      "darkening": 0.09097223805311339,
+      "localDarkening": 11.111319003580691,
+      "changedPct": 0.3294391396604938,
+      "recoveredRMSE": 0.2088091573094843,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 14,
+          "frames": {
+            "0": {
+              "rmse": 0.2666703137641667,
+              "localMAE": 0.3434622240170141,
+              "quietMAE": 0.05042787413972798,
+              "response": 0.9690889781936481,
+              "shadowRMSE": 0.05029596978507757,
+              "movedMAE": 0.06896100725446429,
+              "instantShadowRMSE": 0.05026213520434658
+            },
+            "1": {
+              "rmse": 0.23665667257989892,
+              "localMAE": 0.3340121999941937,
+              "quietMAE": 0.04816922877958429,
+              "response": 0.9699394644428302,
+              "shadowRMSE": 0.0505411815778275,
+              "movedMAE": 0.07279750279017858,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.22815012278843508,
+              "localMAE": 0.33094085909746596,
+              "quietMAE": 0.046861130315031155,
+              "response": 0.9702158799517124,
+              "shadowRMSE": 0.04992595710389155,
+              "movedMAE": 0.08074951171875,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.214378418517246,
+              "localMAE": 0.3306200711119644,
+              "quietMAE": 0.045616815682132154,
+              "response": 0.9702447503302335,
+              "shadowRMSE": 0.05001022911859115,
+              "movedMAE": 0.08416748046875,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.18468508347846624,
+              "localMAE": 0.30820833985018053,
+              "quietMAE": 0.040845665331830844,
+              "response": 0.9722617684047359,
+              "shadowRMSE": 0.050346559115319135,
+              "movedMAE": 0.09281703404017858,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.1713282955930276,
+              "localMAE": 0.282304960576526,
+              "quietMAE": 0.03755122264988303,
+              "response": 0.9745930289207293,
+              "shadowRMSE": 0.05035643516822804,
+              "movedMAE": 0.09742082868303571,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.161295781952899,
+              "localMAE": 0.2652785770274692,
+              "quietMAE": 0.035062573707405585,
+              "response": 0.9761253747694597,
+              "shadowRMSE": 0.04992642504548248,
+              "movedMAE": 0.09811837332589286,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.14784909944842087,
+              "localMAE": 0.22849344226982435,
+              "quietMAE": 0.03170278021887101,
+              "response": 0.9794359749552514,
+              "shadowRMSE": 0.05039261381687806,
+              "movedMAE": 0.09818812779017858,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.13625029926188223,
+              "localMAE": 0.20631179355309845,
+              "quietMAE": 0.02941036324508328,
+              "response": 0.9814322859881339,
+              "shadowRMSE": 0.05013956000874233,
+              "movedMAE": 0.09867640904017858,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.1155261711905446,
+              "localMAE": 0.13470414766235736,
+              "quietMAE": 0.024120727836524993,
+              "response": 0.987876853538365,
+              "shadowRMSE": 0.05033966350433477,
+              "movedMAE": 0.09881591796875,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.11157648392140646,
+              "localMAE": 0.11076471219069349,
+              "quietMAE": 0.022680517566897835,
+              "response": 0.9900313624192593,
+              "shadowRMSE": 0.05025927542378902,
+              "movedMAE": 0.09825788225446429,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.10581852628298392,
+              "localMAE": 0.05831593482295854,
+              "quietMAE": 0.020019754804976548,
+              "response": 0.9947516640639904,
+              "shadowRMSE": 0.04979874416944592,
+              "movedMAE": 0.10223388671875,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.08489139738477461,
+              "localMAE": 0.016004950626116766,
+              "quietMAE": 0.01488701877648667,
+              "response": 0.9985595813943458,
+              "shadowRMSE": 0.04992073356423753,
+              "movedMAE": 0.09888567243303571,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 15,
+          "frames": {
+            "0": {
+              "rmse": 0.2589118375074221,
+              "localMAE": 0.1487485915286107,
+              "quietMAE": 0.03568561704557608,
+              "response": 0.9866482175961276,
+              "shadowRMSE": 0.050520517211772455,
+              "movedMAE": 0.19557291666666668,
+              "instantShadowRMSE": 0.0505482902606742
+            },
+            "1": {
+              "rmse": 0.22388139378706723,
+              "localMAE": 0.14379347864903122,
+              "quietMAE": 0.03350139733383427,
+              "response": 0.9870929921534857,
+              "shadowRMSE": 0.05062509509950378,
+              "movedMAE": 0.194921875,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.21025304660856967,
+              "localMAE": 0.13852464880075133,
+              "quietMAE": 0.032143751810665776,
+              "response": 0.9875659261754777,
+              "shadowRMSE": 0.050205773788040226,
+              "movedMAE": 0.23307291666666666,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.1981739912810111,
+              "localMAE": 0.13508479963827874,
+              "quietMAE": 0.030970662894375833,
+              "response": 0.9878746895529825,
+              "shadowRMSE": 0.05033138260566772,
+              "movedMAE": 0.2571614583333333,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.17733192576842421,
+              "localMAE": 0.13409239549977128,
+              "quietMAE": 0.027451931560282097,
+              "response": 0.9879637684745232,
+              "shadowRMSE": 0.050087918698777295,
+              "movedMAE": 0.2745442708333333,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.15580027647031555,
+              "localMAE": 0.12329682317875114,
+              "quietMAE": 0.024569150262383013,
+              "response": 0.988932786944374,
+              "shadowRMSE": 0.05043960173282378,
+              "movedMAE": 0.274609375,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.13980474030179108,
+              "localMAE": 0.09623176159383175,
+              "quietMAE": 0.022138774838353744,
+              "response": 0.9913621666737259,
+              "shadowRMSE": 0.049990537652296566,
+              "movedMAE": 0.28932291666666665,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.1204888060215244,
+              "localMAE": 0.06355341573647152,
+              "quietMAE": 0.019436052167789885,
+              "response": 0.9942953989061941,
+              "shadowRMSE": 0.05041420699305651,
+              "movedMAE": 0.2994791666666667,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.11127178299288105,
+              "localMAE": 0.050158735381717105,
+              "quietMAE": 0.018375549458775814,
+              "response": 0.9954977152147266,
+              "shadowRMSE": 0.05025884859306425,
+              "movedMAE": 0.30397135416666665,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.09774803986093825,
+              "localMAE": 0.02712748929762775,
+              "quietMAE": 0.016236363795940904,
+              "response": 0.9975650167134817,
+              "shadowRMSE": 0.05036065848763941,
+              "movedMAE": 0.3147786458333333,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.09179256004251929,
+              "localMAE": 0.02295037746865708,
+              "quietMAE": 0.015223695220157932,
+              "response": 0.9979399573273317,
+              "shadowRMSE": 0.05044948285750911,
+              "movedMAE": 0.298046875,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.09361567997687326,
+              "localMAE": 0.008776438748847424,
+              "quietMAE": 0.015690483629793767,
+              "response": 0.999212220436837,
+              "shadowRMSE": 0.050077451368694736,
+              "movedMAE": 0.3165364583333333,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.07928014522987444,
+              "localMAE": 0.0028185456145933103,
+              "quietMAE": 0.012849695420976371,
+              "response": 0.9997470052835142,
+              "shadowRMSE": 0.050282453586413534,
+              "movedMAE": 0.31595052083333336,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "strip": 12,
+      "states": {
+        "on": {
+          "meanLuma": 26.938390462883632,
+          "rmsSD": 0.06972875101384263,
+          "over1SDPct": 0.010549286265432098,
+          "range5Pct": 0.00030140817901234566,
+          "p99SD": 0.35740071535110474,
+          "receiverPixels": 116805,
+          "shadowRMSE": 0.037202560242837364,
+          "shadowMAE": 0.017940524604078547,
+          "occludedPct": 49.755575531869354
+        },
+        "off": {
+          "meanLuma": 25.963518353073905,
+          "rmsSD": 0.06330527117483623,
+          "over1SDPct": 0.0060281635802469135,
+          "range5Pct": 0.0,
+          "p99SD": 0.3544066846370697,
+          "receiverPixels": 116805,
+          "shadowRMSE": 0.03731389288016522,
+          "shadowMAE": 0.017927037483157528,
+          "occludedPct": 49.756431659603614
+        },
+        "back": {
+          "meanLuma": 27.010262061535684,
+          "rmsSD": 0.06606510029160893,
+          "over1SDPct": 0.010549286265432098,
+          "range5Pct": 0.00030140817901234566,
+          "p99SD": 0.35580673813819885,
+          "receiverPixels": 116805,
+          "shadowRMSE": 0.03740776140327756,
+          "shadowMAE": 0.0180007288581597,
+          "occludedPct": 49.75728778733787
+        }
+      },
+      "darkening": 0.9748721106613397,
+      "localDarkening": 18.8026292675544,
+      "changedPct": 4.2649257330246915,
+      "recoveredRMSE": 0.39961295260565977,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 1.1783650087735513,
+              "localMAE": 1.4764101917101826,
+              "quietMAE": 0.08145312937368801,
+              "response": 0.9214785245881618,
+              "shadowRMSE": 0.03959351924733771,
+              "movedMAE": null,
+              "instantShadowRMSE": 0.039608186783564044
+            },
+            "1": {
+              "rmse": 1.16326063384813,
+              "localMAE": 1.467163244579843,
+              "quietMAE": 0.07539051666968155,
+              "response": 0.9219703146989361,
+              "shadowRMSE": 0.03886387003969213,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.1528350443581785,
+              "localMAE": 1.4566463370536957,
+              "quietMAE": 0.0712344448840658,
+              "response": 0.9225296464485812,
+              "shadowRMSE": 0.03804047782534653,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.1411740518608244,
+              "localMAE": 1.4449793976382106,
+              "quietMAE": 0.06772999911368253,
+              "response": 0.9231501415532534,
+              "shadowRMSE": 0.03797221335098764,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.0922647806499357,
+              "localMAE": 1.3754237088684795,
+              "quietMAE": 0.05664411354503559,
+              "response": 0.9268493948746894,
+              "shadowRMSE": 0.03758648369388665,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 1.0363196999552662,
+              "localMAE": 1.2994983293726883,
+              "quietMAE": 0.04870426380831576,
+              "response": 0.9308874141546211,
+              "shadowRMSE": 0.0375504255522737,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.9758465093943821,
+              "localMAE": 1.2196248268185994,
+              "quietMAE": 0.0432683218401537,
+              "response": 0.9351354106139204,
+              "shadowRMSE": 0.037344479537382756,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.8511692210265608,
+              "localMAE": 1.0645052342045749,
+              "quietMAE": 0.03715624069022909,
+              "response": 0.9433852989889306,
+              "shadowRMSE": 0.03731948566431088,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.7288557789209537,
+              "localMAE": 0.9167313707577782,
+              "quietMAE": 0.03327016956252581,
+              "response": 0.9512445117268956,
+              "shadowRMSE": 0.03734382998725134,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.516790810869955,
+              "localMAE": 0.6611552283512725,
+              "quietMAE": 0.027675195354351,
+              "response": 0.9648370864019452,
+              "shadowRMSE": 0.03749788705674847,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.3609739586875555,
+              "localMAE": 0.4636196971281889,
+              "quietMAE": 0.02498903689937001,
+              "response": 0.9753428262329138,
+              "shadowRMSE": 0.03711766156297034,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.18314610603131753,
+              "localMAE": 0.20936656705034706,
+              "quietMAE": 0.0214985015979515,
+              "response": 0.9888650377523729,
+              "shadowRMSE": 0.037096438840668836,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.09717773540586168,
+              "localMAE": 0.07293594229558331,
+              "quietMAE": 0.014921557170916963,
+              "response": 0.9961209711015554,
+              "shadowRMSE": 0.03728854767979619,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 1.1325161516592743,
+              "localMAE": 1.5319341204949908,
+              "quietMAE": 0.07312905525180201,
+              "response": 0.9185608942933722,
+              "shadowRMSE": 0.03939960285615718,
+              "movedMAE": null,
+              "instantShadowRMSE": 0.03939333646874136
+            },
+            "1": {
+              "rmse": 1.112149320415743,
+              "localMAE": 1.51036572051975,
+              "quietMAE": 0.06758206792381861,
+              "response": 0.9197074913839435,
+              "shadowRMSE": 0.03902514513380179,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.094666447449885,
+              "localMAE": 1.487834408965633,
+              "quietMAE": 0.06353905212968287,
+              "response": 0.9209052777892569,
+              "shadowRMSE": 0.038551019765119376,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.0771001816952104,
+              "localMAE": 1.4660938032440078,
+              "quietMAE": 0.059681664412996986,
+              "response": 0.9220610295045575,
+              "shadowRMSE": 0.03803025087947824,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.0041934694518768,
+              "localMAE": 1.357037053091366,
+              "quietMAE": 0.04776772944793844,
+              "response": 0.9278585922619119,
+              "shadowRMSE": 0.03775892317814507,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.9321951712481823,
+              "localMAE": 1.241060809482534,
+              "quietMAE": 0.039631503477077855,
+              "response": 0.9340240020118205,
+              "shadowRMSE": 0.037443045275348426,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.8636095120364767,
+              "localMAE": 1.13546131005978,
+              "quietMAE": 0.034320846918566864,
+              "response": 0.9396377739625867,
+              "shadowRMSE": 0.03743245008156769,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.7321474128732273,
+              "localMAE": 0.9601953256088095,
+              "quietMAE": 0.02863824509428944,
+              "response": 0.9489550839196669,
+              "shadowRMSE": 0.0375008064060547,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.6141670941775857,
+              "localMAE": 0.8209215375812652,
+              "quietMAE": 0.02537270293204571,
+              "response": 0.9563590137581593,
+              "shadowRMSE": 0.03735005355409468,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.42948051561426137,
+              "localMAE": 0.5830802589928725,
+              "quietMAE": 0.020982566576424767,
+              "response": 0.969002887126618,
+              "shadowRMSE": 0.03711015783218385,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.30108293582005435,
+              "localMAE": 0.4165476342730303,
+              "quietMAE": 0.019038477318499107,
+              "response": 0.9778559231982862,
+              "shadowRMSE": 0.03727847095919573,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.159819075498446,
+              "localMAE": 0.196896050962037,
+              "quietMAE": 0.017489033386648572,
+              "response": 0.9895328146994117,
+              "shadowRMSE": 0.037362632711727406,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.09562218517496374,
+              "localMAE": 0.08138014530545831,
+              "quietMAE": 0.013666890656835353,
+              "response": 0.9956737524366841,
+              "shadowRMSE": 0.03717084740536417,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "strip": 10,
+      "states": {
+        "on": {
+          "meanLuma": 28.831863831748056,
+          "rmsSD": 0.031556850316827936,
+          "over1SDPct": 0.0009042245370370369,
+          "range5Pct": 0.00030140817901234566,
+          "p99SD": 0.10576757043600082,
+          "receiverPixels": 85393,
+          "shadowRMSE": 0.014931219264128399,
+          "shadowMAE": 0.0019614450274839106,
+          "occludedPct": 3.225088707505299
+        },
+        "off": {
+          "meanLuma": 26.34337386134348,
+          "rmsSD": 0.040127213922216166,
+          "over1SDPct": 0.0012056327160493826,
+          "range5Pct": 0.0,
+          "p99SD": 0.26653945446014404,
+          "receiverPixels": 85393,
+          "shadowRMSE": 0.014751882705112483,
+          "shadowMAE": 0.0017129074918112981,
+          "occludedPct": 2.5540735189067023
+        },
+        "back": {
+          "meanLuma": 28.939874914061235,
+          "rmsSD": 0.040239870558111256,
+          "over1SDPct": 0.0006028163580246913,
+          "range5Pct": 0.0,
+          "p99SD": 0.28607916831970215,
+          "receiverPixels": 85393,
+          "shadowRMSE": 0.014991065435686918,
+          "shadowMAE": 0.001975103567281843,
+          "occludedPct": 3.225088707505299
+        }
+      },
+      "darkening": 2.4884899614318927,
+      "localDarkening": 25.898070962324088,
+      "changedPct": 8.4692684220679,
+      "recoveredRMSE": 0.671285339125937,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 1015,
+          "frames": {
+            "0": {
+              "rmse": 0.6329392125199929,
+              "localMAE": 0.1587645435914789,
+              "quietMAE": 0.17628453281175863,
+              "response": 0.9938696382513413,
+              "shadowRMSE": 0.025178890158583198,
+              "movedMAE": 0.01748143088054187,
+              "instantShadowRMSE": 0.025108835663142128
+            },
+            "1": {
+              "rmse": 0.5591928738249372,
+              "localMAE": 0.14717115026681024,
+              "quietMAE": 0.15868666144546642,
+              "response": 0.9943172929566487,
+              "shadowRMSE": 0.02312074644204927,
+              "movedMAE": 0.0170350023091133,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.52639687147387,
+              "localMAE": 0.14106909322520797,
+              "quietMAE": 0.1497839001454089,
+              "response": 0.9945529111635213,
+              "shadowRMSE": 0.020956747979742774,
+              "movedMAE": 0.015896801878078817,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.503892263030134,
+              "localMAE": 0.13746595224154462,
+              "quietMAE": 0.14233101680941562,
+              "response": 0.9946920389382852,
+              "shadowRMSE": 0.0192962717969581,
+              "movedMAE": 0.01530220520320197,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.4277990386407021,
+              "localMAE": 0.12164053931933602,
+              "quietMAE": 0.11490112173825194,
+              "response": 0.9953031042545101,
+              "shadowRMSE": 0.01671962328942138,
+              "movedMAE": 0.012434094057881774,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.3678128753675041,
+              "localMAE": 0.10780978170073224,
+              "quietMAE": 0.09450856314804779,
+              "response": 0.9958371501160233,
+              "shadowRMSE": 0.01570809996308775,
+              "movedMAE": 0.011623980141625617,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.3314787575987978,
+              "localMAE": 0.09687191674432623,
+              "quietMAE": 0.08231871567729172,
+              "response": 0.9962594929604891,
+              "shadowRMSE": 0.01521317909568069,
+              "movedMAE": 0.010718615301724138,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.280000607406894,
+              "localMAE": 0.08285444792490705,
+              "quietMAE": 0.06685365377285499,
+              "response": 0.9968007482856371,
+              "shadowRMSE": 0.01486568604040535,
+              "movedMAE": 0.009435133158866994,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.2455774726046792,
+              "localMAE": 0.07322201378811356,
+              "quietMAE": 0.05595812206745246,
+              "response": 0.9971726846414687,
+              "shadowRMSE": 0.014862446670791096,
+              "movedMAE": 0.007622479217980296,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.1973426164734796,
+              "localMAE": 0.05656447336398527,
+              "quietMAE": 0.04034148358347456,
+              "response": 0.9978158808257853,
+              "shadowRMSE": 0.01496671912638889,
+              "movedMAE": 0.007841844981527093,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.16470726987290402,
+              "localMAE": 0.04373317978004233,
+              "quietMAE": 0.030342580946165126,
+              "response": 0.9983113344679739,
+              "shadowRMSE": 0.014790967180022003,
+              "movedMAE": 0.006336110683497537,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.11049561485637754,
+              "localMAE": 0.023598006387782134,
+              "quietMAE": 0.016092658019981367,
+              "response": 0.9990888121967805,
+              "shadowRMSE": 0.014828314903372884,
+              "movedMAE": 0.006936480141625616,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.06642050363013864,
+              "localMAE": 0.00979174895942489,
+              "quietMAE": 0.006884088017116162,
+              "response": 0.9996219120345423,
+              "shadowRMSE": 0.014788456215296147,
+              "movedMAE": 0.0067228871613300495,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 973,
+          "frames": {
+            "0": {
+              "rmse": 0.5860303656078193,
+              "localMAE": 0.1586077205735749,
+              "quietMAE": 0.1757462674053837,
+              "response": 0.9938632283485422,
+              "shadowRMSE": 0.02724986431722543,
+              "movedMAE": 0.05738803906651464,
+              "instantShadowRMSE": 0.02722471285196544
+            },
+            "1": {
+              "rmse": 0.511297758836945,
+              "localMAE": 0.1309655131748628,
+              "quietMAE": 0.15799039273338117,
+              "response": 0.9949327469957726,
+              "shadowRMSE": 0.025056255077302195,
+              "movedMAE": 0.04909942721046377,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.48065247116014365,
+              "localMAE": 0.11709404709525896,
+              "quietMAE": 0.14876872934843838,
+              "response": 0.9954694549157505,
+              "shadowRMSE": 0.022297346883877068,
+              "movedMAE": 0.0432175952876092,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.4593865236931921,
+              "localMAE": 0.10614829538742365,
+              "quietMAE": 0.14111083169340616,
+              "response": 0.995892962539097,
+              "shadowRMSE": 0.02075499495413651,
+              "movedMAE": 0.04037974280174075,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.3942323536323399,
+              "localMAE": 0.07483269470077998,
+              "quietMAE": 0.11336404021582445,
+              "response": 0.9971046103066029,
+              "shadowRMSE": 0.01753949908657948,
+              "movedMAE": 0.0292522747984648,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.33852722361559434,
+              "localMAE": 0.05864522474007851,
+              "quietMAE": 0.09260523213984245,
+              "response": 0.9977309279057993,
+              "shadowRMSE": 0.016174686547131563,
+              "movedMAE": 0.024696906816065005,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.3030755579020842,
+              "localMAE": 0.04996941404336882,
+              "quietMAE": 0.07951134248323306,
+              "response": 0.9980666080917603,
+              "shadowRMSE": 0.015539532446205687,
+              "movedMAE": 0.02164828544530447,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.2602090730309989,
+              "localMAE": 0.044170022167774776,
+              "quietMAE": 0.06485075207429682,
+              "response": 0.9982909953002085,
+              "shadowRMSE": 0.015158235768305703,
+              "movedMAE": 0.02119011403600334,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.23130336429648643,
+              "localMAE": 0.041054448545511525,
+              "quietMAE": 0.05536782349082325,
+              "response": 0.9984115415372642,
+              "shadowRMSE": 0.015151757874990462,
+              "movedMAE": 0.021395488241103544,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.18895094114712602,
+              "localMAE": 0.03578169513263755,
+              "quietMAE": 0.040821875850733366,
+              "response": 0.9986155523102092,
+              "shadowRMSE": 0.015026809026967711,
+              "movedMAE": 0.019446879717208376,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.15629031468159713,
+              "localMAE": 0.03130027135371602,
+              "quietMAE": 0.029953175407831583,
+              "response": 0.9987889453474788,
+              "shadowRMSE": 0.015102988115478751,
+              "movedMAE": 0.020470363385630783,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.10769514116027244,
+              "localMAE": 0.021899577794861905,
+              "quietMAE": 0.016279633953766484,
+              "response": 0.9991526723434118,
+              "shadowRMSE": 0.015002731841634408,
+              "movedMAE": 0.019972421895073228,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.06549628075451946,
+              "localMAE": 0.013455521768087798,
+              "quietMAE": 0.006891412613680402,
+              "response": 0.9994793855920546,
+              "shadowRMSE": 0.015027039060029172,
+              "movedMAE": 0.019343126224466854,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "strip": 9,
+      "states": {
+        "on": {
+          "meanLuma": 32.2498304268854,
+          "rmsSD": 0.030096555528060436,
+          "over1SDPct": 0.0012056327160493826,
+          "range5Pct": 0.0009042245370370369,
+          "p99SD": 0.1024506539106369,
+          "receiverPixels": 7285,
+          "shadowRMSE": 0.0067756949887759444,
+          "shadowMAE": 0.00038632855647708264,
+          "occludedPct": 0.3843514070006863
+        },
+        "off": {
+          "meanLuma": 29.8351542606375,
+          "rmsSD": 0.06562194984507923,
+          "over1SDPct": 0.04671826774691358,
+          "range5Pct": 0.012056327160493827,
+          "p99SD": 0.35037481784820557,
+          "receiverPixels": 7285,
+          "shadowRMSE": 0.03290882341240613,
+          "shadowMAE": 0.015122656144748916,
+          "occludedPct": 33.04049416609472
+        },
+        "back": {
+          "meanLuma": 32.32422450885052,
+          "rmsSD": 0.05323008191179462,
+          "over1SDPct": 0.04611545138888889,
+          "range5Pct": 0.0012056327160493826,
+          "p99SD": 0.31627270579338074,
+          "receiverPixels": 7285,
+          "shadowRMSE": 0.0074014551533104714,
+          "shadowMAE": 0.0004396055034357305,
+          "occludedPct": 0.3843514070006863
+        }
+      },
+      "darkening": 2.4146761678954642,
+      "localDarkening": 27.11282124367142,
+      "changedPct": 6.959213445216049,
+      "recoveredRMSE": 0.6406939052752095,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 2237,
+          "frames": {
+            "0": {
+              "rmse": 1.8131144467373044,
+              "localMAE": 1.4865095390845409,
+              "quietMAE": 0.21649919687320804,
+              "response": 0.9469355545571666,
+              "shadowRMSE": 0.09595606589257374,
+              "movedMAE": 0.12198000120487819,
+              "instantShadowRMSE": 0.09092096756516874
+            },
+            "1": {
+              "rmse": 1.8008375872991442,
+              "localMAE": 1.4712313475884973,
+              "quietMAE": 0.20584715784205576,
+              "response": 0.9474809454462195,
+              "shadowRMSE": 0.0859321904166532,
+              "movedMAE": 0.11024488057736366,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.7440019773978686,
+              "localMAE": 1.4274441558669482,
+              "quietMAE": 0.19869293156035042,
+              "response": 0.949044031982236,
+              "shadowRMSE": 0.07877448905904404,
+              "movedMAE": 0.10288966677260282,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.6603403343248677,
+              "localMAE": 1.3618865506158817,
+              "quietMAE": 0.19257521551413817,
+              "response": 0.9513842645039529,
+              "shadowRMSE": 0.07475118307926645,
+              "movedMAE": 0.09805945855568284,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.4613163647456548,
+              "localMAE": 1.205703959140685,
+              "quietMAE": 0.1690165572279396,
+              "response": 0.9569595685208782,
+              "shadowRMSE": 0.05804361672708246,
+              "movedMAE": 0.07773286890226866,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 1.3085813303575433,
+              "localMAE": 1.0834206758908667,
+              "quietMAE": 0.1446634824795042,
+              "response": 0.9613247572007818,
+              "shadowRMSE": 0.04937217336457491,
+              "movedMAE": 0.06560010573242624,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 1.1860644705640886,
+              "localMAE": 0.9844681559525602,
+              "quietMAE": 0.1237485041737439,
+              "response": 0.9648570995488375,
+              "shadowRMSE": 0.046727151878975866,
+              "movedMAE": 0.061420084271624945,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 1.0009503979503025,
+              "localMAE": 0.8339861041039229,
+              "quietMAE": 0.096027978909933,
+              "response": 0.9702289094299671,
+              "shadowRMSE": 0.04322341919124238,
+              "movedMAE": 0.0569580514675067,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.8686220487494812,
+              "localMAE": 0.7280159952420949,
+              "quietMAE": 0.0827726036126452,
+              "response": 0.9740117610783545,
+              "shadowRMSE": 0.03991157468120169,
+              "movedMAE": 0.0521443775843764,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.6757259316398542,
+              "localMAE": 0.5647070425428201,
+              "quietMAE": 0.059423389626601264,
+              "response": 0.9798414572780666,
+              "shadowRMSE": 0.0385261668478617,
+              "movedMAE": 0.04814301423851699,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.5222131568254831,
+              "localMAE": 0.432234812565811,
+              "quietMAE": 0.0437730902514021,
+              "response": 0.9845703643153094,
+              "shadowRMSE": 0.036575503776476656,
+              "movedMAE": 0.046109891438729324,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.28499710403538314,
+              "localMAE": 0.23564090262641066,
+              "quietMAE": 0.02181175272059911,
+              "response": 0.9915882451523185,
+              "shadowRMSE": 0.034569770289096954,
+              "movedMAE": 0.04166264676813254,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.12829274935139992,
+              "localMAE": 0.09670689921462937,
+              "quietMAE": 0.009362706761272368,
+              "response": 0.9965478203520439,
+              "shadowRMSE": 0.03387828144675181,
+              "movedMAE": 0.04006601946664059,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 2237,
+          "frames": {
+            "0": {
+              "rmse": 1.6785302245941556,
+              "localMAE": 1.229433563934925,
+              "quietMAE": 0.18835020397384925,
+              "response": 0.955957737082546,
+              "shadowRMSE": 0.02329573344382464,
+              "movedMAE": 0.0025047878628604156,
+              "instantShadowRMSE": 0.023681479022642317
+            },
+            "1": {
+              "rmse": 1.6658494010341633,
+              "localMAE": 1.2083890225466098,
+              "quietMAE": 0.17878097312087307,
+              "response": 0.9567116202137622,
+              "shadowRMSE": 0.020173757866505593,
+              "movedMAE": 0.0023960868961639473,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.6027080365642907,
+              "localMAE": 1.159157073494158,
+              "quietMAE": 0.1728885586498223,
+              "response": 0.9584752669106743,
+              "shadowRMSE": 0.016671287342203845,
+              "movedMAE": 0.001914463034686522,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.522844771569757,
+              "localMAE": 1.0936198170743006,
+              "quietMAE": 0.16737331717797388,
+              "response": 0.9608230221394267,
+              "shadowRMSE": 0.009808640067496398,
+              "movedMAE": 0.0011758203212310014,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.3246672744189583,
+              "localMAE": 0.9397715376436315,
+              "quietMAE": 0.14378265868783777,
+              "response": 0.9663343621344052,
+              "shadowRMSE": 0.007323626255729592,
+              "movedMAE": 0.0008289812929565266,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 1.1696682166196972,
+              "localMAE": 0.8275080785801321,
+              "quietMAE": 0.12024607848742411,
+              "response": 0.9703560001676736,
+              "shadowRMSE": 0.006614138347401687,
+              "movedMAE": 0.0007989684758465578,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 1.0442860599379662,
+              "localMAE": 0.7374497985121149,
+              "quietMAE": 0.10067478247138584,
+              "response": 0.9735821772991605,
+              "shadowRMSE": 0.007371908372791449,
+              "movedMAE": 0.0008886795146261735,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.8590121505126314,
+              "localMAE": 0.6037111991542968,
+              "quietMAE": 0.07817101346859735,
+              "response": 0.9783731239008435,
+              "shadowRMSE": 0.007033800735135619,
+              "movedMAE": 0.0009384462222703397,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.7296809608548179,
+              "localMAE": 0.5150057455496809,
+              "quietMAE": 0.06749527397273251,
+              "response": 0.9815508384390431,
+              "shadowRMSE": 0.008100535747543967,
+              "movedMAE": 0.0010112955147099912,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.5603570230745383,
+              "localMAE": 0.3959205058185941,
+              "quietMAE": 0.050584303908007805,
+              "response": 0.9858168545880069,
+              "shadowRMSE": 0.006365724867764276,
+              "movedMAE": 0.000753894681423223,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.4283581625869218,
+              "localMAE": 0.3005984650936983,
+              "quietMAE": 0.03704284565728054,
+              "response": 0.9892315965493353,
+              "shadowRMSE": 0.006814073903761476,
+              "movedMAE": 0.0008255980299368574,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.2314845327126184,
+              "localMAE": 0.15764519169670427,
+              "quietMAE": 0.01839144110518615,
+              "response": 0.9943526424004915,
+              "shadowRMSE": 0.006968494930669165,
+              "movedMAE": 0.0008074812021541127,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.10430246753814118,
+              "localMAE": 0.06678545530250567,
+              "quietMAE": 0.007566977770692812,
+              "response": 0.9976075302742828,
+              "shadowRMSE": 0.007211044854655672,
+              "movedMAE": 0.0008455701955045821,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "strip": 7,
+      "states": {
+        "on": {
+          "meanLuma": 15.697732361876902,
+          "rmsSD": 0.06297344712242497,
+          "over1SDPct": 0.0277295524691358,
+          "range5Pct": 0.0012056327160493826,
+          "p99SD": 0.35037490725517273,
+          "receiverPixels": 109864,
+          "shadowRMSE": 0.04042321681574004,
+          "shadowMAE": 0.01691637780151945,
+          "occludedPct": 43.24710551226972
+        },
+        "off": {
+          "meanLuma": 5.3786964149161705,
+          "rmsSD": 0.09335641619886859,
+          "over1SDPct": 0.03797743055555556,
+          "range5Pct": 0.0021098572530864196,
+          "p99SD": 0.41664108633995056,
+          "receiverPixels": 109864,
+          "shadowRMSE": 0.04338978279759158,
+          "shadowMAE": 0.027844785454753603,
+          "occludedPct": 81.29687613777034
+        },
+        "back": {
+          "meanLuma": 15.662034267841237,
+          "rmsSD": 0.07190016830873572,
+          "over1SDPct": 0.024112654320987654,
+          "range5Pct": 0.0015070408950617284,
+          "p99SD": 0.3624122440814972,
+          "receiverPixels": 109864,
+          "shadowRMSE": 0.04024865419659708,
+          "shadowMAE": 0.016976868030778927,
+          "occludedPct": 43.24710551226972
+        }
+      },
+      "darkening": 10.31903593597275,
+      "localDarkening": 30.562055254293547,
+      "changedPct": 30.084454571759263,
+      "recoveredRMSE": 0.4998174396901575,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 87556,
+          "frames": {
+            "0": {
+              "rmse": 2.3959472204812617,
+              "localMAE": 1.5834161246043623,
+              "quietMAE": 0.20588317158205094,
+              "response": 0.9485906231711717,
+              "shadowRMSE": 0.18393291779940665,
+              "movedMAE": 0.15569010442691678,
+              "instantShadowRMSE": 0.18178083582674417
+            },
+            "1": {
+              "rmse": 2.2263907641803233,
+              "localMAE": 1.4589283246924987,
+              "quietMAE": 0.1969603461689037,
+              "response": 0.9526324161760648,
+              "shadowRMSE": 0.14715211861567828,
+              "movedMAE": 0.12542853293758066,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 2.1000858503348776,
+              "localMAE": 1.3723859806569065,
+              "quietMAE": 0.19133765375056616,
+              "response": 0.9554422195543697,
+              "shadowRMSE": 0.1305758009563835,
+              "movedMAE": 0.11148514783128084,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.9919476316984965,
+              "localMAE": 1.3045038410996925,
+              "quietMAE": 0.18651006013914298,
+              "response": 0.95764617493806,
+              "shadowRMSE": 0.12120535002341055,
+              "movedMAE": 0.10356164744295794,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.672680488668074,
+              "localMAE": 1.0871358997756155,
+              "quietMAE": 0.16332534910873214,
+              "response": 0.9647035430123105,
+              "shadowRMSE": 0.0788993118834693,
+              "movedMAE": 0.06694045888756196,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 1.4626403143414686,
+              "localMAE": 0.9457657909501981,
+              "quietMAE": 0.14459566052448564,
+              "response": 0.9692934603966331,
+              "shadowRMSE": 0.06638928056614445,
+              "movedMAE": 0.05556503965810096,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 1.2959864507780419,
+              "localMAE": 0.832006583676442,
+              "quietMAE": 0.12761302982902914,
+              "response": 0.972986924081643,
+              "shadowRMSE": 0.05624506169751672,
+              "movedMAE": 0.0459102784151179,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 1.0657801003261742,
+              "localMAE": 0.67553212641293,
+              "quietMAE": 0.10372197645326849,
+              "response": 0.9780672401227318,
+              "shadowRMSE": 0.05009093980539305,
+              "movedMAE": 0.039956029703489764,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.9040315547471984,
+              "localMAE": 0.565815262084367,
+              "quietMAE": 0.08792327530587166,
+              "response": 0.9816294595135151,
+              "shadowRMSE": 0.047847597072209765,
+              "movedMAE": 0.03772894917565258,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.6842572110268587,
+              "localMAE": 0.42396395728117997,
+              "quietMAE": 0.06530427125207673,
+              "response": 0.9862350000716613,
+              "shadowRMSE": 0.04577807053417331,
+              "movedMAE": 0.03559620280520467,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.5238748263591587,
+              "localMAE": 0.3196222973771695,
+              "quietMAE": 0.04797896172761212,
+              "response": 0.9896227006448703,
+              "shadowRMSE": 0.04499690397676465,
+              "movedMAE": 0.0346279078934125,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.29940568667520545,
+              "localMAE": 0.1684711032049571,
+              "quietMAE": 0.024924725425187918,
+              "response": 0.9945301842675146,
+              "shadowRMSE": 0.04408423903201329,
+              "movedMAE": 0.03342391491655162,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.1540070427872194,
+              "localMAE": 0.07873051935627157,
+              "quietMAE": 0.010846182347513837,
+              "response": 0.9974438261208644,
+              "shadowRMSE": 0.04397490996487622,
+              "movedMAE": 0.033139013548070306,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 87497,
+          "frames": {
+            "0": {
+              "rmse": 1.6646732370480342,
+              "localMAE": 0.913966192545379,
+              "quietMAE": 0.171991359430539,
+              "response": 0.970248557784088,
+              "shadowRMSE": 0.10509628096608438,
+              "movedMAE": 0.0558329846560141,
+              "instantShadowRMSE": 0.1051153712583303
+            },
+            "1": {
+              "rmse": 1.5351824548342499,
+              "localMAE": 0.8318270921670801,
+              "quietMAE": 0.16661887498289776,
+              "response": 0.9729223511021605,
+              "shadowRMSE": 0.09099767737981398,
+              "movedMAE": 0.04814859922568997,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 1.4530217529374734,
+              "localMAE": 0.7785959535173979,
+              "quietMAE": 0.16231282128004576,
+              "response": 0.9746551319845831,
+              "shadowRMSE": 0.08074503586763582,
+              "movedMAE": 0.043656074939589444,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 1.3879403751213812,
+              "localMAE": 0.733265966518452,
+              "quietMAE": 0.1592841341423855,
+              "response": 0.976130714451251,
+              "shadowRMSE": 0.07496156085618316,
+              "movedMAE": 0.04064168587482151,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 1.1578996391964262,
+              "localMAE": 0.5907951302586942,
+              "quietMAE": 0.1423558687214901,
+              "response": 0.9807684274071647,
+              "shadowRMSE": 0.055550575644106606,
+              "movedMAE": 0.02903254447379044,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 1.0015425751655826,
+              "localMAE": 0.4942387912705362,
+              "quietMAE": 0.1286973584652851,
+              "response": 0.9839115309086036,
+              "shadowRMSE": 0.048460908340826975,
+              "movedMAE": 0.024447918815642875,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.8711714538513594,
+              "localMAE": 0.4180646587078152,
+              "quietMAE": 0.11552696418096968,
+              "response": 0.9863911524982988,
+              "shadowRMSE": 0.04397765252698295,
+              "movedMAE": 0.021250420794282143,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.6887466912003383,
+              "localMAE": 0.3157911241907657,
+              "quietMAE": 0.09557618902491277,
+              "response": 0.9897203622406493,
+              "shadowRMSE": 0.04122678031310681,
+              "movedMAE": 0.01908436857204524,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.5687337278520315,
+              "localMAE": 0.25054314260811356,
+              "quietMAE": 0.08394754933697347,
+              "response": 0.9918443155877145,
+              "shadowRMSE": 0.0406230908883326,
+              "movedMAE": 0.018762122590575872,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.419863417439073,
+              "localMAE": 0.1721497401761948,
+              "quietMAE": 0.06626018890557599,
+              "response": 0.9943961788859252,
+              "shadowRMSE": 0.04048281670622199,
+              "movedMAE": 0.018430559883425915,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.31841113179983277,
+              "localMAE": 0.12224042426655218,
+              "quietMAE": 0.05073262015862474,
+              "response": 0.996020827741028,
+              "shadowRMSE": 0.040143187006871854,
+              "movedMAE": 0.01823766822535478,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.18905205884728368,
+              "localMAE": 0.060642061962108806,
+              "quietMAE": 0.027580296747119704,
+              "response": 0.9980259786225847,
+              "shadowRMSE": 0.04035058134380008,
+              "movedMAE": 0.018368286542982813,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.10996867924756472,
+              "localMAE": 0.03031788173778083,
+              "quietMAE": 0.011978697807393066,
+              "response": 0.9990130918255101,
+              "shadowRMSE": 0.04038342111575117,
+              "movedMAE": 0.01828889626522686,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "strip": 5,
+      "states": {
+        "on": {
+          "meanLuma": 9.77528542747454,
+          "rmsSD": 0.0450026059609584,
+          "over1SDPct": 0.005425347222222222,
+          "range5Pct": 0.00030140817901234566,
+          "p99SD": 0.302495539188385,
+          "receiverPixels": 118725,
+          "shadowRMSE": 0.0454906019079025,
+          "shadowMAE": 0.02732631198981858,
+          "occludedPct": 75.70688566013898
+        },
+        "off": {
+          "meanLuma": 9.01547628862887,
+          "rmsSD": 0.02753603732770043,
+          "over1SDPct": 0.004521122685185185,
+          "range5Pct": 0.0,
+          "p99SD": 0.09205848723649979,
+          "receiverPixels": 118725,
+          "shadowRMSE": 0.0,
+          "shadowMAE": 0.0,
+          "occludedPct": 0.0
+        },
+        "back": {
+          "meanLuma": 9.774809814861257,
+          "rmsSD": 0.047449464096101075,
+          "over1SDPct": 0.009343653549382715,
+          "range5Pct": 0.0,
+          "p99SD": 0.31627312302589417,
+          "receiverPixels": 118725,
+          "shadowRMSE": 0.04557486932802023,
+          "shadowMAE": 0.027280614856519957,
+          "occludedPct": 75.65887555274796
+        }
+      },
+      "darkening": 0.759809138665246,
+      "localDarkening": 14.453790251161687,
+      "changedPct": 1.1393229166666665,
+      "recoveredRMSE": 0.17689391504048857,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 78668,
+          "frames": {
+            "0": {
+              "rmse": 0.5846704596420694,
+              "localMAE": 1.3320410356162087,
+              "quietMAE": 0.05296751835945724,
+              "response": 0.9080737421946597,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": 0.0
+            },
+            "1": {
+              "rmse": 0.5489023032726771,
+              "localMAE": 1.2922266384143204,
+              "quietMAE": 0.045885195158262615,
+              "response": 0.9108213966915438,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.5174000565709216,
+              "localMAE": 1.2594186406661436,
+              "quietMAE": 0.04229109197397075,
+              "response": 0.9130855284851118,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.48678141291092747,
+              "localMAE": 1.1982402959454155,
+              "quietMAE": 0.03925055343582419,
+              "response": 0.9173075427763608,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.4072998428060631,
+              "localMAE": 1.0165871237005506,
+              "quietMAE": 0.02962474883521503,
+              "response": 0.929843715383997,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.3420838981482849,
+              "localMAE": 0.8886450442451018,
+              "quietMAE": 0.022406676630917673,
+              "response": 0.9386732005617807,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.2992001242638936,
+              "localMAE": 0.7904202299517772,
+              "quietMAE": 0.01758859523112221,
+              "response": 0.945451850288163,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.232067673214277,
+              "localMAE": 0.6641983764689593,
+              "quietMAE": 0.014232922962650886,
+              "response": 0.9541626199519232,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.19564306837100623,
+              "localMAE": 0.563395145239811,
+              "quietMAE": 0.011017508385616798,
+              "response": 0.9611192103074863,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.14566604948017037,
+              "localMAE": 0.41993105613956694,
+              "quietMAE": 0.007606565210132129,
+              "response": 0.9710198939109284,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.10630667836207676,
+              "localMAE": 0.32455920215952333,
+              "quietMAE": 0.0050542264468173255,
+              "response": 0.9776016563356025,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.07384232902305755,
+              "localMAE": 0.15467639247536974,
+              "quietMAE": 0.0029885900941840613,
+              "response": 0.9893255376141523,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.044884285072915135,
+              "localMAE": 0.048047332054314516,
+              "quietMAE": 0.0016412359004715092,
+              "response": 0.9966841776527999,
+              "shadowRMSE": 0.0,
+              "movedMAE": 0.0,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 78569,
+          "frames": {
+            "0": {
+              "rmse": 0.8373799128732162,
+              "localMAE": 1.9070391242466276,
+              "quietMAE": 0.09674391172120729,
+              "response": 0.8664617106865662,
+              "shadowRMSE": 0.15183324578411608,
+              "movedMAE": 0.13394876581163928,
+              "instantShadowRMSE": 0.15150869202367104
+            },
+            "1": {
+              "rmse": 0.7674186341463781,
+              "localMAE": 1.7824386515945354,
+              "quietMAE": 0.0871420925299845,
+              "response": 0.8751867199189693,
+              "shadowRMSE": 0.128169216027218,
+              "movedMAE": 0.1136978604445217,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.7206859911219471,
+              "localMAE": 1.6786216370012395,
+              "quietMAE": 0.0807957034893508,
+              "response": 0.8824563906636077,
+              "shadowRMSE": 0.11290194475712814,
+              "movedMAE": 0.10035569445477463,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.680914007492595,
+              "localMAE": 1.596809307608024,
+              "quietMAE": 0.07632610840699336,
+              "response": 0.8881852078509493,
+              "shadowRMSE": 0.10133673847016837,
+              "movedMAE": 0.0902755196044838,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.5723684872854417,
+              "localMAE": 1.37258781213609,
+              "quietMAE": 0.06076651140092455,
+              "response": 0.9038860681804146,
+              "shadowRMSE": 0.07182813288029269,
+              "movedMAE": 0.06346715658072045,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.5035116564082297,
+              "localMAE": 1.2370585007642312,
+              "quietMAE": 0.04898365456830452,
+              "response": 0.9133763571641687,
+              "shadowRMSE": 0.057871686563490836,
+              "movedMAE": 0.05154345728605191,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.44654041623745194,
+              "localMAE": 1.1053200668758816,
+              "quietMAE": 0.04107765395652687,
+              "response": 0.9226011941770069,
+              "shadowRMSE": 0.05197989875731996,
+              "movedMAE": 0.04624060539143937,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.3588714526244071,
+              "localMAE": 0.917760738746199,
+              "quietMAE": 0.030107534201190556,
+              "response": 0.9357348270976789,
+              "shadowRMSE": 0.04747253909667365,
+              "movedMAE": 0.04239672748088066,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.30538532211579966,
+              "localMAE": 0.7795275717185288,
+              "quietMAE": 0.023580302114759057,
+              "response": 0.945414450560331,
+              "shadowRMSE": 0.04641775447073828,
+              "movedMAE": 0.04121472161909436,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.241859389473943,
+              "localMAE": 0.5926966660867923,
+              "quietMAE": 0.01652564321767581,
+              "response": 0.9584970765073985,
+              "shadowRMSE": 0.04606706041619957,
+              "movedMAE": 0.040945507864703315,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.19236660534339126,
+              "localMAE": 0.4766490226069455,
+              "quietMAE": 0.012037295791128971,
+              "response": 0.9666231834089943,
+              "shadowRMSE": 0.0462714122872534,
+              "movedMAE": 0.041221568643584776,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.12413678667225536,
+              "localMAE": 0.2723468134642909,
+              "quietMAE": 0.006443495434733769,
+              "response": 0.98092921791295,
+              "shadowRMSE": 0.04551250273560994,
+              "movedMAE": 0.04006878731791483,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.0727267066500557,
+              "localMAE": 0.10799235540723044,
+              "quietMAE": 0.0035146792110730407,
+              "response": 0.9924379556682106,
+              "shadowRMSE": 0.045644831767077676,
+              "movedMAE": 0.04002435856540111,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "strip": 2,
+      "states": {
+        "on": {
+          "meanLuma": 7.2082332710799815,
+          "rmsSD": 0.031170207329926265,
+          "over1SDPct": 0.011453510802469135,
+          "range5Pct": 0.00030140817901234566,
+          "p99SD": 0.09742554277181625,
+          "receiverPixels": 44473,
+          "shadowRMSE": 0.0002788642267830633,
+          "shadowMAE": 6.3329824503771955e-06,
+          "occludedPct": 0.0022485553032176825
+        },
+        "off": {
+          "meanLuma": 7.177545306922226,
+          "rmsSD": 0.02795230482595804,
+          "over1SDPct": 0.012357735339506173,
+          "range5Pct": 0.0,
+          "p99SD": 0.03537057340145111,
+          "receiverPixels": 44473,
+          "shadowRMSE": 0.0,
+          "shadowMAE": 0.0,
+          "occludedPct": 0.0
+        },
+        "back": {
+          "meanLuma": 7.203894629369713,
+          "rmsSD": 0.025615183760410973,
+          "over1SDPct": 0.009946469907407407,
+          "range5Pct": 0.00030140817901234566,
+          "p99SD": 0.0001068115234375,
+          "receiverPixels": 44473,
+          "shadowRMSE": 0.0002380765927776392,
+          "shadowMAE": 5.4971852215810715e-06,
+          "occludedPct": 0.0
+        }
+      },
+      "darkening": 0.030687964159552748,
+      "localDarkening": null,
+      "changedPct": 0.0,
+      "recoveredRMSE": 0.10418792713651195,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 0.12330934729743322,
+              "localMAE": null,
+              "quietMAE": 0.011161050285806632,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": 0.0
+            },
+            "1": {
+              "rmse": 0.11589553558081156,
+              "localMAE": null,
+              "quietMAE": 0.010926147241777342,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.11301074004124251,
+              "localMAE": null,
+              "quietMAE": 0.010735712869411398,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.1081171806659215,
+              "localMAE": null,
+              "quietMAE": 0.010490484746134008,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.09602304672805761,
+              "localMAE": null,
+              "quietMAE": 0.008903774817548156,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.0892105649721283,
+              "localMAE": null,
+              "quietMAE": 0.008495638111579861,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.08544822427231005,
+              "localMAE": null,
+              "quietMAE": 0.008680241474550623,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.0775772807040707,
+              "localMAE": null,
+              "quietMAE": 0.008042687489017054,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.07070181943290983,
+              "localMAE": null,
+              "quietMAE": 0.007298755009123637,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.060645811836646434,
+              "localMAE": null,
+              "quietMAE": 0.005941626374227724,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.05568929833978794,
+              "localMAE": null,
+              "quietMAE": 0.00507707742126845,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.0531752277238034,
+              "localMAE": null,
+              "quietMAE": 0.003895266841682733,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.04025595695458603,
+              "localMAE": null,
+              "quietMAE": 0.0021943252719974554,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 0.1121153728386428,
+              "localMAE": null,
+              "quietMAE": 0.00833152246900533,
+              "response": null,
+              "shadowRMSE": 0.0003648229458018094,
+              "movedMAE": null,
+              "instantShadowRMSE": 0.00043081306942256454
+            },
+            "1": {
+              "rmse": 0.1028592777384084,
+              "localMAE": null,
+              "quietMAE": 0.008067326273825693,
+              "response": null,
+              "shadowRMSE": 0.0003678448910642404,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.10018299465397691,
+              "localMAE": null,
+              "quietMAE": 0.00793851627550611,
+              "response": null,
+              "shadowRMSE": 0.00033763686641388887,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.09773334724480996,
+              "localMAE": null,
+              "quietMAE": 0.00781934630022304,
+              "response": null,
+              "shadowRMSE": 0.0002920226660330508,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.08831308468696591,
+              "localMAE": null,
+              "quietMAE": 0.007011991372137372,
+              "response": null,
+              "shadowRMSE": 0.0002622112065278091,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.08029683440127316,
+              "localMAE": null,
+              "quietMAE": 0.00639921282745701,
+              "response": null,
+              "shadowRMSE": 0.0002455506067621737,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.0737999903840011,
+              "localMAE": null,
+              "quietMAE": 0.005929648432725029,
+              "response": null,
+              "shadowRMSE": 0.000238183528561171,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.06455475488554209,
+              "localMAE": null,
+              "quietMAE": 0.005327545927426289,
+              "response": null,
+              "shadowRMSE": 0.00023028747575784818,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.05898054086154604,
+              "localMAE": null,
+              "quietMAE": 0.004903086071509709,
+              "response": null,
+              "shadowRMSE": 0.00023203553232589477,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.05166985832202933,
+              "localMAE": null,
+              "quietMAE": 0.0043779663075017095,
+              "response": null,
+              "shadowRMSE": 0.0002373521044240753,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.051921626815076796,
+              "localMAE": null,
+              "quietMAE": 0.004019312457098553,
+              "response": null,
+              "shadowRMSE": 0.00023685467830708007,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.050218236733825,
+              "localMAE": null,
+              "quietMAE": 0.002240298020749729,
+              "response": null,
+              "shadowRMSE": 0.00023685467830708007,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.036954450149810865,
+              "localMAE": null,
+              "quietMAE": 0.0014693675048642674,
+              "response": null,
+              "shadowRMSE": 0.00023685467830708007,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 11,
+      "strip": 1,
+      "states": {
+        "on": {
+          "meanLuma": 10.358871313460227,
+          "rmsSD": 0.05325974593952956,
+          "over1SDPct": 0.02923659336419753,
+          "range5Pct": 0.0060281635802469135,
+          "p99SD": 0.2950080633163452,
+          "receiverPixels": 191555,
+          "shadowRMSE": 0.0,
+          "shadowMAE": 0.0,
+          "occludedPct": 0.0
+        },
+        "off": {
+          "meanLuma": 10.350890751066936,
+          "rmsSD": 0.05471522000362893,
+          "over1SDPct": 0.03556616512345679,
+          "range5Pct": 0.00904224537037037,
+          "p99SD": 0.2768368124961853,
+          "receiverPixels": 0,
+          "shadowRMSE": null,
+          "shadowMAE": null,
+          "occludedPct": 0.0
+        },
+        "back": {
+          "meanLuma": 10.382293606983858,
+          "rmsSD": 0.05350010013789779,
+          "over1SDPct": 0.03616898148148148,
+          "range5Pct": 0.005425347222222222,
+          "p99SD": 0.27665477991104126,
+          "receiverPixels": 191555,
+          "shadowRMSE": 0.0,
+          "shadowMAE": 0.0,
+          "occludedPct": 0.0
+        }
+      },
+      "darkening": 0.007980562397365163,
+      "localDarkening": 3.3658342361450195,
+      "changedPct": 0.0006028163580246913,
+      "recoveredRMSE": 0.1264533879748964,
+      "phases": {
+        "off": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 1.0917819207964325,
+              "localMAE": 5.496588498353958,
+              "quietMAE": 0.1335974251578383,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "1": {
+              "rmse": 1.0259361853398954,
+              "localMAE": 5.0326888859272,
+              "quietMAE": 0.12427522966330737,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.9623306504463593,
+              "localMAE": 5.0326888859272,
+              "quietMAE": 0.11589865043165751,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.9010254800292815,
+              "localMAE": 5.0326888859272,
+              "quietMAE": 0.1079467460413894,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.6940279700539141,
+              "localMAE": 4.568788319826126,
+              "quietMAE": 0.08253416717365028,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.5609214229526487,
+              "localMAE": 3.747288703918457,
+              "quietMAE": 0.06554700571284686,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.47242097327207777,
+              "localMAE": 3.711188316345215,
+              "quietMAE": 0.05506294437561606,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.3483621276697224,
+              "localMAE": 2.783388137817383,
+              "quietMAE": 0.04111851314969472,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.26859916478373236,
+              "localMAE": 2.319488525390625,
+              "quietMAE": 0.032082205614363216,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.1826588073655229,
+              "localMAE": 1.749288558959961,
+              "quietMAE": 0.022026134247211886,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.13450373242705851,
+              "localMAE": 0.9277877807617188,
+              "quietMAE": 0.015933789149474884,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.09953723720386232,
+              "localMAE": 0.3575878143310547,
+              "quietMAE": 0.009963719584115382,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.07726220061063228,
+              "localMAE": 1.1444091796875e-05,
+              "quietMAE": 0.0070227589487526915,
+              "response": null,
+              "shadowRMSE": null,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        },
+        "back": {
+          "changedShadowPixels": 0,
+          "frames": {
+            "0": {
+              "rmse": 1.0792764607331957,
+              "localMAE": 3.1790995597839355,
+              "quietMAE": 0.1340961407769854,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": 0.0
+            },
+            "1": {
+              "rmse": 1.0039279391551073,
+              "localMAE": 3.6429991722106934,
+              "quietMAE": 0.12171689177248271,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "2": {
+              "rmse": 0.9278062134116435,
+              "localMAE": 4.0005998611450195,
+              "quietMAE": 0.1121359250172217,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "3": {
+              "rmse": 0.8641420644403423,
+              "localMAE": 3.606900215148926,
+              "quietMAE": 0.10393392528795402,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "7": {
+              "rmse": 0.6627640751588775,
+              "localMAE": 2.6429991722106934,
+              "quietMAE": 0.08018030275041275,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "11": {
+              "rmse": 0.5313182683713461,
+              "localMAE": 1.8214988708496094,
+              "quietMAE": 0.06499591048044627,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "15": {
+              "rmse": 0.441946093188678,
+              "localMAE": 1.3575997352600098,
+              "quietMAE": 0.055003647093598555,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "23": {
+              "rmse": 0.32515834764983687,
+              "localMAE": 1.2151999473571777,
+              "quietMAE": 0.0412845158913253,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "31": {
+              "rmse": 0.25127031324375887,
+              "localMAE": 0.4999995231628418,
+              "quietMAE": 0.03264557129676852,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "47": {
+              "rmse": 0.17551267527218642,
+              "localMAE": 0.4999995231628418,
+              "quietMAE": 0.02350386077201821,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "63": {
+              "rmse": 0.13720035733135177,
+              "localMAE": 0.39369964599609375,
+              "quietMAE": 0.017858765483361853,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "95": {
+              "rmse": 0.1021787745638023,
+              "localMAE": 0.03609943389892578,
+              "quietMAE": 0.01062971061228565,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            },
+            "127": {
+              "rmse": 0.07364411716726166,
+              "localMAE": 1.239776611328125e-05,
+              "quietMAE": 0.006952479998903181,
+              "response": null,
+              "shadowRMSE": 0.0,
+              "movedMAE": null,
+              "instantShadowRMSE": null
+            }
+          }
+        }
+      }
+    }
+  ]
+}

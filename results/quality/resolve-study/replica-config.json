@@ -1,0 +1,18 @@
+{
+  "tag": "replica",
+  "steps": 16000,
+  "batch": 12,
+  "side": 40,
+  "unroll": 12,
+  "hidden": [
+    16,
+    8
+  ],
+  "lr": 0.004,
+  "temporal": 0.42,
+  "edges": 0.18,
+  "detail": 0.9,
+  "seed": 9231,
+  "sharp": true,
+  "quick": false
+}

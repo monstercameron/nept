@@ -1,0 +1,3 @@
+# Install PyTorch first. See README.md for the tested build.
+numpy==2.5.5
+pillow==13.0.0

@@ -1,0 +1,188 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "current": {
+    "parity": {
+      "light": 1.1920928955078125e-7,
+      "room": 1.4901161193847656e-7,
+      "shadow": 1.1920928955078125e-7
+    },
+    "overall": {
+      "frames": 504,
+      "median": 5.439488,
+      "p95": 18.35008,
+      "overBudget": 28,
+      "meanBatchMs": 8.361767261904767,
+      "passes": {
+        "gather": 0.458752,
+        "estimate": 0.065536,
+        "impulse": 0,
+        "geometry": 0.786432,
+        "trace": 0.786432,
+        "reconstruct": 0.458752,
+        "composite": 0.32768,
+        "bloom": 0.196608,
+        "finish": 0.196608
+      }
+    },
+    "views": {
+      "home": {
+        "frames": 168,
+        "median": 5.439488,
+        "p95": 19.398656,
+        "overBudget": 11,
+        "meanBatchMs": 8.695913690476202,
+        "passes": {
+          "gather": 0.458752,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.851968,
+          "trace": 0.720896,
+          "reconstruct": 0.32768,
+          "composite": 0.32768,
+          "bloom": 0.196608,
+          "finish": 0.196608
+        }
+      },
+      "bench": {
+        "frames": 168,
+        "median": 5.636096,
+        "p95": 19.267584,
+        "overBudget": 10,
+        "meanBatchMs": 8.842108928571433,
+        "passes": {
+          "gather": 0.458752,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.720896,
+          "trace": 0.851968,
+          "reconstruct": 0.524288,
+          "composite": 0.32768,
+          "bloom": 0.196608,
+          "finish": 0.196608
+        }
+      },
+      "walk": {
+        "frames": 168,
+        "median": 5.24288,
+        "p95": 15.269888,
+        "overBudget": 7,
+        "meanBatchMs": 7.547279166666661,
+        "passes": {
+          "gather": 0.458752,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.524288,
+          "trace": 0.851968,
+          "reconstruct": 0.524288,
+          "composite": 0.32768,
+          "bloom": 0.131072,
+          "finish": 0.196608
+        }
+      }
+    }
+  },
+  "baseline": {
+    "parity": {
+      "light": 1.1920928955078125e-7,
+      "room": 1.4901161193847656e-7,
+      "shadow": 7.450580596923828e-8
+    },
+    "overall": {
+      "frames": 504,
+      "median": 15.335424,
+      "p95": 34.07872,
+      "overBudget": 184,
+      "meanBatchMs": 19.769031349206358,
+      "passes": {
+        "gather": 1.6384,
+        "estimate": 0.065536,
+        "impulse": 0,
+        "geometry": 0.786432,
+        "trace": 8.126464,
+        "reconstruct": 0.851968,
+        "composite": 0.32768,
+        "bloom": 0.131072,
+        "finish": 0.196608
+      }
+    },
+    "views": {
+      "home": {
+        "frames": 168,
+        "median": 14.7456,
+        "p95": 34.471936,
+        "overBudget": 52,
+        "meanBatchMs": 20.098473214285715,
+        "passes": {
+          "gather": 1.572864,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.98304,
+          "trace": 7.274496,
+          "reconstruct": 0.524288,
+          "composite": 0.32768,
+          "bloom": 0.131072,
+          "finish": 0.196608
+        }
+      },
+      "bench": {
+        "frames": 168,
+        "median": 15.335424,
+        "p95": 34.668544,
+        "overBudget": 66,
+        "meanBatchMs": 19.694096428571427,
+        "passes": {
+          "gather": 1.6384,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.720896,
+          "trace": 8.192,
+          "reconstruct": 0.98304,
+          "composite": 0.262144,
+          "bloom": 0.065536,
+          "finish": 0.196608
+        }
+      },
+      "walk": {
+        "frames": 168,
+        "median": 15.859712,
+        "p95": 33.09568,
+        "overBudget": 66,
+        "meanBatchMs": 19.514524404761925,
+        "passes": {
+          "gather": 1.6384,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.524288,
+          "trace": 8.912896,
+          "reconstruct": 0.98304,
+          "composite": 0.32768,
+          "bloom": 0.131072,
+          "finish": 0.196608
+        }
+      }
+    }
+  },
+  "images": {
+    "home": {
+      "rgbRmse": 0.06061589119556107,
+      "max": 5,
+      "changed": 11507
+    },
+    "bench": {
+      "rgbRmse": 0.048592919876664316,
+      "max": 4,
+      "changed": 11405
+    },
+    "walk": {
+      "rgbRmse": 0.15170498769711255,
+      "max": 5,
+      "changed": 75837
+    },
+    "shot": {
+      "rgbRmse": 0.14999356982102374,
+      "max": 5,
+      "changed": 72488
+    }
+  }
+}

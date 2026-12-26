@@ -1,0 +1,95 @@
+# Range image experiments
+
+Run these commands at the repository root with Node.js 26, native Dawn via `webgpu@0.6.2`, and Python with NumPy and Pillow. Neural training also uses CUDA PyTorch. On Windows, set `$env:PYTHON` to the interpreter for native image decoding. It checks the project and research virtual environments, an existing sibling NePT environment and then `python` on PATH. Run the Python scripts with the same interpreter.
+
+Raw clips, checkpoints, progress logs and native probes are local to `.research/range-quality`. They can take tens of gigabytes. Use a fresh tag when changing a renderer or capture configuration. The browser loads only the application source and its selected models. No reference image or clip is required for gameplay.
+
+## Basic comparisons
+
+```powershell
+node tools/range-proof.mjs home bench cleared shot aim reload walk
+node tools/quality/views.mjs gallery src/range/renderer.js still,near,carousel,reverse 1920 128
+node tools/quality/flicker.mjs stationary src/range/renderer.js still,near,rack,steel,lights 960 600
+node tools/quality/lamps.mjs response src/range/renderer.js - 11,7,14,16,4,18,28,46 768 180
+```
+
+Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original fixture test used 100 frames. The on/off pairs share pose, clock and ray phases. The fixture or prop's projected bounds plus a small margin are excluded. Percent residual is the remaining luma discrepancy divided by the current on/off signal on nearby affected surfaces. Off-screen or near-empty regions fail the test.
+
+## Screen reconstruction
+
+```powershell
+node tools/quality/capture.mjs dense-dev dev 768 36 3 6
+node tools/quality/capture.mjs trial-dev dev 768 36 1 0
+python tools/quality/score.py trial-dev dense-dev --snapshot 18
+```
+
+The final numeric arguments give scale per axis and ray grid width. The dense example shades nine subpixels with 36 rays for each applicable lobe. A zero grid selects live sparse reconstruction. The optional last argument selects a compatible renderer module. The score reports display RGB RMSE, the luma residual's temporal derivative, edge error, horizontal contrast relative to the dense image, lower-third error and outlier rate. An optional snapshot shows candidate, reference and a fourfold amplified absolute difference. Use `gpu_score.py` for larger captures. Check the available GPU memory first.
+
+`paths.mjs` defines the train, dev, holdout and stress splits. You can also pass a comma-separated list. Each ordinary replay starts with 48 warmup frames. Keep capture settings, surface solver and source assets the same between variants when isolating reconstruction. These dense images share the lighting model. Different internal resolutions also affect texture filtering, contact shading and bloom.
+
+## Independent surface integration
+
+```powershell
+node tools/quality/transport-probe.mjs dense-field src/range/renderer.js dense 4096 still 572903
+node tools/quality/transport-probe.mjs sparse-field src/range/renderer.js candidate 1200 still
+python tools/quality/transport-score.py dense-field sparse-field
+```
+
+This native-only probe skips rasterization and reads the solved irradiance directly. The dense path integrates every active vertex with an independent random stream. It discards early transient estimates before averaging. The result measures how well the sparse method tracks this particular recurrent transport equation.
+
+For a motion comparison, generate the independent lighting for each captured pose first. This example makes 25 snapshots over 96 simulation steps. The first 129 simulation frames are the lead-in. The runtime replay still renders every intervening frame.
+
+```powershell
+node tools/quality/transport-probe.mjs irr-walk-truth src/range/renderer.js dense-motion 96 walk 89371
+node tools/quality/transport-probe.mjs irr-walk-trial src/range/renderer.js motion 96 walk
+python tools/quality/transport-score.py irr-walk-truth irr-walk-trial
+$env:TRANSPORT_CLIPS='1'
+node tools/quality/capture.mjs dense-walk walk 960 25 3 8 src/range/renderer.js
+node tools/quality/capture.mjs trial-walk walk 960 25 1 0 src/range/renderer.js
+python tools/quality/score.py trial-walk dense-walk
+Remove-Item Env:TRANSPORT_CLIPS
+```
+
+The dense replay loads `irr-<path>-truth` and bypasses the ordinary gather and prediction dispatches. Use `TRANSPORT_STRIDE=1` at probe time and 96 frames for both captures to score every frame with `motion-score.py trial-walk --reference dense-walk`. Each extra pose needs a separate dense solve. Set `TRANSPORT_REPEATS` to change the default 192 iterations. The controlled sliding bottle and removal are native tests only.
+
+For long stationary accuracy, create a `dense` field named `irr-<path>-stationary` for each frozen pose. Set `STATIC_CLIPS=1`, capture a single dense image and 16 sparse snapshots with otherwise matching dimensions, then run `python tools/quality/settled.py <trial> <truth>`. Clear the environment variable afterward.
+
+## Neural experiments
+
+`LEGACY_REFLECTIONS=1` selects the shared room model. `DISABLE_RESOLVE=1` selects the earlier handcrafted display filter. The native tools also accept explicit `REFLECTION_NET` and `RESOLVE_NET` paths for compatible checkpoints. Clear these variables between experiments. The reconstruction and training reports identify which lighting and sampling version supplied the data.
+
+```powershell
+node tools/quality/reflections.mjs refl-train train 768 48 192
+node tools/quality/reflections.mjs refl-dev dev 768 36 256
+python tools/quality/reflection_study.py --only balanced
+```
+
+For the original display study, generate training inputs with `training.mjs inputs train 768 48` and `training.mjs dev-inputs dev 768 36`. Generate matching dense captures named `training-ref` and `reference` with scale 3 and grid 6. Run `python tools/quality/study.py --only bilinear`. Running these steps with the current renderer generates fresh samples. The first display study used an earlier lighting calibration.
+
+For the signed subpixel experiment, set `DIRECTIONAL_INPUTS=1`, generate `edges-train` and `edges-dev` with 36 frames each, and capture the dense targets `edges-train-ref` and `edges-dev-ref`. Clear the variable before running `python tools/quality/directional-study.py`. The study scripts reuse completed reports. Move the corresponding local reports and checkpoints to an archive before starting a new run with the same trial names.
+
+## Reading the archive
+
+- `results/quality/lighting` contains scene-wide coefficient calibration and native views.
+- `results/quality/resolve-study` and `reflection-study` contain model settings and development results.
+- `results/quality/transport` contains static, moving, causal and image measurements. The main animated comparison is `measurements/field-lit.json` against `measurements/field-screen1.json`. The `drift` folder contains five-view stationary runs under those same short names.
+- `DEVLOG.md` lists the changes, choices, rejected trials and limitations. GPU timestamps exclude the browser compositor. Benchmark separately from training or other rendering work.
+
+## Controlled network and lighting tests
+
+Use different tags for each run. Set `PYTHON` to an interpreter with NumPy and Pillow. Close other GPU tasks when timing. The CPU and GPU clocks can vary during a run.
+
+```powershell
+python tools/quality/ablate.py my-ablation
+node tools/quality/paired.mjs my-pair 1920 60 fixed
+node tools/quality/paired.mjs my-second-pair 1920 60 analytic
+node tools/quality/outages.mjs cuts src/range/renderer.js 768 192 all
+python tools/quality/outage-score.py cuts
+node --jitless tools/quality/cloth.mjs cloth-test 390 2 60 5
+$env:TOUR_PROFILE='1'
+node tools/quality/tour.mjs my-tour 60 1920
+```
+
+The ablation builds independent dense lighting for 25 poses on each of four paths. Reconstruction uses a double-resolution reference with a 4 × 4 sample grid. The sparse arms preserve the camera path and rays, changing only the neural or hand-written filters. The paired tour shares one Jolt trajectory, alternates 60-frame blocks between renderers and discards the first block. Compare times within each pair.
+
+The outage test holds poses still and measures the switch and recovery against settled lighting. Restoration is only for measurement. The live tour restores power at reset. The cloth test uses `--jitless` to avoid an observed Node 26 ARM64 native crash. All data stays under `.research/` until explicitly copied to `results/`.

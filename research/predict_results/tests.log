@@ -1,0 +1,32 @@
+test_no_interpenetration (test_cornell.MaterialTests.test_no_interpenetration) ... ok
+test_transport_and_parallel_camera_rays (test_cornell.MaterialTests.test_transport_and_parallel_camera_rays) ... ok
+test_dimensions (test_hd.HDTests.test_dimensions) ... ok
+test_wide_queue_and_reprojection (test_hd.HDTests.test_wide_queue_and_reprojection) ... ok
+test_adaptive_camera (test_motion_model.MotionModelTests.test_adaptive_camera) ... ok
+test_fixed_point (test_motion_model.MotionModelTests.test_fixed_point) ... ok
+test_substeps (test_motion_model.MotionModelTests.test_substeps) ... ok
+test_closed_paths_and_contacts (test_moving_objects.MotionTests.test_closed_paths_and_contacts) ... ok
+test_lamp_matches_previous_sequence (test_moving_objects.MotionTests.test_lamp_matches_previous_sequence) ... ok
+test_flux_and_reference (test_nept.Checks.test_flux_and_reference) ... ok
+test_geometry (test_nept.Checks.test_geometry) ... ok
+test_paired_sampling_and_gradients (test_nept.Checks.test_paired_sampling_and_gradients) ... ok
+test_uniform_room (test_nept.Checks.test_uniform_room) ... ok
+test_motion_bounds_and_clearance (test_orbital.BayGeometry.test_motion_bounds_and_clearance) ... ok
+test_moving_ellipsoids_and_light (test_orbital.BayRender.test_moving_ellipsoids_and_light) ... ok
+test_refresh_and_inference (test_predict.PredictTests.test_refresh_and_inference) ... ok
+test_motion_and_light_cut (test_reconstruction.ReconstructionTests.test_motion_and_light_cut) ... ok
+test_no_history_across_edges_or_reset (test_reconstruction.ReconstructionTests.test_no_history_across_edges_or_reset) ... ok
+test_packed_predictor_and_motion_budget (test_reconstruction.ReconstructionTests.test_packed_predictor_and_motion_budget) ... ok
+test_jumps_partial_motion_and_fallback (test_selective.SelectiveTests.test_jumps_partial_motion_and_fallback) ... ok
+test_stationary_reflector_changed (test_selective.SelectiveTests.test_stationary_reflector_changed) ... ok
+test_grid (test_shapes.ShapeTests.test_grid) ... ok
+test_packed_scores_and_cached_camera (test_shapes.ShapeTests.test_packed_scores_and_cached_camera) ... ok
+test_fixed_point_remains_still (test_temporal.TemporalChecks.test_fixed_point_remains_still) ... ok
+test_fused_update (test_temporal.TemporalChecks.test_fused_update) ... ok
+test_reference_interpolation (test_temporal.TemporalChecks.test_reference_interpolation) ... ok
+test_reset_and_nonnegative_prediction (test_temporal.TemporalChecks.test_reset_and_nonnegative_prediction) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 6.664s
+
+OK

@@ -1,0 +1,389 @@
+{
+  "summary": {
+    "tag": "gpu-lamp-v1",
+    "rate": 60,
+    "width": 1920,
+    "height": 1080,
+    "drawn": 3601,
+    "clothSteps": 3601,
+    "laps": 1,
+    "seconds": 196.3630257,
+    "maxTurn": 1.8545396479551641,
+    "maxTurnAt": 50.416666666666664,
+    "wall": 0.37003306296016136,
+    "clothShots": 2,
+    "fired": 29,
+    "onTarget": 29,
+    "misses": []
+  },
+  "all": {
+    "frames": 3570,
+    "total": {
+      "mean": 47.4907,
+      "median": 43.25376,
+      "p95": 90.177536
+    },
+    "cloth": {
+      "mean": 2.5798,
+      "median": 0.458752,
+      "p95": 17.170432
+    },
+    "beamDepth": {
+      "mean": 0.3943,
+      "median": 0.196608,
+      "p95": 0.524288
+    },
+    "gather": {
+      "mean": 1.7056,
+      "median": 1.703936,
+      "p95": 2.097152
+    },
+    "estimate": {
+      "mean": 0.5783,
+      "median": 0.131072,
+      "p95": 0.196608
+    },
+    "impulse": {
+      "mean": 0.0044,
+      "median": 0,
+      "p95": 0
+    },
+    "geometry": {
+      "mean": 11.2215,
+      "median": 7.53664,
+      "p95": 30.539776
+    },
+    "trace": {
+      "mean": 1.2274,
+      "median": 1.114112,
+      "p95": 2.031616
+    },
+    "reconstruct": {
+      "mean": 0.9323,
+      "median": 0.262144,
+      "p95": 1.703936
+    },
+    "composite": {
+      "mean": 5.1616,
+      "median": 1.31072,
+      "p95": 23.527424
+    },
+    "bloom": {
+      "mean": 0.4507,
+      "median": 0.32768,
+      "p95": 0.720896
+    },
+    "finish": {
+      "mean": 0.617,
+      "median": 0.262144,
+      "p95": 0.458752
+    },
+    "temporal": {
+      "mean": 1.6002,
+      "median": 0.524288,
+      "p95": 9.240576
+    },
+    "present": {
+      "mean": 0.2086,
+      "median": 0.065536,
+      "p95": 0.131072
+    },
+    "overBudgetPct": 90.17
+  },
+  "events": {
+    "frames": 12,
+    "total": {
+      "mean": 80.6093,
+      "median": 69.926912,
+      "p95": 101.384192
+    },
+    "cloth": {
+      "mean": 4.948,
+      "median": 0.524288,
+      "p95": 17.956864
+    },
+    "beamDepth": {
+      "mean": 0.9066,
+      "median": 0.131072,
+      "p95": 0.720896
+    },
+    "gather": {
+      "mean": 13.7462,
+      "median": 10.48576,
+      "p95": 25.624576
+    },
+    "estimate": {
+      "mean": 0.1038,
+      "median": 0.131072,
+      "p95": 0.131072
+    },
+    "impulse": {
+      "mean": 0.0273,
+      "median": 0,
+      "p95": 0.131072
+    },
+    "geometry": {
+      "mean": 17.8968,
+      "median": 17.825792,
+      "p95": 30.081024
+    },
+    "trace": {
+      "mean": 1.3216,
+      "median": 1.376256,
+      "p95": 1.769472
+    },
+    "reconstruct": {
+      "mean": 1.6384,
+      "median": 0.32768,
+      "p95": 8.257536
+    },
+    "composite": {
+      "mean": 12.3645,
+      "median": 6.684672,
+      "p95": 28.83584
+    },
+    "bloom": {
+      "mean": 0.568,
+      "median": 0.65536,
+      "p95": 0.720896
+    },
+    "finish": {
+      "mean": 0.2785,
+      "median": 0.262144,
+      "p95": 0.32768
+    },
+    "temporal": {
+      "mean": 1.622,
+      "median": 0.524288,
+      "p95": 0.720896
+    },
+    "present": {
+      "mean": 0.071,
+      "median": 0.065536,
+      "p95": 0.065536
+    },
+    "overBudgetPct": 100
+  },
+  "flashlight": {
+    "frames": 2472,
+    "total": {
+      "mean": 45.603,
+      "median": 40.239104,
+      "p95": 88.932352
+    },
+    "cloth": {
+      "mean": 2.6123,
+      "median": 0.458752,
+      "p95": 17.760256
+    },
+    "beamDepth": {
+      "mean": 0.5651,
+      "median": 0.262144,
+      "p95": 0.65536
+    },
+    "gather": {
+      "mean": 1.5157,
+      "median": 1.507328,
+      "p95": 1.900544
+    },
+    "estimate": {
+      "mean": 0.5929,
+      "median": 0.131072,
+      "p95": 0.32768
+    },
+    "impulse": {
+      "mean": 0.0048,
+      "median": 0,
+      "p95": 0
+    },
+    "geometry": {
+      "mean": 10.741,
+      "median": 6.88128,
+      "p95": 30.539776
+    },
+    "trace": {
+      "mean": 1.2005,
+      "median": 1.114112,
+      "p95": 1.96608
+    },
+    "reconstruct": {
+      "mean": 0.9028,
+      "median": 0.262144,
+      "p95": 1.703936
+    },
+    "composite": {
+      "mean": 5.0302,
+      "median": 1.31072,
+      "p95": 23.26528
+    },
+    "bloom": {
+      "mean": 0.4554,
+      "median": 0.393216,
+      "p95": 0.786432
+    },
+    "finish": {
+      "mean": 0.6123,
+      "median": 0.262144,
+      "p95": 0.589824
+    },
+    "temporal": {
+      "mean": 1.6271,
+      "median": 0.524288,
+      "p95": 9.895936
+    },
+    "present": {
+      "mean": 0.1914,
+      "median": 0.065536,
+      "p95": 0.131072
+    },
+    "overBudgetPct": 87.46
+  },
+  "day": {
+    "frames": 1086,
+    "total": {
+      "mean": 51.4216,
+      "median": 49.020928,
+      "p95": 91.881472
+    },
+    "cloth": {
+      "mean": 2.4796,
+      "median": 0.393216,
+      "p95": 16.646144
+    },
+    "beamDepth": {
+      "mean": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "gather": {
+      "mean": 2.0048,
+      "median": 1.96608,
+      "p95": 2.162688
+    },
+    "estimate": {
+      "mean": 0.5503,
+      "median": 0.131072,
+      "p95": 0.196608
+    },
+    "impulse": {
+      "mean": 0.0031,
+      "median": 0,
+      "p95": 0
+    },
+    "geometry": {
+      "mean": 12.2414,
+      "median": 10.15808,
+      "p95": 30.670848
+    },
+    "trace": {
+      "mean": 1.2874,
+      "median": 1.179648,
+      "p95": 2.162688
+    },
+    "reconstruct": {
+      "mean": 0.9917,
+      "median": 0.32768,
+      "p95": 1.245184
+    },
+    "composite": {
+      "mean": 5.3811,
+      "median": 1.31072,
+      "p95": 23.724032
+    },
+    "bloom": {
+      "mean": 0.4387,
+      "median": 0.32768,
+      "p95": 0.720896
+    },
+    "finish": {
+      "mean": 0.6316,
+      "median": 0.262144,
+      "p95": 0.393216
+    },
+    "temporal": {
+      "mean": 1.5386,
+      "median": 0.524288,
+      "p95": 8.323072
+    },
+    "present": {
+      "mean": 0.2493,
+      "median": 0.065536,
+      "p95": 0.131072
+    },
+    "overBudgetPct": 96.22
+  },
+  "muzzle": {
+    "frames": 145,
+    "total": {
+      "mean": 51.9886,
+      "median": 50.266112,
+      "p95": 91.553792
+    },
+    "cloth": {
+      "mean": 3.1258,
+      "median": 0.458752,
+      "p95": 17.629184
+    },
+    "beamDepth": {
+      "mean": 0.2662,
+      "median": 0.196608,
+      "p95": 0.458752
+    },
+    "gather": {
+      "mean": 1.863,
+      "median": 1.703936,
+      "p95": 2.097152
+    },
+    "estimate": {
+      "mean": 0.4637,
+      "median": 0.131072,
+      "p95": 0.196608
+    },
+    "impulse": {
+      "mean": 0.1076,
+      "median": 0.065536,
+      "p95": 0.262144
+    },
+    "geometry": {
+      "mean": 11.3888,
+      "median": 9.568256,
+      "p95": 29.81888
+    },
+    "trace": {
+      "mean": 1.2221,
+      "median": 1.048576,
+      "p95": 1.900544
+    },
+    "reconstruct": {
+      "mean": 1.666,
+      "median": 0.262144,
+      "p95": 9.764864
+    },
+    "composite": {
+      "mean": 5.1502,
+      "median": 1.114112,
+      "p95": 25.165824
+    },
+    "bloom": {
+      "mean": 0.447,
+      "median": 0.32768,
+      "p95": 0.720896
+    },
+    "finish": {
+      "mean": 0.6093,
+      "median": 0.262144,
+      "p95": 0.393216
+    },
+    "temporal": {
+      "mean": 1.4983,
+      "median": 0.524288,
+      "p95": 8.388608
+    },
+    "present": {
+      "mean": 0.1605,
+      "median": 0.065536,
+      "p95": 0.065536
+    },
+    "overBudgetPct": 93.79
+  }
+}

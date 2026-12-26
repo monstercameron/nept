@@ -1,0 +1,9 @@
+# Keep recorded evidence byte for byte so the manifest hashes stay valid.
+runs/** -text whitespace=cr-at-eol
+*.json -text whitespace=cr-at-eol
+*.csv -text whitespace=cr-at-eol
+*.log -text whitespace=cr-at-eol
+*.cmd -text whitespace=cr-at-eol
+*.html -text whitespace=cr-at-eol
+*.pt binary
+*.mp4 binary

@@ -1,0 +1,12 @@
+{
+  "name": "lookA",
+  "renderer": "node_modules/range-profile/quality-look/src/range/renderer.js",
+  "width": 640,
+  "frames": 42,
+  "generations": 60,
+  "population": 20,
+  "scale": 0.32,
+  "reg": 0.62,
+  "seed": 7731,
+  "initial": null
+}

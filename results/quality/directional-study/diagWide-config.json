@@ -1,0 +1,20 @@
+{
+  "tag": "diagWide",
+  "steps": 16000,
+  "batch": 12,
+  "side": 40,
+  "unroll": 12,
+  "hidden": [
+    32,
+    16
+  ],
+  "lr": 0.004,
+  "temporal": 0.42,
+  "edges": 0.18,
+  "detail": 1.25,
+  "seed": 776,
+  "sharp": false,
+  "quick": false,
+  "directional": true,
+  "dataset": "edges"
+}

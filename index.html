@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>NePT · WebGPU</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="left">
+        <svg viewBox="0 0 32 32">
+          <path
+            d="M16 2 29 9.5 29 22.5 16 30 3 22.5 3 9.5Z M3 9.5 16 17 29 9.5 M16 17v13 M3 22.5 16 2 29 22.5Z"
+          /></svg
+        ><strong>NePT</strong><span id="device">WebGPU</span>
+      </div>
+      <div class="chooser">
+        <button id="prev" aria-label="Previous scene">
+          <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <select id="scene" aria-label="Scene"></select>
+        <button id="next" aria-label="Next scene">
+          <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+      </div>
+      <div class="right">
+        <button id="play">
+          <svg viewBox="0 0 24 24">
+            <path class="stop" d="M8 5v14M16 5v14" stroke-width="3" />
+            <path class="start" d="M7 4v16l13-8Z" />
+          </svg>
+        </button>
+        <button id="home" title="Reset camera (R)" aria-label="Reset camera">
+          <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6" /></svg>
+        </button>
+        <button id="full" title="Fullscreen" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" /></svg>
+        </button>
+      </div>
+    </header>
+    <main id="stage">
+      <canvas id="screen" aria-label="Interactive scene"></canvas>
+      <div class="stats">
+        <span><b id="fps">–</b> <small>FPS</small></span
+        ><span id="ms">Timing…</span>
+      </div>
+      <div id="status" role="status">Compiling WebGPU shaders…</div>
+      <details id="checks">
+        <summary>Render checks</summary>
+        <section>
+          <h3>Live</h3>
+          <div id="parityCheck">Checking networks…</div>
+          <div id="fpsCheck">Measuring FPS…</div>
+          <h3>Saved GPU tests · Off → TAA + denoise</h3>
+          <div id="recorded"></div>
+          <p>
+            Pass if both average brightness change and the share of pixels changing by more than 5/255 fall.
+            Motion counts too.
+          </p>
+        </section>
+      </details>
+    </main>
+    <footer>
+      <div class="row">
+        <label
+          >Renderer<select id="mode">
+            <option value="0">NePT neural</option>
+            <option value="1">Fixed blend</option>
+            <option value="2">Full sampling</option>
+            <option value="3">Screen-space</option>
+            <option value="4">Path reference</option>
+          </select></label
+        >
+        <label
+          >Reflections<select id="pattern">
+            <option value="0">Full</option>
+            <option value="1" selected>Half</option>
+            <option value="2">Quarter</option>
+          </select></label
+        >
+        <label
+          >Stabilization<select
+            id="filter"
+            title="Temporal anti-aliasing with optional edge-aware reflection denoising"
+          >
+            <option value="0">Off</option>
+            <option value="1">TAA</option>
+            <option value="2" selected>TAA + denoise</option>
+          </select></label
+        >
+        <label
+          >View<select id="layer">
+            <option value="0">Beauty</option>
+            <option value="3">Unlit</option>
+            <option value="1">Normals</option>
+            <option value="2">Ray coverage</option>
+          </select></label
+        >
+        <label
+          >Resolution<select id="size">
+            <option value="0">Fit window</option>
+            <option value="960">540p</option>
+            <option value="1280">720p</option>
+            <option value="1920">1080p</option>
+            <option value="2560">1440p</option>
+          </select></label
+        >
+        <label class="exposure"
+          >Exposure<input id="exposure" type="range" min=".1" max="2.5" value=".91" step=".01" /><span id="ev"
+            >0.91</span
+          ></label
+        >
+      </div>
+      <div class="statline">
+        <span id="explain"></span><span id="dimensions"></span><span id="triangles"></span
+        ><span class="tips">Drag to orbit · Scroll to zoom · R to reset</span>
+      </div>
+    </footer>
+    <script type="module" src="/src/entry.js"></script>
+  </body>
+</html>

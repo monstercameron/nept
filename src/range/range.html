@@ -1,0 +1,73 @@
+<canvas id="world" tabindex="0" aria-label="First person shooting gallery"></canvas>
+<canvas id="effects" aria-hidden="true"></canvas>
+<nav class="tools">
+  <a href="./?lab" title="Return to NePT renderer lab" aria-label="NePT renderer lab"
+    ><svg viewBox="0 0 32 32">
+      <path
+        d="M16 2 29 9.5 29 22.5 16 30 3 22.5 3 9.5Z M3 9.5 16 17 29 9.5 M16 17v13 M3 22.5 16 2 29 22.5Z"
+      /></svg
+  ></a>
+  <button id="reset" aria-label="Reset range" title="Reset range (X)">
+    <svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6" /></svg>
+  </button>
+  <button id="audio" aria-label="Toggle sound" title="Toggle sound (K)">
+    <svg viewBox="0 0 24 24">
+      <path d="M3 9v6h4l6 5V4L7 9H3Z" />
+      <path class="soundOn" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+      <path class="soundOff" d="m16 9 6 6m0-6-6 6" />
+    </svg>
+  </button>
+  <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen (F)">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" /></svg>
+  </button>
+</nav>
+<aside
+  id="monitor"
+  title="Frame intervals over the last 144 frames. Amber marks frames slower than 60 FPS. Press H to hide."
+>
+  <div class="backend"><span>NePT</span> WebGPU · WGSL</div>
+  <div class="reading"><strong data-fps>—</strong> FPS <span data-ms>— ms</span></div>
+  <div class="plot">
+    <canvas aria-label="Frame time history in milliseconds" width="308" height="72"></canvas
+    ><small data-budget>16.7</small>
+  </div>
+</aside>
+<div id="hud">
+  <span class="points"
+    ><svg viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 1v5m0 12v5M1 12h5m12 0h5" /></svg
+    ><b id="points">0</b><b id="combo"></b
+  ></span>
+  <span
+    ><svg viewBox="0 0 24 24">
+      <circle cx="12" cy="14" r="8" />
+      <path d="M10 2h4m-2 0v4m0 3v5l3 2m3-8 2-2" /></svg
+    ><b id="timer">00:00</b></span
+  >
+  <span
+    ><svg viewBox="0 0 24 24" class="ammo"><path d="M5 20V7l2-4 2 4v13zm10 0V7l2-4 2 4v13z" /></svg
+    ><b id="ammo">15</b><i>/</i><b id="reserve">60</b></span
+  >
+</div>
+<div id="moon" hidden>Moon gravity</div>
+<div id="note" hidden></div>
+<div id="instructions" hidden>
+  <button id="start">Enter range</button>
+  <button id="watch" hidden>Watch tour</button>
+  <span><kbd>WASD</kbd> Move</span><span><kbd>LMB</kbd> Fire</span><span><kbd>RMB</kbd> Aim</span
+  ><span><kbd>R</kbd> Reload</span>
+  <details>
+    <summary>Controls</summary>
+    <div class="bindings">
+      <span><kbd>Shift</kbd> Sprint</span><span><kbd>Ctrl / C</kbd> Crouch</span>
+      <span><kbd>Space</kbd> Jump</span><span><kbd>G</kbd> Grenade</span>
+      <span><kbd>L</kbd> Flashlight</span>
+      <span><kbd>T</kbd> Push</span><span><kbd>V</kbd> Moon gravity</span>
+      <span><kbd>[ ]</kbd> Mouse speed</span><span><kbd>X</kbd> Reset</span> <span><kbd>K</kbd> Sound</span
+      ><span><kbd>Esc</kbd> Pause</span>
+    </div>
+  </details>
+</div>
+<div id="loading">Loading Range 20…</div>

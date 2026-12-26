@@ -1,0 +1,20 @@
+{
+  "tag": "diagFlow",
+  "steps": 16000,
+  "batch": 12,
+  "side": 40,
+  "unroll": 12,
+  "hidden": [
+    16,
+    8
+  ],
+  "lr": 0.004,
+  "temporal": 0.95,
+  "edges": 0.18,
+  "detail": 1.4,
+  "seed": 776,
+  "sharp": false,
+  "quick": false,
+  "directional": true,
+  "dataset": "edges"
+}

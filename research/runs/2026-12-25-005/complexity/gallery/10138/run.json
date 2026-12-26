@@ -1,0 +1,224 @@
+{
+  "seed": 10138,
+  "layout": "gallery",
+  "patches": 150016,
+  "misses": 18,
+  "setup_ms": 203.16540002822876,
+  "ref_ms": 3655.726000070572,
+  "ref_iterations": 32,
+  "ref_camera_percent": 1.201032381504774,
+  "max_residual": 7.450580596923828e-07,
+  "methods": {
+    "uniform": {
+      "curve": [
+        {
+          "step": 1,
+          "patch_percent": 18.013589084148407,
+          "camera_percent": 14.985854923725128
+        },
+        {
+          "step": 2,
+          "patch_percent": 9.827730059623718,
+          "camera_percent": 9.8524808883667
+        },
+        {
+          "step": 3,
+          "patch_percent": 4.887639358639717,
+          "camera_percent": 4.6928055584430695
+        },
+        {
+          "step": 4,
+          "patch_percent": 2.8822047635912895,
+          "camera_percent": 3.156280145049095
+        },
+        {
+          "step": 5,
+          "patch_percent": 1.6410956159234047,
+          "camera_percent": 2.040334977209568
+        },
+        {
+          "step": 6,
+          "patch_percent": 0.9964277967810631,
+          "camera_percent": 1.5896202996373177
+        },
+        {
+          "step": 7,
+          "patch_percent": 0.6006429437547922,
+          "camera_percent": 1.3607870787382126
+        },
+        {
+          "step": 8,
+          "patch_percent": 0.3737743943929672,
+          "camera_percent": 1.266991626471281
+        },
+        {
+          "step": 9,
+          "patch_percent": 0.2337045269086957,
+          "camera_percent": 1.2290867045521736
+        },
+        {
+          "step": 10,
+          "patch_percent": 0.14932261547073722,
+          "camera_percent": 1.2126420624554157
+        },
+        {
+          "step": 11,
+          "patch_percent": 0.0964456528890878,
+          "camera_percent": 1.206374168395996
+        },
+        {
+          "step": 12,
+          "patch_percent": 0.06345362053252757,
+          "camera_percent": 1.2033921666443348
+        }
+      ],
+      "ms": []
+    },
+    "frozen": {
+      "curve": [
+        {
+          "step": 1,
+          "patch_percent": 21.559347212314606,
+          "camera_percent": 18.185217678546906
+        },
+        {
+          "step": 2,
+          "patch_percent": 8.039596676826477,
+          "camera_percent": 8.13104584813118
+        },
+        {
+          "step": 3,
+          "patch_percent": 3.774450346827507,
+          "camera_percent": 3.697996214032173
+        },
+        {
+          "step": 4,
+          "patch_percent": 1.7987949773669243,
+          "camera_percent": 2.1698543801903725
+        },
+        {
+          "step": 5,
+          "patch_percent": 0.9049675427377224,
+          "camera_percent": 1.4978456310927868
+        },
+        {
+          "step": 6,
+          "patch_percent": 0.46932846307754517,
+          "camera_percent": 1.2907138094305992
+        },
+        {
+          "step": 7,
+          "patch_percent": 0.2554626436904073,
+          "camera_percent": 1.2297816574573517
+        },
+        {
+          "step": 8,
+          "patch_percent": 0.14527600724250078,
+          "camera_percent": 1.2094329111278057
+        },
+        {
+          "step": 9,
+          "patch_percent": 0.08523178403265774,
+          "camera_percent": 1.2044988572597504
+        },
+        {
+          "step": 10,
+          "patch_percent": 0.05179352592676878,
+          "camera_percent": 1.2021558359265327
+        },
+        {
+          "step": 11,
+          "patch_percent": 0.03184164525009692,
+          "camera_percent": 1.201596762984991
+        },
+        {
+          "step": 12,
+          "patch_percent": 0.020003873214591295,
+          "camera_percent": 1.2012540362775326
+        }
+      ],
+      "ms": [
+        130.2727000117302,
+        127.78470003604889,
+        133.4235000014305,
+        131.66299998760223,
+        126.47890001535416,
+        126.48820000886917
+      ],
+      "median_ms": 129.02870002388954
+    },
+    "nept": {
+      "curve": [
+        {
+          "step": 1,
+          "patch_percent": 21.119356155395508,
+          "camera_percent": 17.74064600467682
+        },
+        {
+          "step": 2,
+          "patch_percent": 7.409302145242691,
+          "camera_percent": 7.653649151325226
+        },
+        {
+          "step": 3,
+          "patch_percent": 3.111349232494831,
+          "camera_percent": 3.302599862217903
+        },
+        {
+          "step": 4,
+          "patch_percent": 1.306695956736803,
+          "camera_percent": 1.7966819927096367
+        },
+        {
+          "step": 5,
+          "patch_percent": 0.5729901604354382,
+          "camera_percent": 1.344405673444271
+        },
+        {
+          "step": 6,
+          "patch_percent": 0.2601934131234884,
+          "camera_percent": 1.2358642183244228
+        },
+        {
+          "step": 7,
+          "patch_percent": 0.1291484571993351,
+          "camera_percent": 1.2102688662707806
+        },
+        {
+          "step": 8,
+          "patch_percent": 0.06586664239875972,
+          "camera_percent": 1.2030476704239845
+        },
+        {
+          "step": 9,
+          "patch_percent": 0.033717259066179395,
+          "camera_percent": 1.201594341546297
+        },
+        {
+          "step": 10,
+          "patch_percent": 0.01720473082968965,
+          "camera_percent": 1.2011665850877762
+        },
+        {
+          "step": 11,
+          "patch_percent": 0.008737703319638968,
+          "camera_percent": 1.2011021375656128
+        },
+        {
+          "step": 12,
+          "patch_percent": 0.0046046479837968946,
+          "camera_percent": 1.2010599486529827
+        }
+      ],
+      "ms": [
+        131.4235999584198,
+        138.88889998197556,
+        132.066300034523,
+        136.13379997015,
+        139.3371000289917,
+        129.9711999297142
+      ],
+      "median_ms": 134.1000500023365
+    }
+  }
+}

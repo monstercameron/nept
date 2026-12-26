@@ -1,0 +1,25 @@
+# Build and dependencies
+node_modules/
+dist/
+coverage/
+*.log
+*.pid
+tools/*.tar.gz
+
+# Local training, image captures, native GPU profiling and checkpoints
+.research/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Machine-specific configuration
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

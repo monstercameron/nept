@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.wgsl text eol=lf
+*.bin binary
+*.wav binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.rgb binary
+*.ply binary
+*.woff2 binary
+*.gltf -text

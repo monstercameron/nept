@@ -1,0 +1,12 @@
+{
+  "name": "lookB",
+  "renderer": "node_modules/range-profile/quality-lookBclean/src/range/renderer.js",
+  "width": 1280,
+  "frames": 84,
+  "generations": 72,
+  "population": 20,
+  "scale": 0.25,
+  "reg": 0.55,
+  "seed": 881,
+  "initial": "node_modules/range-quality/lookA/best.json"
+}

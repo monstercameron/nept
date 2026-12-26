@@ -1,0 +1,18 @@
+{
+  "tag": "long",
+  "steps": 16000,
+  "batch": 6,
+  "side": 40,
+  "unroll": 24,
+  "hidden": [
+    16,
+    8
+  ],
+  "lr": 0.004,
+  "temporal": 0.42,
+  "edges": 0.18,
+  "detail": 0.9,
+  "seed": 776,
+  "sharp": true,
+  "quick": false
+}

@@ -1,0 +1,15 @@
+{
+  "device": "cuda",
+  "seed": 70707,
+  "updates": 250,
+  "horizon": 6,
+  "noisy_horizon": 16,
+  "steps": 32,
+  "rays": 32,
+  "repeats": 8,
+  "out": "validation",
+  "load": "results",
+  "torch": "2.15.0+cu135",
+  "seconds": 2.68436539999675,
+  "hardware": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)"
+}
