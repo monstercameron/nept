@@ -41,6 +41,16 @@ test('offline component readouts preserve indirect history and reject unknown mo
   assert.ok(fixed.includes('if !liveStrip(source) {y=vec3f(0);direct=vec3f(0);}'));
 });
 
+test('frozen reference caches static light only and restarts on a new pose',()=>{
+  const fast=denseTransport(source,1,'camera','live',true);
+  assert.ok(fast.includes('const frozenFixtures=true;'));
+  assert.ok(fast.includes('if f.gi.x==0u {'));
+  assert.ok(fast.includes('min(y+(*sampled),vec3f(12))'));
+  assert.ok(fast.indexOf('let hit=rangeHit(origin,dir,20.') < fast.indexOf('if frozenFixtures && step>0u && receiver'));
+  assert.ok(denseTransport(source,1).includes('const frozenFixtures=false;'));
+  assert.throws(()=>denseTransport(source,1,'camera','fixed',true),/live lighting/);
+});
+
 test('probe rejects invalid seeds and incompatible shader layouts', () => {
   for (const value of [NaN, -1, Infinity, 0x100000000, 1.5]) {
     assert.throws(() => denseTransport(source, value), /salt/);

@@ -4,7 +4,7 @@ const reference = readFileSync(new URL('./dense-transport.wgsl', import.meta.url
 
 // Only the offline probe sees this code. Keep all bindings, the full BVH,
 // material lookup, light definitions, skinning and final filter unchanged.
-export function denseTransport(code, salt, field = 'camera', primary = 'live') {
+export function denseTransport(code, salt, field = 'camera', primary = 'live', frozen = false) {
   if (!['camera', 'outgoing', 'indirect'].includes(field)) throw Error('Unknown transport field');
   if (!['live', 'fixed', 'fixed-material', 'linear'].includes(primary))
     throw Error('Unknown primary selection');
@@ -51,6 +51,19 @@ export function denseTransport(code, salt, field = 'camera', primary = 'live') {
     for (const line of [endpoint, direct]) locate(line);
     code = code.replace(endpoint, 'unpack4x8unorm(l.y).rgb*y').replace(direct, 'return vec4f(y,select(');
   }
+  // A frozen capture restarts on every pose and mask. Reuse deterministic
+  // contributions in the otherwise unused slope field. Only the primary
+  // strip sample and the six diffuse directions change between visits.
+  if (frozen) {
+    if (primary !== 'live') throw Error('Fixture cache requires the live lighting model');
+    const store = '*sampled=select(y,vec3f(0),receiver);';
+    const extra = 'y+=stripSpectrum(p,center)*stripPower';
+    const cap = 'return vec4f(min(y,vec3f(12)),select(';
+    for(const line of [store,extra,cap]) locate(line);
+    code=code.replace(store, 'if f.gi.x==0u {')
+      .replace(extra, '*sampled=(*sampled)+stripSpectrum(p,center)*stripPower')
+      .replace(cap, '}\n  return vec4f(min(y+(*sampled),vec3f(12)),select(');
+  }
   const kernel = '@compute @workgroup_size(64)\nfn ';
   const start = locate(kernel + 'gather(');
   const dispatch = locate('  let compact=', start);
@@ -71,6 +84,7 @@ export function denseTransport(code, salt, field = 'camera', primary = 'live') {
     '}',
     code.slice(linked, exchange),
     'const referenceRays=6u;',
+    'const frozenFixtures=' + Boolean(frozen) + ';',
     'const referenceSalt=' + salt + 'u;',
     reference,
     code.slice(estimate),

@@ -20,7 +20,12 @@ fn referenceGather(i:u32,id:u32,step:u32,p:vec3f,n:vec3f,origin:vec3f,old:Observ
   // Average the sampled primary fixture at every visit. Keep the same
   // receiver split and strip visibility convention as the camera shader.
   let receiver=id!=0u && n.y>.18 && p.y<2.;
-  var sampled=vec3f(0);
+  if frozenFixtures && step>0u && receiver {
+    // Receiver key and center visibility are both deterministic.
+    observations[i].irradiance.w=f32(step);
+    return;
+  }
+  var sampled=select(vec3f(0),old.slope,frozenFixtures && step>0u);
   let light=illuminate(origin,n,seed+31u,receiver,0.,&sampled);
   let direct=select(mix(old.irradiance.rgb,light.rgb,1./f32(step+1u)),light.rgb,step==0u);
   var outgoing=direct;
@@ -33,8 +38,12 @@ fn referenceGather(i:u32,id:u32,step:u32,p:vec3f,n:vec3f,origin:vec3f,old:Observ
       outgoing=max(vec3f(0),direct-white*(light.a/max(.00001,lum(white))));
     }
   }
-  let power=pack2x16float(vec2f(1.+light.a,practicalEnergy(origin,n)));
-  observations[i]=Observation(vec4f(direct,f32(step)),vec3f(0),power,
+  var power=old.powers;
+  if !frozenFixtures || step==0u {
+    power=pack2x16float(vec2f(1.+light.a,practicalEnergy(origin,n)));
+  }
+  let secondary=select(vec3f(0),sampled,frozenFixtures);
+  observations[i]=Observation(vec4f(direct,f32(step)),secondary,power,
     vec4f(p,f32(step+1u)),vec4f(outgoing,0.));
 }
 

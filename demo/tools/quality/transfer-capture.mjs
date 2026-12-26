@@ -10,6 +10,7 @@ import { fingerprint } from './transport-settings.mjs';
 
 const [tag, split, stepsText] = process.argv.slice(2);
 const steps = Number(stepsText);
+const frozen = process.env.TRANSFER_REUSE === '1';
 const salt = { fit: 593621, holdout: 913109, repeat: 177117 }[split];
 if (!/^[a-z0-9_-]+$/i.test(tag ?? '') || !Number.isInteger(salt) || !Number.isInteger(steps) || steps < 40)
   throw Error('Expected TAG fit|holdout|repeat STEPS (at least 40)');
@@ -24,7 +25,7 @@ const { renderer } = await openRange(128, 72, {
   dense: true,
   articulated: true,
   transportOnly: true,
-  transformShader: (code) => denseTransport(code, salt),
+  transformShader: (code) => denseTransport(code, salt, 'camera','live',frozen),
   observeIndirect(buffer) {
     solved = buffer;
   },
@@ -70,6 +71,7 @@ writeFileSync(
   JSON.stringify(
     {
       split,
+      frozen,
       salt,
       steps,
       masks,
