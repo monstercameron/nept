@@ -88,6 +88,8 @@ The [earlier weighted L2 study](https://github.com/monstercameron/nept/tree/rese
 
 ## 3. Moving photons to reduce noise in caustics
 
+[Can the released cloth network improve caustics?](PHOTONS.md) A simple focusing test puts half the light in a quarter of the image. A solver that evenly spaces those photons would destroy real brightness variation. The note explains how to test the frozen weights and why the range’s moving lights need a different control.
+
 [Initial implementation and test plan](https://github.com/monstercameron/nept/tree/cb626023f6b58686d32d964941cd70618f9af49f/research/photon_relaxation) · Untimed at this checkpoint. The study reserves independent sequences for final confirmation. Charging multiple relaxation steps as one is a hypothetical screening test only. All timing claims must include the actual work.
 
 [Spencer and Jones (2013)](https://doi.org/10.1145/2421636.2421643) already move photons to improve density estimates. [Benoist et al. (2026)](https://justinbenoist.github.io/publications/nppm.html) learn progressive photon reconstruction. Here the question is whether learned displacements preserve a narrow moving band of focused light at lower cost than tuned relaxation or direct density estimation. Compare equal photon budgets and include neighbor search. Measure integrated flux, peak position, width, contrast and time stability. Reject smoother results if they widen or displace the caustic.
