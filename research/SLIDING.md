@@ -33,6 +33,16 @@ The proposal came with a useful warning. Five spring steps reportedly made a mov
 
 **Decision.** Drop this five-step learned variant if it fails to beat both the fixed grid and causal insertion at the same sample budget on held-out motion. Require stable local detail and no invalid triangles. A quality win earns an equal-time comparison against spending the extra milliseconds on more samples. Only a whole-frame shoothouse comparison can support an FPS claim.
 
+### Shared benchmark protocol
+
+Both implementations target the same 48-frame sequences. The first eight frames warm up history. Changes such as a reversal or disappearance occur at frame 28. Hold out shape and motion separately and together. Freeze settings after development.
+
+- A single query function records every current-frame light evaluation. The cap resets each frame. A repeated position still costs a query. Methods receive their own previous samples and their ages. Only an unranked oracle can request the dense field.
+- Each method returns positions in a unit square, counterclockwise triangles, light values and ages. The scorer linearly interpolates inside triangles. Require full coverage, shared edges without cracks and agreement of fresh values with the measured field.
+- The primary error per frame is the sum of absolute differences divided by the sum of reference light on the same dense grid. Average over frames 8–47, then average by scene. Compare methods on the same scenes. Check edge error, newly vacated shadows and temporal lag separately so a bright background cannot hide a local regression.
+
+One limitation of a connected grid is that linear interpolation remains continuous across an edge. Even a well-placed grid produces a ramp at a hard shadow boundary. If both methods struggle there, compare the same sample locations with edge-aware reconstruction before attributing the error to the optimizer.
+
 ## Where this could affect the game
 
 The [shell subdivision](../demo/src/range/patches.js) uses a nominal 28 cm spacing on eligible planar quads. It also supplies visible geometry. Moving those mesh vertices directly would tie the test to texture coordinates, visibility and cached ray hits. Keep geometry fixed and put a separate light grid in the surface’s local coordinates for a first 3D test.
@@ -40,6 +50,8 @@ The [shell subdivision](../demo/src/range/patches.js) uses a nominal 28 cm spaci
 - **Test walls and secondary illumination first.** [Vertex lighting](../demo/src/range/range.wgsl) interpolates the solved field. [The estimator](../demo/src/range/transport.wgsl) smooths it over four neighbors. Capture the field before and after that filter to see how much detail survives.
 - **Use the bottle on the floor as a control.** Eligible upward-facing receivers already get a [separate camera-space strip visibility ray](../demo/src/range/reflections.wgsl) on a rotating 2 × 2 phase. [The flashlight](../demo/src/range/flashlight.wgsl) traces a separate angular depth map. Neither shadow is limited solely by the spacing of the surface grid.
 - **Measure the cost of moving a sample.** The [gather schedule](../demo/src/range/schedule.js) staggers updates over several frames. Each receiver can reuse 12 pairs of indirect hits. A moved origin can make those links stale. A link from another receiver can also point at a sample that moved. Measure both directions of this error. Include a control that leaves positions fixed and spends the same work refreshing stale values.
+
+**Reflections are a separate experiment.** The [current reconstruction](../demo/src/range/reflections.wgsl) uses the visible receiver’s motion to fetch reflection history. The reflected object can move even when the receiver stays still. A useful first comparison would track the reflected hit on a moving object and reject history where it becomes occluded. Measure against extra fresh reflection rays before introducing a learned position update.
 
 ## Related work
 
