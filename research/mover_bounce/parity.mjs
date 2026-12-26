@@ -97,6 +97,7 @@ for (const part of chosen) {
       info.references[name] = { solve, paths };
     }
   }
+  await lab.dispose();
   info.seconds = (performance.now() - start) / 1000;
   save(part + '.json', JSON.stringify(info, null, 2));
   console.log(part, count, 'mover vertices', info.seconds.toFixed(1) + ' s');

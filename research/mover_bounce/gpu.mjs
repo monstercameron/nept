@@ -2,6 +2,7 @@
 // its shader functions, mesh, BVH and textures. Native Dawn, no browser.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { freemem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export const here = fileURLToPath(new URL('.', import.meta.url));
@@ -51,6 +52,7 @@ const uses = {
 
 export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
   // The native tools locate assets relative to demo/.
+  assert(freemem() > 4 * 2 ** 30, 'Less than 4 GB of memory is free');
   process.chdir(fileURLToPath(new URL('../../demo/', import.meta.url)));
   assert.notEqual(process.env.RANGE_CLOTH, '1', 'Use rest-pose fabric: unset RANGE_CLOTH');
   const { openRange, assets } = await import('../../demo/tools/range-native.mjs');
@@ -283,6 +285,11 @@ export async function openLab({ probe = 'indirect', clock = 2 } = {}) {
   return {
     solve, query, live, receivers, read, game, groups, vertices, attributes, faces,
     direct: () => read(mine[61].buffer),
+    // Frees every buffer and texture of this renderer before the next one opens.
+    async dispose() {
+      await idle();
+      device.destroy();
+    },
     cloth: [first, first + clothCount],
     adapter: device.adapterInfo?.description ?? 'unknown',
   };
