@@ -1,10 +1,48 @@
 # Frozen cloth network on photon relaxation
 
-**Status, 2026-12-26: UNTESTED.** Design and code only. Nothing here has been run, compiled or imported, and there are no results.
+**Result, 2026-12-26: stop.** The released cloth network does push photons apart, without any training. But moving them made the image worse in every scene, and 30 cheap classical steps spread them further than the network did at any step count.
 
-**Question.** The range moves its cloth with a small trained network, [NeDO](https://zhoujingyu.com/nedo.pdf). It reads a force on every vertex and proposes the next move. Can the same released weights, without any training, also relax photons?
+**Question.** The range moves its cloth with a small trained network, [NeDO](https://zhoujingyu.com/nedo.pdf). It reads a force on every vertex and proposes the next move. Can the same released weights also relax photons?
 
-**Expected answer: probably no.** The network was trained on cloth, and it is expensive. This test is built to find that out cheaply.
+## Results
+
+Fresh scenes are two `waves` and two `cross` scenes, one frame each. All 15 unit tests pass. Data: [first run, unedited](results/first.json) and [follow-up](results/followup.json).
+
+**Images: failed.** Every method could choose its number of steps, and each chose the least motion it was offered. Not moving still won in all four scenes.
+
+| Method | RMSE / mean | Fold sharpness | Peak offset, pixels |
+|---|---:|---:|---:|
+| `still` | 0.441 | 0.797 | 0.34 |
+| `nedo` | 0.463 | 0.778 | 0.35 |
+| `classic` | 0.498 | 0.753 | 0.40 |
+
+`nedo` beats `classic` here only because it moved the photons less. More motion is worse: after 30 steps on the tuning scenes, the combined image error is about 0.45 for both, against 0.23 for not moving.
+
+**Known answers: failed.** Light leaking past the bright edge, where none belongs. The limit set beforehand was 0.5%.
+
+| Light | `nedo`, limited | `nedo`, unlimited | `classic`, limited | `classic`, unlimited |
+|---|---:|---:|---:|---:|
+| `(u^2, v)` | 3.7% | 5.3 to 6.9% | 3.9 to 4.0% | 5.1 to 6.1% |
+| Two-sided fold | 4.9 to 5.6% | 7.1 to 8.7% | 5.3 to 5.6% | 6.4 to 7.6% |
+
+Classical relaxation leaks about as much, so relaxation itself is at fault, not just the network. The light left of the first quarter stayed within 0.7 points in the limited version. That number alone would have hidden most of the damage. Relaxation only helped where the light really was even and the photons were random.
+
+**Energy: real transfer, no practical gain.** The preset energy rule passed at 30 steps, but unfairly: both methods had their best setting at the end of their search range. The follow-up widened both ranges after the results were known. Share of the energy left, mean of the fresh scenes:
+
+| Steps | `classic` | `nedo` | `nedo` against `classic` |
+|---:|---:|---:|---|
+| 1 | 0.693 | 0.593 | 15% lower |
+| 4 | 0.359 | 0.276 | 23% lower |
+| 10 | 0.227 | 0.233 | 3% higher |
+| 30 | 0.207 | 0.217 | 5% higher |
+
+Differences are means of logarithms. The network is ahead only at few steps, and one of its passes needs far more operations than 30 classical steps. Its best `rho` for 1 and 4 steps is still at the end of the range, and so is the classical step size from 4 steps on.
+
+**Orientation: strongly sensitive.** Turning the same planar problem changes the displacements by 63 to 95%, although the energy reached is nearly the same.
+
+**The trained weights matter.** With shuffled weights, 0.56 of the energy is left after 30 steps in the first run, against 0.24.
+
+**Not shown.** Four scenes and one frame each, one fixed low-discrepancy photon pattern in the images, no flicker test, no timing. A network trained on image error is not ruled out.
 
 ## Why speed is not the question
 
@@ -28,7 +66,7 @@ So this test looks at quality only. A pass would justify a cost study and is **n
 | Projection | Body and floor contact are replaced by the baseline's limit of one photon footprint. Photons near the image border are pinned, using the network's own rule for pinned vertices. |
 | Momentum | No velocity and no carry-over between frames. As in the shader, history restarts with every solve. Neighbours are fixed within a solve, so history never crosses a change of neighbours. |
 
-The tracer, splatting, reference images and metrics are the baseline's own, read from commit `cb62602` through git. They are not copied into this folder. The baseline is itself untested so far.
+The tracer, splatting, reference images and metrics are the baseline's own, read from commit `cb62602` through git. They are not copied into this folder. Its own tests and gate have not been run here.
 
 ## Safeguards
 
@@ -51,7 +89,7 @@ The tracer, splatting, reference images and metrics are the baseline's own, read
 
 `classic`, `nedo`, `scrambled` and `step_only` each get six settings, chosen on the same scenes.
 
-## Rules fixed before any run
+## Rules fixed before the first run
 
 Settings are chosen on the baseline's two tuning scenes. Fresh scenes are `waves` and `cross` with seeds 1000 and 1001, from the baseline's training range. Its gate and confirmation seeds are never used. "Better" means at least 5% lower on average and lower in every scene.
 
@@ -70,7 +108,8 @@ Needs `clang++` and NumPy, on one processor thread. Generated files stay in this
 ```powershell
 cd research/photon_nedo
 python -B -m unittest -v test_nedo
-python -B run.py 5        # add --all to continue after an early stop; the verdict stays
+python -B run.py 9 --all   # continues after an early stop; the verdict stays
+python -B followup.py
 ```
 
-Expected run time is one to three minutes, estimated from operation counts. NeDO is by Jingyu Zhou and colleagues, under Apache-2.0; see [the asset notices](../../public/range/ASSETS_LICENSES.md).
+The first run took 111 seconds and the follow-up 42 seconds. NeDO is by Jingyu Zhou and colleagues, under Apache-2.0; see [the asset notices](../../public/range/ASSETS_LICENSES.md).
