@@ -6,6 +6,8 @@ NePT experiments with estimating light between ray-traced measurements. This rep
 
 ![A red cylinder and its shadow in the rail flashlight beam as a shot lights the crate and wall](demo/results/quality/tour/weapon-light.jpg)
 
+[Latest light transport research and side-by-side results](research/TRANSPORT.md)
+
 ## Repository layout
 
 | Directory | Contents |

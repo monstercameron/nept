@@ -1,0 +1,40 @@
+# Light transport experiments · 26 December 2026
+
+**What changed in the playable range?** The renderer now remembers which ceiling fixture lit each sampled surface. If another light switches, the surface keeps useful samples. When the primary light changes, four rays sample the new strip before the shader resumes its usual two rays per visit. Previously, a new measurement inherited the age of the geometric ray cache, which could leave a hanging target too dark for many frames.
+
+## A light switch at 1080p
+
+These are the same 216 × 180 pixels from the first frame after switching to circuit mask 2118. The reference averages 192 visits per surface. It shares the renderer’s lighting model.
+
+| Original | Fixture history | Dense reference |
+| --- | --- | --- |
+| ![Original hanging target](../demo/results/quality/relighting/sparse-1.png) | ![Target relit with fixture history](../demo/results/quality/relighting/candidate-1.png) | ![Dense reference for the target](../demo/results/quality/relighting/reference-1.png) |
+
+The original worst 32 × 32 square on the target fell from 37.73 to 8.45 levels of RGB error. The worst square anywhere in the new run was elsewhere and still measured 26.59. The table averages ten held-out light configurations at one fixed camera pose, with 480 measured frames per shader.
+
+| Metric | Original | Fixture history |
+| --- | ---: | ---: |
+| RGB RMS error just after a switch, levels out of 255 | 1.572 | 1.197 |
+| RGB RMS error after 24 frames | 1.474 | 1.126 |
+| Pixels off by over 12 levels in any channel after 24 frames | 0.457% | 0.236% |
+| Change in signed error between frames 23 and 24, RMS | 0.077 | 0.085 |
+| Median GPU frame time | 7.86 ms | 7.80 ms |
+| 95th percentile GPU frame time | 19.08 ms | 19.55 ms |
+
+Spatial accuracy improved. Temporal variation rose slightly. These timings show no clear speed gain. At [68a6894](https://github.com/monstercameron/nept/commit/68a6894) the bottle-removal test still measured only 4.36 levels of shadow contrast against a 15-level minimum. The test uses another camera pose. No network was retrained for this change.
+
+[Measurements](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/direct-history.json) · [Reproduction](https://github.com/monstercameron/nept/blob/research/transport-controls/demo/tools/quality/TRANSFER.md) · [Full-speed demo](https://monstercameron.github.io/nept/demo/?range&fps=max)
+
+## Research branches
+
+Each report links to its own experiments. The timings below come from different workloads and should only be compared within each study.
+
+| Study | What we learned |
+| --- | --- |
+| [Per-patch neural steps](https://github.com/monstercameron/nept/tree/research/opus-patch-solver/research/patch_solver) | A network improved doorway accuracy at equal ray passes. Its cost consumed the speed benefit. A coarse wall-cell solve reached about 3.6× the frame rate of four exact-3 passes in this scene. |
+| [Wavelet transport](https://github.com/monstercameron/nept/tree/research/opus-wavelet/research/wavelet) | With fixed walls and a moving lamp, the compressed tables took 37–38% of the two-pass cell solver’s time. Rebuilding them after geometry changes was too costly for moving props. |
+| [Gradient reconstruction](https://github.com/monstercameron/nept/tree/research/opus-gradient/research/gradient) | At equal path counts, weighted reconstruction lowered doorway error from 15.1% to 3.4%. Reconstruction itself cost about as much as sampling. The network won none of eight timing tests. |
+| [Specular paths and caustics](https://github.com/monstercameron/nept/tree/research/opus-manifold/research/manifold) | Reusing last frame’s paths plus a few fresh guesses helped moving lights. Tuned Newton reached the target faster than the tested neural optimizer. The smaller network remains untimed. |
+| [Transport controls and shoothouse relighting](https://github.com/monstercameron/nept/tree/research/transport-controls/research/transport_controls) | A fitted table improves indirect light at fixed poses. The [range study](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/range-transfer.md) shows why that alone could not fix the target’s direct shadow. |
+
+**Best next test.** Separate the stationary room from movable props. Measure whether a compressed solution for the room plus live rays for objects saves time once motion, visibility updates and table maintenance are included.
