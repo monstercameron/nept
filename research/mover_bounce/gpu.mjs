@@ -68,7 +68,7 @@ const uses = {
   teachTrim: [14, 60, 65],
   teachTally: [18, 60, 66],
   teachFilter: [13, 18, 19, 66],
-  teachSee: [1, 13, 14, 15, 16, 60, 67, 68],
+  teachSee: [1, 14, 15, 16, 60, 67, 68],
 };
 
 export async function openLab({ probe = 'indirect', clock = 2, control = false } = {}) {
