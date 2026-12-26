@@ -154,6 +154,25 @@ class Learned(unittest.TestCase):
                     want = net(q, y).numpy().reshape(x.shape)
                 np.testing.assert_allclose(learned(p, x, net), want, atol=2e-4)
 
+    def test_residual_only_optimizer_matches_native_over_many_steps(self):
+        import torch
+        from model import Gradient
+        for width in (16, 64):
+            torch.manual_seed(3)
+            net = Gradient(width).double()
+            native, keep = net.native()
+            for name in ("mirror", "lens", "pool", "slabs"):
+                p, x, q, y = self.pair(name)
+                m = net.start(y)
+                m["s"] = m["s"].double()
+                for n in range(1, 7):
+                    with torch.no_grad():
+                        dx, m = net(q.system(y, False), m)
+                        y = (y + dx).clamp(-HALF, HALF)
+                    X, _, ct, _ = run(p, cfg(solver=0, maxit=0, seed=3, net_steps=n), 1, net=native, given=x[:, None])
+                    self.assertEqual(ct[2], n * p["n"])
+                    np.testing.assert_allclose(X[:, 0], y.numpy().reshape(x.shape), atol=1e-4)
+
     def test_guard_never_accepts_a_higher_energy(self):
         import torch
         from model import Vertex

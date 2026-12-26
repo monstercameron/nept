@@ -21,7 +21,7 @@ class Scene(C.Structure):
 class Cfg(C.Structure):
     _fields_ = [(f, C.c_int) for f in
                 ("solver", "constraint", "maxit", "seed", "screen", "netSteps", "netGuard", "pad")] + \
-               [(f, C.c_double) for f in ("tol", "cap", "jitter", "lam0")]
+               [(f, C.c_double) for f in ("tol", "cap", "jitter", "lam0", "handover")]
 
 
 class Net(C.Structure):
@@ -30,8 +30,8 @@ class Net(C.Structure):
 
 
 def cfg(solver=0, constraint=0, maxit=20, seed=0, screen=1, net_steps=0, guard=1,
-        tol=1e-5, cap=0.0, jitter=0.2, lam0=1e-2):
-    return Cfg(solver, constraint, maxit, seed, screen, net_steps, guard, 0, tol, cap, jitter, lam0)
+        tol=1e-5, cap=0.0, jitter=0.2, lam0=1e-2, handover=0.0):
+    return Cfg(solver, constraint, maxit, seed, screen, net_steps, guard, 0, tol, cap, jitter, lam0, handover)
 
 
 # name: surfaces hit in order, reflection flags, refractive index per segment, surface heights,

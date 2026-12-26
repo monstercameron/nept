@@ -315,6 +315,52 @@ static void propose(const Net& N, const Ctx& c, const real* x, const Sys& S, rea
   }
 }
 
+// NeDO-style optimizer (Net.mode == 1): residual and history only, no curvature, no linear solve.
+// Layout and arithmetic follow model.Gradient; parity is checked in test_manifold.py.
+static inline float expFast(float x) {  // relative error about 1e-7 on the clamped range
+  x = std::clamp(x, -80.f, 80.f);
+  float q = __builtin_rintf(x * 1.44269504f), r = (x - q * 0.693359375f) + q * 2.12194440e-4f;
+  float p = 1 + r * (1 + r * (.5f + r * (1.f / 6 + r * (1.f / 24 + r * (1.f / 120 + r * (1.f / 720))))));
+  int32_t b = ((int32_t)q + 127) << 23; float s; std::memcpy(&s, &b, 4);
+  return p * s;
+}
+static inline void silu(float* y, int n) { for (int i = 0; i < n; i++) y[i] = y[i] / (1 + expFast(-y[i])); }
+struct History { real c[NV] = {}, d[NV] = {}; real ls = std::log(real(.05)); };
+static void descend(const Net& N, int k, const real* C, History& m, real* dx) {
+  float v[MV][MAXW], a[MAXW], b[MAXW], g[MAXW], pool[MAXW] = {}; int W = N.W;
+  const float *e1 = N.w, *e2 = e1 + 7 * W, *ms = e2 + (W + 1) * W, *ln = ms + (W + 1) * W, *d1 = ln + 2 * W,
+              *d2 = d1 + (W + 1) * W, *s1 = d2 + (W + 1) * 2, *s2 = s1 + (W + 1) * W;
+  real q = 0; for (int i = 0; i < 2 * k; i++) q += C[i] * C[i];
+  real ir = 1 / (std::sqrt(q / (2 * k)) + 1e-12), is = std::exp(-m.ls);
+  for (int i = 0; i < k; i++) {
+    float f[6];
+    for (int j = 0; j < 2; j++) {
+      f[j] = (float)(C[2 * i + j] * ir);
+      f[2 + j] = (float)std::clamp(m.c[2 * i + j] * ir, real(-20), real(20));
+      f[4 + j] = (float)(m.d[2 * i + j] * is);
+    }
+    dense(e1, 6, W, f, a); silu(a, W); dense(e2, W, W, a, v[i]); silu(v[i], W);
+  }
+  float u[MV][MAXW];
+  for (int i = 0; i < k; i++) {
+    for (int o = 0; o < W; o++) a[o] = .5f * ((i ? v[i - 1][o] : 0) + (i + 1 < k ? v[i + 1][o] : 0));
+    dense(ms, W, W, a, u[i]); silu(u[i], W);
+    for (int o = 0; o < W; o++) { u[i][o] += v[i][o]; pool[o] += u[i][o] / k; }
+  }
+  float t; dense(s1, W, W, pool, a); silu(a, W); dense(s2, W, 1, a, &t);
+  m.ls = std::clamp(m.ls + 2 * std::tanh((real)t), real(-14), real(0));
+  real s = std::exp(m.ls);
+  for (int i = 0; i < k; i++) {
+    float mean = 0, var = 0; for (int o = 0; o < W; o++) mean += u[i][o]; mean /= W;
+    for (int o = 0; o < W; o++) var += (u[i][o] - mean) * (u[i][o] - mean);
+    float il = 1 / std::sqrt(var / W + 1e-5f), out[2];
+    for (int o = 0; o < W; o++) g[o] = (u[i][o] - mean) * il * ln[o] + ln[W + o];
+    dense(d1, W, W, g, b); silu(b, W); dense(d2, W, 2, b, out);
+    dx[2 * i] = s * out[0]; dx[2 * i + 1] = s * out[1];
+  }
+  for (int i = 0; i < 2 * k; i++) { m.c[i] = C[i]; m.d[i] = dx[i]; }
+}
+
 // ---- Nonlinear solvers --------------------------------------------------------------------
 struct Cfg {
   int solver;       // 0 SMS Newton, 1 Newton + backtracking on E, 2 Levenberg-Marquardt
@@ -326,6 +372,7 @@ struct Cfg {
   int netGuard;     // reject proposals that do not lower E
   int pad;
   real tol, cap, jitter, lam0;
+  real handover;    // NeDO-style arm: rms residual at which the classical solver takes over
 };
 static inline bool inside(int k, const real* x, real h) {
   for (int i = 0; i < 2 * k; i++) if (!(std::fabs(x[i]) <= h)) return false;
@@ -339,7 +386,15 @@ static bool solve(const Ctx& c, const Cfg& f, const Net* net, real* x) {
   int k = c.sc->k, N = 2 * k; real h = c.sc->half;
   Sys S, T; real dx[NV], y[NV], neg[NV];
   bool have = false; int it = 0;
-  if (net && f.netSteps) {
+  if (net && net->mode == 1) {  // unguarded, as published; every final path is still verified
+    History m;
+    for (int s = 0; s < f.netSteps; s++) {
+      fermat<false>(c, x, S);
+      if (2 * S.E < 2 * k * f.handover * f.handover) break;
+      descend(*net, k, S.C, m, dx); c.ct->net++; c.ct->iters++;
+      for (int i = 0; i < N; i++) x[i] = std::clamp(x[i] + dx[i], -h, h);
+    }
+  } else if (net && f.netSteps) {
     fermat<true>(c, x, S);
     for (int s = 0; s < f.netSteps; s++) {
       if (small(k, S.C, f.tol)) return true;
@@ -602,6 +657,14 @@ API void microbench(const Scene* sc, const double* surfs, const double* D, const
   t = clk::now(); for (int i = 0; i < reps; i++) { Geo g = eval<true>(c.s[0], x[0] + acc * 1e-30, x[1]); acc += g.h + g.huu + g.huv + g.hvv; } out[1] = ns(t);
   t = clk::now(); for (int i = 0; i < reps; i++) { x[0] = X[0] + acc * 1e-30; fermat<true>(c, x, S); for (int a = 0; a < 2 * sc->k; a++) neg[a] = -S.C[a]; tridiagonal(sc->k, S, neg, dx); acc += dx[0]; } out[2] = ns(t);
   t = clk::now(); for (int i = 0; i < reps; i++) { x[0] = X[0] + acc * 1e-30; published(c, x, S, 2); for (int a = 0; a < 2 * sc->k; a++) neg[a] = -S.C[a]; tridiagonal(sc->k, S, neg, dx); acc += dx[0]; } out[3] = ns(t);
-  if (net) { fermat<true>(c, X, S); t = clk::now(); for (int i = 0; i < reps; i++) { x[0] = X[0] + acc * 1e-30; propose(*net, c, x, S, dx); acc += dx[0]; } out[4] = ns(t); }
+  if (net) {
+    fermat<true>(c, X, S); History m; t = clk::now();
+    for (int i = 0; i < reps; i++) {
+      x[0] = X[0] + acc * 1e-30;
+      if (net->mode == 1) descend(*net, sc->k, S.C, m, dx); else propose(*net, c, x, S, dx);
+      acc += dx[0];
+    }
+    out[4] = ns(t);
+  }
   out[5] = acc;
 }

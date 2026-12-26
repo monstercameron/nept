@@ -151,6 +151,7 @@ class Gradient(nn.Module):
 
     def __init__(self, width=64):
         super().__init__()
+        self.W = width
         self.enc = nn.Sequential(nn.Linear(6, width), nn.SiLU(), nn.Linear(width, width), nn.SiLU())
         self.msg = nn.Sequential(nn.Linear(width, width), nn.SiLU())
         self.dir = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, width), nn.SiLU(), nn.Linear(width, 2))
@@ -170,3 +171,9 @@ class Gradient(nn.Module):
         s = (m["s"].log() + 2 * self.scale(v.mean(1, keepdim=True)).tanh()).clamp(-14, 0).exp()
         dx = s * self.dir(v)
         return dx, dict(c=c.detach(), d=dx.detach(), s=s.detach())
+
+    def native(self):
+        flat = lambda l: np.concatenate([l.weight.detach().numpy().T.ravel(), l.bias.detach().numpy()])
+        layers = (self.enc[0], self.enc[2], self.msg[0], self.dir[0], self.dir[1], self.dir[3], self.scale[0], self.scale[2])
+        w = np.concatenate([flat(l) for l in layers]).astype(np.float32)
+        return Net(1, 6, self.W, 2, 0, 0., w.ctypes.data_as(C.c_void_p).value, None), (w,)

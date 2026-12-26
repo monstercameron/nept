@@ -37,6 +37,12 @@ def stages():
         yield f"bench_{s}_1", ["bench.py", s, "1", "local"], ONE
     yield "train_grad", ["train.py", "grad", str(SECONDS), "0"], THREE
     yield "iterate", ["iterate.py", "0"], THREE
+    # Third slot: native code changed, so every test runs again, then the residual-only optimizer is timed.
+    for c in ("Geometry", "Validity", "Learned"):
+        yield f"tests_{c}_native_grad", ["-m", "unittest", "-v", f"test_manifold.{c}"], ONE
+    yield "train_grad16", ["train.py", "grad16", "90", "0"], THREE
+    for s in ("mirror", "pool", "caustic", "glints", "frosted", "water", "lens", "slabs"):
+        yield f"bench_{s}_grad", ["bench.py", s, "0", "grad,grad16"], ONE
 
 
 def main(minutes, last):

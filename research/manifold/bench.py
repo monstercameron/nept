@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 from classical import OUT, SMS, label
-from model import Vertex
+from model import Gradient, Vertex
 from scenes import HARD, Discovery, cfg, classify, costs, problems, reference, run
 
 LEARNED = ("seed", "local", "step")
@@ -19,7 +19,7 @@ LEARNED = ("seed", "local", "step")
 
 def load(arm, seed):
     from scenes import HERE
-    net = Vertex(32, arm == "seed")
+    net = Gradient(16 if arm == "grad16" else 64) if arm.startswith("grad") else Vertex(32, arm == "seed")
     net.load_state_dict(torch.load(HERE / "weights" / f"{arm}_{seed}.pt", weights_only=True))
     return net.native()
 
@@ -78,6 +78,13 @@ def main(name, seed, LEARNED):
     R, _ = reference(p, 1000)
     pick, grid = {}, {}
     for arm in LEARNED:
+        if arm.startswith("grad"):
+            for steps in (8, 16, 24):
+                for hand in (.3, .1, .03):
+                    for j in (0, .1, .35):
+                        c = dict(solver=best["discover"]["solver"], maxit=8, seed=1 if j else 0, jitter=j or .2, net_steps=steps, handover=hand)
+                        grid[f"{arm}/{steps}/{hand}/{label(dict(c, constraint=0))}"] = (c, arm)
+            continue
         for it in (6, 12):
             for steps in (1, 2):
                 for j in (0, .1, .2, .35):
@@ -110,7 +117,7 @@ def main(name, seed, LEARNED):
             be = r["break_even_us_per_eval"]
             print(f"{a:34s}{r['us']:7.2f}{100 * r['valid']:7.1f}{r['us_per_valid']:9.2f}{r['iters']:6.1f}{r['evals']:6.1f}{r['t50']:8.1f}{r['t90']:9.1f}"
                   f"{r['evals90']:8.0f}  {md:5.2f} [{lo:.2f}, {hi:.2f}]  {'never' if be is None else f'{be:.2f}'}", flush=True)
-    (OUT / f"bench_{name}_{seed}.json").write_text(json.dumps(result, indent=1))
+    (OUT / f"bench_{name}_{seed}{'' if len(LEARNED) == 3 else '_' + '_'.join(LEARNED)}.json").write_text(json.dumps(result, indent=1))
     print(f"{time.time() - t0:.0f}s", flush=True)
 
 

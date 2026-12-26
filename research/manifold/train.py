@@ -3,7 +3,8 @@
 seed    one learned displacement from 18 local features and an 8-point residual ring, judged after two Newton steps
 local   the same without the ring
 step    learned step applied up to three times, judged by the energy right after each step
-grad    NeDO-style control without curvature, applied up to 16 times
+grad    NeDO-style optimizer without curvature, applied up to 16 times, width 64
+grad16  the same with width 16, about 14 times fewer multiplications
 """
 import json
 import sys
@@ -16,7 +17,7 @@ from model import HALF, Gradient, Problem, Vertex, clip, energy, newton
 from scenes import ROOT, SCENES, endpoints, surfaces
 
 ARMS = {"seed": dict(ring=True, look=2, roll=1), "local": dict(ring=False, look=2, roll=1),
-        "step": dict(ring=False, look=0, roll=3), "grad": dict(look=0, roll=16)}
+        "step": dict(ring=False, look=0, roll=3), "grad": dict(look=0, roll=16), "grad16": dict(look=0, roll=16)}
 FLOOR = 1e-7
 
 
@@ -49,7 +50,7 @@ def main(arm, seconds, seed):
     gen, begin = torch.Generator().manual_seed(seed), time.time()
     pools = {n: pool(n, 8192, 7_000_000 + 100 * seed + i) for i, n in enumerate(SCENES)}
     print(f"{arm}: pools ready {time.time() - begin:.1f}s", flush=True)
-    net = Gradient() if arm == "grad" else Vertex(32, a["ring"])
+    net = Gradient(16 if arm == "grad16" else 64) if arm.startswith("grad") else Vertex(32, a["ring"])
     opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
     size, n, log, names = 1024, 0, [], list(SCENES)
     start = time.time()
@@ -65,7 +66,7 @@ def main(arm, seconds, seed):
         x = torch.where(moved[:, None, None], root[i], x).clamp(-HALF, HALF)
         p.L = p.L + moved[:, None] * .15 * torch.randn(size, 3, generator=gen)
         roll = int(torch.randint(a["roll"], (1,), generator=gen))
-        if arm == "grad":
+        if arm.startswith("grad"):
             m = net.start(x)
             with torch.no_grad():
                 for _ in range(roll):
