@@ -1,6 +1,6 @@
 # Learned updates for specular light paths
 
-**Status: first results from 2026-12-26, five of eight scenes.** The learned step and the learned warm start both lose to tuned Newton on time. Moving lights, longer training, the remaining scenes and the NeDO-style control are not measured yet.
+**Status, 2026-12-26.** The learned warm start and the learned curvature-aware step are slower than tuned Newton on every scene. For moving lights, reusing last frame's paths helps a lot and the network adds nothing. A residual-only optimizer in the style of NeDO converges from poor starts far more often than Newton on most scenes, but it has **not been timed yet**.
 
 **Question.** A path that reflects or refracts at smooth surfaces must satisfy the law of reflection or Snell's law at every vertex. Newton's method finds such paths by sliding the vertices along the surfaces. Can a small network, shared by all vertices and trained only on the remaining error, replace those steps or give Newton a better start?
 
@@ -14,28 +14,67 @@ The unknowns are two surface coordinates per vertex. By Fermat's principle, the 
 | Classical | Newton, Newton with backtracking on `E`, and Levenberg-Marquardt. Constraint, iteration limit, step cap, start and screening are tuned per scene. |
 | Learned `seed`, `local` | One displacement before the classical solver, with and without residuals from eight nearby surface points. |
 | Learned `step` | Up to three learned displacements, then the classical solver. |
-| `grad` | [NeDO](https://arxiv.org/abs/2612.31513v2)-style control that sees residuals and history only. It is compared per iteration, not timed. |
+| `grad` | [NeDO](https://arxiv.org/abs/2612.31513v2)-style control that sees residuals and history only. So far it is compared per iteration, not timed. |
 
 Learned displacements that do not lower `E` are rejected. The strong classical start is the path through the smooth surfaces without ripples, plus random jitter. For moving lights it is last frame's path.
 
-## First results
+## Results
 
-Time to an expected 90% of all known paths, on held-out surfaces of the training kind (60 problems per scene). "Same start" uses the identical seeds and solver without the network. "Learned" is the arm with the shortest time.
+### Learned warm start: slower everywhere
 
-| Scene (vertices) | Valid tries, without → with | Same start | Learned | Fastest classical |
-|---|---|---:|---:|---:|
-| glints (1) | 40.9% → 43.7% (`step`) | 118 µs | 179 µs | 109 µs |
-| mirror (1) | 62.8% → 64.5% (`step`) | 9.2 µs | 15.0 µs | 8.0 µs |
-| frosted (2) | 52.1% → 67.4% (`local`) | 16.8 µs | 23.1 µs | 10.4 µs |
-| caustic (1) | 60.6% → 60.2% (`local`) | 6.3 µs | 9.2 µs | 5.2 µs |
-| pool (3) | 44.6% → 59.1% (`local`) | 34.4 µs | 42.5 µs | 24.3 µs |
+Time to an expected 90% of all known paths, on new surfaces of the training kind, 60 problems per scene. "Same start" uses identical seeds and solver without the network. "Fastest classical" is the best arm without a network.
 
-- **Cost.** A Newton iteration takes 0.11 to 0.16 µs on one vertex. A network call takes 0.6 to 0.7 µs, or 1.2 to 1.4 µs with the eight-point ring. Newton needs only 5 to 8 iterations.
-- **A free network would rarely help.** By surface evaluations alone, the best learned arm needs at most 4% fewer than the best classical arm, or more, except on `pool`. There it needs 4% fewer on new ripples and 22% fewer on `hammered`.
-- **Better convergence is not better discovery.** On glints the `seed` network raises valid tries from 40.9% to 46.7%, but needs 17% more tries to find 90% of the paths.
-- **The macro start matters more than learning.** SMS defaults took 505 µs on glints.
+| Scene (vertices) | Valid tries, without → with | SMS defaults | Same start | Learned `local` | Fastest classical |
+|---|---|---:|---:|---:|---:|
+| glints (1) | 40.9% → 48.1% | 415 µs | 97.5 µs | 173.8 µs | 97.5 µs |
+| mirror (1)* | 51.2% → 55.4% | 60.7 µs | 9.1 µs | 16.4 µs | 8.0 µs |
+| caustic (1)* | 60.6% → 60.2% | 39.2 µs | 6.3 µs | 9.2 µs | 5.2 µs |
+| water (1) | 99.7% → 100% | 1.1 µs | 0.38 µs | 0.79 µs | 0.34 µs |
+| frosted (2) | 52.1% → 73.2% | 115 µs | 13.1 µs | 15.7 µs | 7.4 µs |
+| lens (2) | 88.0% → 97.3% | 8.6 µs | 0.91 µs | 1.96 µs | 0.75 µs |
+| pool (3) | 44.6% → 61.0% | 125 µs | 14.8 µs | 20.3 µs | 11.6 µs |
+| slabs (4) | 92.9% → 98.9% | 19.1 µs | 1.45 µs | 3.00 µs | 1.12 µs |
 
-**Read these with care.** Two arms with identical settings differed in time by up to 1.42x (`pool`), so gaps below that are not established. The networks trained for only 45 seconds each, 530 to 1,750 steps. On `choppy` surfaces most arms never reached 90%. Logs and data are in [results/slot1](results/slot1). `bench.py` at commit 3311c27 produced them. The current version uses more timing repeats and an explicit identical-settings check.
+\* First slot, network trained for 45 s. The other rows use the network trained for 210 s (8,368 steps, loss levelled off).
+
+- Over all scenes and the three surface types, the learned arm took 1.3 to 3.1 times as long as the fastest classical arm. On `lens` with `choppy` surfaces the interval over resampled surfaces includes a tie. On `glints` and `pool` with `choppy` surfaces it never reached 90%.
+- **The network does improve convergence**, by up to 21 points on `frosted`. One call costs as much as four to eight Newton iterations, and Newton needs only four to nine in total.
+- **Convergence is not discovery.** In the first slot the `seed` network raised valid tries on glints from 40.9% to 46.7%, yet needed 17% more tries to find 90% of the paths.
+- **A costlier surface lookup rarely changes the result.** On most scenes the learned arm needs about as many surface evaluations as the best classical arm. The clearest savings are on `lens` with unseen surfaces, 184 against 295 on `choppy` and 19 against 26 on `hammered`.
+- **Good classical starts matter most.** Starting near the path through the smooth surfaces and tuning Newton is 3 to 17 times faster than SMS defaults. Part of that gap is our slower derivative code for the SMS constraint.
+
+### Moving light: reuse paths, skip the network
+
+16 problems, 24 frames. Recall is the share of an independent per-frame reference. "Fresh" is the number of new starts per frame.
+
+| Scene, light step per frame | Reuse only | Reuse + 8 fresh | With network | No reuse, 32 fresh |
+|---|---:|---:|---:|---:|
+| glints, 0.05 | 67.6%, 2.1 µs | 87.5%, 9.2 µs | 87.5%, 13.8 µs | 61.9%, 25.1 µs |
+| pool, 0.05 | 61.5%, 1.3 µs | 91.8%, 15.7 µs | 91.8%, 20.0 µs | 94.4%, 55.2 µs |
+| caustic, 0.15 | 43.1%, 0.4 µs | 94.0%, 6.8 µs | 93.8%, 7.9 µs | 92.7%, 24.4 µs |
+
+Times are per problem and frame. "With network" is reuse plus 8 fresh starts. Reuse alone falls to 10 to 43% recall by the last frame, because it never finds paths born at a caustic fold. On `pool`, 5.0% of tracked paths are lost per frame and the reference shows 4.6% disappearing, so tracking itself rarely fails. The reference counts only net changes per problem.
+
+### Residual-only optimizer: promising, not yet timed
+
+This control sees the current and previous residual and its previous step. It uses no curvature and no linear solve. Share of uniform random starts on a valid path:
+
+| Scene | Newton, 0.35 step cap, 16 / 32 iterations | NeDO-style, 16 / 32 iterations |
+|---|---:|---:|
+| mirror | 28% / 39% | 57% / 99% |
+| caustic | 39% / 51% | 65% / 99% |
+| pool | 30% / 42% | 1% / 93% |
+| frosted | 36% / 52% | 3% / 82% |
+| water | 97% / 97% | 100% / 100% |
+| glints | 21% / 32% | 21% / 34% |
+| lens | 91% / 93% | 1% / 81% |
+| slabs | 88% / 92% | 0% / 2% |
+
+This is not a win yet. The baseline here is capped Newton without backtracking from poor starts, not the tuned arm above. Every iteration needs a network call. It may also keep finding the same paths. A native version with a Newton finish is written, but **not compiled, tested or timed**.
+
+### Noise and data
+
+In the second slot, two arms with identical settings agreed within 3%, except 12% on `frosted` with new ripples. In the first slot they differed by up to 1.42x. Reference paths come from random search and may be incomplete. Data and logs are in [results/slot1](results/slot1) and [results/slot2](results/slot2).
 
 ## Rules fixed before the results
 
