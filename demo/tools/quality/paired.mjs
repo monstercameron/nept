@@ -15,7 +15,10 @@ const traversal = ['spatial', 'direction', 'first', 'spatial+first', 'direction+
 );
 const feedback = ['shadow-trail', 'shadow-repeat', 'shadow-cross'].includes(control);
 const stationary = feedback && process.env.PAIR_STATIC === '1';
-const trial = traversal || feedback;
+// Current range comparisons keep the same traversal, shutter, shadow repair
+// and reactive fabric. Non-neural arms use the classical fabric sweeps alone.
+const range = ['range-fixed', 'range-analytic', 'range-repeat'].includes(control);
+const trial = traversal || feedback || range;
 const verify = process.env.PAIR_VERIFY === '1';
 const reverse = process.env.PAIR_REVERSE === '1';
 const createTrialFirst = trial && process.env.PAIR_CREATE_TRIAL_FIRST === '1';
@@ -42,24 +45,28 @@ for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control
   const dir = out + '/' + mode;
   mkdirSync(dir);
   let timer;
-  const crossing = mode === 'shadow-cross';
+  const crossing = range || mode === 'shadow-cross';
+  const analytic = mode === 'analytic' || mode === 'range-analytic';
+  const fixed = analytic || mode === 'range-fixed';
   const { renderer, output } = await openRange(width, height, {
     shadowCrossings: crossing,
+    nedoIterations: range && fixed ? 0 : 2,
     sharedAtlas,
     articulated: true,
     motionBlur: trial,
     pacer: { unlocked: trial },
-    traversal: feedback
-      ? 'direction+first'
-      : traversal && mode !== 'learned' && mode !== 'repeat'
-        ? mode
-        : 'original',
+    traversal:
+      feedback || range
+        ? 'direction+first'
+        : traversal && mode !== 'learned' && mode !== 'repeat'
+          ? mode
+          : 'original',
     transformShader:
       control === 'shadow-trail'
         ? (code) => shadowFeedback(code, mode === 'shadow-trail' ? 'candidate' : 'baseline')
         : undefined,
-    controls: fixedRules(trial ? 'learned' : mode === 'analytic' ? 'fixed' : mode),
-    disableResolve: mode === 'analytic',
+    controls: fixedRules(fixed ? 'fixed' : trial ? 'learned' : mode),
+    disableResolve: analytic,
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
   });
   if (sharedAtlas) {
@@ -178,6 +185,9 @@ for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
     fps: 60000 / mean(blocks),
     gpuMs: mean(gpu),
   };
+  if (range) {
+    report.runs[mode].nedoIterations = renderer.cloth.iterations;
+  }
   if (trial) {
     const row = report.runs[mode];
     row.vertices = total;

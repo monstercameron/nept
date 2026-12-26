@@ -15,6 +15,18 @@ node tools/quality/lamps.mjs response src/range/renderer.js - 11,7,14,16,4,18,28
 
 Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original fixture test used 100 frames. The on/off pairs share pose, clock and ray phases. The fixture or prop's projected bounds plus a small margin are excluded. Percent residual is the remaining luma discrepancy divided by the current on/off signal on nearby affected surfaces. Off-screen or near-empty regions fail the test.
 
+## Current range with and without inference
+
+Run each command separately from `demo/`. Each pair gets the same 3,600-frame physics and camera replay at 1920 × 1080. Use a fresh tag and set both `PAIR_REVERSE=1` and `PAIR_CREATE_TRIAL_FIRST=1` for the second pass. The default presentation cap does not apply to this native replay.
+
+```sh
+node --expose-gc tools/quality/paired.mjs fixed-a 1920 60 range-fixed
+node --expose-gc tools/quality/paired.mjs analytic-a 1920 60 range-analytic
+node tools/quality/paired-summary.mjs fixed-a analytic-a
+```
+
+Both alternatives replace all four rendering networks and skip both learned cloth steps. The banners still integrate forces, respond to impacts and run five red-black relaxation sweeps. The fixed version keeps the display filter structure and uses constant coefficients. The analytic version uses the separate hand-written temporal filter. Both retain the current traversal, moving shadow repair, two coverage samples, unlocked shutter, effects and ray schedule. Each renderer gets its own histories and cloth state. Shader compilation, checkpoint checks at setup, Jolt simulation and browser presentation are outside the timing. Use `range-repeat` for a pair of identical neural renderers. The older `fixed` and `analytic` commands below use the earlier traversal and keep learned cloth active.
+
 ## Does a moving prop leave a shadow trail?
 
 Run `node tools/quality/shadow-trail.mjs TAG 640 8` from the demo folder with a new tag. The script saves `trail.json` and matching reference, original and candidate crops under `.research/range-quality/TAG/`. Frames 0, 12, 24, 32 and 40 show the start, midpoint, end, eight frames later and sixteen frames later. A nonzero exit after saving the crops means at least one arm missed the quality threshold.

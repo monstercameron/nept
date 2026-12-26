@@ -100,3 +100,20 @@ test('shadow crossing requires both reconstruction and display timings', () => {
   for (const row of data.direction) row.reconstruct = 1.05;
   assert(Math.abs(summarize(meta, pair).reconstruct.balancedDeltaMs - 0.25) < 1e-6);
 });
+
+test('current non-neural timings require classical fabric and all affected pass timings', () => {
+  const { meta, data } = fixture();
+  const name = 'range-fixed';
+  meta.runs = {
+    learned: { ...meta.runs.learned, nedoIterations: 2 },
+    [name]: { ...meta.runs.direction, nedoIterations: 2 },
+  };
+  const pair = { learned: data.learned, [name]: data.direction };
+  for (const row of [...data.learned, ...data.direction])
+    Object.assign(row, { estimate: 0.2, temporal: 1, reconstruct: 0.8, cloth: 0.5 });
+  assert.throws(() => summarize(meta, pair));
+  meta.runs[name].nedoIterations = 0;
+  assert.equal(summarize(meta, pair).cloth.balancedDeltaMs, 0);
+  delete data.direction[80].cloth;
+  assert.throws(() => summarize(meta, pair), /Invalid timing/);
+});

@@ -67,6 +67,11 @@ export function summarize(meta, data) {
   assert.equal(Object.keys(data).length, 2);
   const keys = ['total', 'gather', 'trace'];
   if (trial === 'shadow-trail' || trial === 'shadow-repeat') keys.push('temporal');
+  if (trial.startsWith('range-')) {
+    assert.equal(meta.runs[base].nedoIterations, 2);
+    assert.equal(meta.runs[trial].nedoIterations, trial === 'range-repeat' ? 2 : 0);
+    keys.push('cloth', 'estimate', 'reconstruct', 'temporal');
+  }
   if (trial === 'shadow-cross') keys.push('reconstruct', 'temporal');
   for (const mode of [base, trial]) {
     assert.equal(data[mode].length, frames);
@@ -95,6 +100,11 @@ export function summarize(meta, data) {
     measuredFrames: frames - blockFrames,
     setupMs: meta.runs[trial].setupMs,
   };
+  if (trial.startsWith('range-'))
+    result.nedoIterations = {
+      base: meta.runs[base].nedoIterations,
+      candidate: meta.runs[trial].nedoIterations,
+    };
   for (const key of keys) {
     const a = data[base].slice(blockFrames).map((r) => r[key]);
     const b = data[trial].slice(blockFrames).map((r) => r[key]);

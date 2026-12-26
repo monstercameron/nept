@@ -162,7 +162,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
     : '';
   // Reference and training shaders own their bindings and rejection rules.
   const crossings =
-    learn &&
+    (learn || assets.shadowCrossings === true) &&
     assets.shadowCrossings !== false &&
     !assets.shadowProbe &&
     !assets.referenceShader &&
