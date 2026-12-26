@@ -16,6 +16,10 @@ The range uses NePT exclusively. Rasterization records visible geometry and mate
 
 Assets and their licenses are in `public/range`. To regenerate them from a sibling `neon-3d` checkout, run `python tools/range-export.py` with NumPy and Pillow installed. Generate the original printed panels separately with `python tools/range-panels.py`. The optional GPU check uses a recent Node.js with `registerHooks` (tested on 26.13), the included `webgpu@0.6.2` and a Python with Pillow. Set `PYTHON` to that interpreter to override automatic virtual environment selection. Run `node tools/range-proof.mjs bench cleared` to check the green bottle shadow before and after removal. The latest lighting change fell below the 15-level contrast threshold in this optional check. The test remains open. The before, after and settled PNGs are saved under `.research/range-*.png`.
 
+### Ray traversal
+
+Compare the [ordered lighting queries](https://monstercameron.github.io/nept/demo/?range&fps=max&seed=23) with the [original order and closest-blocker search](https://monstercameron.github.io/nept/demo/?range&fps=max&seed=23&traversal=original). Run one tab at a time. The renderer reports the active mode in `window.range.traversal`. The same vertex IDs, update phases, ray counts and four networks are used in both modes. See the [paired results and limitations](../research/TRAVERSAL.md).
+
 ### Image stability
 
 The shoothouse uses two fixed subpixel locations with independent depth and material samples. The resolve combines both with motion-compensated history. A separate 31-step sampling pattern integrates reflection and shadow rays over time. After four dense frames, the current cache schedule refreshes weapon vertices every four frames, moving targets every three and the remaining surfaces every twelve. Each patch stores up to 24 sampled surface links. A circuit change updates their illumination and drops the previous indirect history. The flashlight, muzzle, sparks and fire each get one additional diffuse bounce with its own visibility test. Moving targets and animated weapon parts use their previous transforms. The separate lab filter menu only affects lab scenes.

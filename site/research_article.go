@@ -241,6 +241,10 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 
 <p>When a crate moved, refreshing its 24 rays once cut ceiling bounce error on its visible faces from 49.8% to 27.0% over the first four frames. That error was small compared with all the diffuse light on those faces, falling from 1.83% to 0.99%. The surfaces the crate uncovered still carried stale lighting. This first test covers one move and eight independent ray offsets.</p>
 
+<h3 id="ray-traversal">Can the same rays finish sooner?</h3>
+<p>We grouped nearby lighting queries by surface orientation and initial ray direction. A ceiling shadow ray can also stop as soon as it hits a blocker. Reflections still need the closest surface. The networks, ray counts and update times stayed the same. All 503 sampled images in a 1080p tour matched the original byte for byte, including all twelve light switches.</p>
+<p>We enabled both changes in the range. The final native 1080p replay took 9.97 ms of GPU time per frame on average, down from 10.33 ms. The 95th percentile held at 14.68 ms. Elapsed rendering speed went from 73.9 to 74.9 FPS. Running the original twice produced a 6.9% difference in FPS, so the small change in elapsed speed is inconclusive. The <a href="https://github.com/monstercameron/nept/blob/main/research/TRAVERSAL.md">traversal report</a> includes all three comparisons, the control and reproduction steps.</p>
+
 <h3>Earlier performance measurements</h3>
 <p>An early optimization pass cut the range&rsquo;s median GPU span at 1080p from 15.34 to 5.44 ms, mainly through better ray traversal and scheduling. The renderer has since gained a second sample plane, a learned resolve, denser lighting, cloth, the flashlight and individually switched lights. The following measurements predate the current 30 Hz presentation cap, cached diffuse links, moving-light bounce and lens effects.</p>
 <table>

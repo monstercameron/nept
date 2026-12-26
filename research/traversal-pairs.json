@@ -1,0 +1,847 @@
+[
+  {
+    "tag": "order-aa-01",
+    "width": 640,
+    "height": 360,
+    "seed": 23,
+    "shots": 3,
+    "trial": "repeat",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 420,
+    "setupMs": 0,
+    "total": {
+      "base": {
+        "mean": 6.497738361904755,
+        "median": 5.832704,
+        "p95": 11.665408
+      },
+      "candidate": {
+        "mean": 6.749739885714282,
+        "median": 5.832704,
+        "p95": 12.058624
+      },
+      "deltaMs": 0.25200152380952356,
+      "candidateFirstMs": 0.36154026666666605,
+      "candidateSecondMs": 0.10594986666666688,
+      "balancedDeltaMs": 0.23374506666666647,
+      "fasterBlocks": 2,
+      "blocks": 7
+    },
+    "gather": {
+      "base": {
+        "mean": 3.386962895238095,
+        "median": 2.94912,
+        "p95": 7.077888
+      },
+      "candidate": {
+        "mean": 3.624920990476189,
+        "median": 2.94912,
+        "p95": 8.192
+      },
+      "deltaMs": 0.23795809523809508,
+      "candidateFirstMs": 0.2733397333333335,
+      "candidateSecondMs": 0.19078257777777718,
+      "balancedDeltaMs": 0.23206115555555534,
+      "fasterBlocks": 1,
+      "blocks": 7
+    },
+    "trace": {
+      "base": {
+        "mean": 0.5132092952380958,
+        "median": 0.524288,
+        "p95": 0.786432
+      },
+      "candidate": {
+        "mean": 0.537551238095239,
+        "median": 0.524288,
+        "p95": 0.786432
+      },
+      "deltaMs": 0.024341942857142775,
+      "candidateFirstMs": 0.04450986666666655,
+      "candidateSecondMs": -0.0025486222222222596,
+      "balancedDeltaMs": 0.020980622222222144,
+      "fasterBlocks": 2,
+      "blocks": 7
+    },
+    "renderFps": {
+      "base": 141.95789272025743,
+      "candidate": 94.38639818290905
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 32.79624114285681,
+        "median": 35.966735999998434,
+        "p95": 39.25537600000064
+      },
+      "candidate": {
+        "mean": 230.70042114285698,
+        "median": 346.93336799999935,
+        "p95": 395.12512799999985
+      }
+    }
+  },
+  {
+    "tag": "order-aa-02",
+    "width": 640,
+    "height": 360,
+    "seed": 23,
+    "shots": 3,
+    "trial": "repeat",
+    "reverse": true,
+    "sharedAtlas": true,
+    "createTrialFirst": true,
+    "measuredFrames": 420,
+    "setupMs": 0,
+    "total": {
+      "base": {
+        "mean": 6.387575466666672,
+        "median": 5.636096,
+        "p95": 12.320768
+      },
+      "candidate": {
+        "mean": 6.663762895238085,
+        "median": 5.505024,
+        "p95": 13.303808
+      },
+      "deltaMs": 0.2761874285714278,
+      "candidateFirstMs": 0.06699235555555531,
+      "candidateSecondMs": 0.43308373333333217,
+      "balancedDeltaMs": 0.2500380444444437,
+      "fasterBlocks": 2,
+      "blocks": 7
+    },
+    "gather": {
+      "base": {
+        "mean": 3.494317104761899,
+        "median": 2.94912,
+        "p95": 7.995392
+      },
+      "candidate": {
+        "mean": 3.7221327238095205,
+        "median": 2.94912,
+        "p95": 8.650752
+      },
+      "deltaMs": 0.22781561904761954,
+      "candidateFirstMs": 0.05279288888888948,
+      "candidateSecondMs": 0.3590826666666671,
+      "balancedDeltaMs": 0.2059377777777783,
+      "fasterBlocks": 2,
+      "blocks": 7
+    },
+    "trace": {
+      "base": {
+        "mean": 0.5010383238095246,
+        "median": 0.524288,
+        "p95": 0.851968
+      },
+      "candidate": {
+        "mean": 0.5100885333333343,
+        "median": 0.524288,
+        "p95": 0.786432
+      },
+      "deltaMs": 0.009050209523809447,
+      "candidateFirstMs": -0.00655360000000003,
+      "candidateSecondMs": 0.020753066666666556,
+      "balancedDeltaMs": 0.0070997333333332625,
+      "fasterBlocks": 3,
+      "blocks": 7
+    },
+    "renderFps": {
+      "base": 117.01197876700627,
+      "candidate": 104.91183209630628
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 129.51348628571458,
+        "median": 34.08713200000153,
+        "p95": 332.69636400000104
+      },
+      "candidate": {
+        "mean": 172.08302628571417,
+        "median": 36.8761800000006,
+        "p95": 344.0020719999997
+      }
+    }
+  },
+  {
+    "tag": "order-first-01",
+    "width": 640,
+    "height": 360,
+    "seed": 23,
+    "shots": 3,
+    "trial": "first",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 420,
+    "setupMs": 0,
+    "total": {
+      "base": {
+        "mean": 6.430641980952379,
+        "median": 5.963776,
+        "p95": 11.075584
+      },
+      "candidate": {
+        "mean": 6.8638037333333255,
+        "median": 6.160384,
+        "p95": 11.79648
+      },
+      "deltaMs": 0.43316175238095145,
+      "candidateFirstMs": 0.16848213333333195,
+      "candidateSecondMs": 0.7860679111111107,
+      "balancedDeltaMs": 0.47727502222222135,
+      "fasterBlocks": 2,
+      "blocks": 7
+    },
+    "gather": {
+      "base": {
+        "mean": 3.3947648000000035,
+        "median": 3.014656,
+        "p95": 6.946816
+      },
+      "candidate": {
+        "mean": 3.6047920761904746,
+        "median": 3.080192,
+        "p95": 6.488064
+      },
+      "deltaMs": 0.2100272761904762,
+      "candidateFirstMs": 0.010922666666666525,
+      "candidateSecondMs": 0.4755000888888891,
+      "balancedDeltaMs": 0.24321137777777782,
+      "fasterBlocks": 3,
+      "blocks": 7
+    },
+    "trace": {
+      "base": {
+        "mean": 0.518202514285714,
+        "median": 0.524288,
+        "p95": 0.851968
+      },
+      "candidate": {
+        "mean": 0.492456228571429,
+        "median": 0.524288,
+        "p95": 0.786432
+      },
+      "deltaMs": -0.025746285714285628,
+      "candidateFirstMs": -0.0420522666666667,
+      "candidateSecondMs": -0.00400497777777753,
+      "balancedDeltaMs": -0.023028622222222114,
+      "fasterBlocks": 6,
+      "blocks": 7
+    },
+    "renderFps": {
+      "base": 105.46314138539397,
+      "candidate": 116.8197817055493
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 183.08062399999986,
+        "median": 48.51251999999789,
+        "p95": 491.94310799999954
+      },
+      "candidate": {
+        "mean": 101.783418857143,
+        "median": 41.408044000000984,
+        "p95": 82.41635200000104
+      }
+    }
+  },
+  {
+    "tag": "order-spat-01",
+    "width": 640,
+    "height": 360,
+    "seed": 23,
+    "shots": 3,
+    "trial": "spatial",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 420,
+    "setupMs": 26.68170000000009,
+    "total": {
+      "base": {
+        "mean": 6.515994819047615,
+        "median": 5.636096,
+        "p95": 12.77952
+      },
+      "candidate": {
+        "mean": 6.1432198095238055,
+        "median": 5.308416,
+        "p95": 13.369344
+      },
+      "deltaMs": -0.37277500952381054,
+      "candidateFirstMs": -0.4775936000000016,
+      "candidateSecondMs": -0.23301688888888913,
+      "balancedDeltaMs": -0.3553052444444454,
+      "fasterBlocks": 5,
+      "blocks": 7
+    },
+    "gather": {
+      "base": {
+        "mean": 3.5554840380952375,
+        "median": 2.94912,
+        "p95": 8.650752
+      },
+      "candidate": {
+        "mean": 3.2513657904761892,
+        "median": 2.555904,
+        "p95": 8.978432
+      },
+      "deltaMs": -0.3041182476190479,
+      "candidateFirstMs": -0.3274069333333337,
+      "candidateSecondMs": -0.2730666666666668,
+      "balancedDeltaMs": -0.30023680000000025,
+      "fasterBlocks": 6,
+      "blocks": 7
+    },
+    "trace": {
+      "base": {
+        "mean": 0.5152377904761918,
+        "median": 0.524288,
+        "p95": 0.786432
+      },
+      "candidate": {
+        "mean": 0.5135213714285719,
+        "median": 0.589824,
+        "p95": 0.786432
+      },
+      "deltaMs": -0.0017164190476189254,
+      "candidateFirstMs": -0.0038229333333331117,
+      "candidateSecondMs": 0.0010922666666666563,
+      "balancedDeltaMs": -0.0013653333333332276,
+      "fasterBlocks": 4,
+      "blocks": 7
+    },
+    "renderFps": {
+      "base": 118.1706773982149,
+      "candidate": 123.50773252506725
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 116.78048228571383,
+        "median": 31.27356399999951,
+        "p95": 328.1647200000003
+      },
+      "candidate": {
+        "mean": 117.20635428571472,
+        "median": 26.989763999999013,
+        "p95": 319.7517320000011
+      }
+    }
+  },
+  {
+    "tag": "order-dir-01",
+    "width": 640,
+    "height": 360,
+    "seed": 23,
+    "shots": 3,
+    "trial": "direction",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 420,
+    "setupMs": 48.89819999999963,
+    "total": {
+      "base": {
+        "mean": 6.505384228571433,
+        "median": 5.701632,
+        "p95": 11.862016
+      },
+      "candidate": {
+        "mean": 6.114040685714282,
+        "median": 5.24288,
+        "p95": 12.582912
+      },
+      "deltaMs": -0.39134354285714285,
+      "candidateFirstMs": -0.6690133333333323,
+      "candidateSecondMs": -0.02111715555555686,
+      "balancedDeltaMs": -0.3450652444444446,
+      "fasterBlocks": 6,
+      "blocks": 7
+    },
+    "gather": {
+      "base": {
+        "mean": 3.496189561904763,
+        "median": 2.94912,
+        "p95": 7.602176
+      },
+      "candidate": {
+        "mean": 3.1312164571428567,
+        "median": 2.490368,
+        "p95": 8.060928
+      },
+      "deltaMs": -0.3649731047619052,
+      "candidateFirstMs": -0.4587520000000004,
+      "candidateSecondMs": -0.23993457777777824,
+      "balancedDeltaMs": -0.3493432888888893,
+      "fasterBlocks": 6,
+      "blocks": 7
+    },
+    "trace": {
+      "base": {
+        "mean": 0.5402038857142855,
+        "median": 0.524288,
+        "p95": 0.851968
+      },
+      "candidate": {
+        "mean": 0.5075919238095242,
+        "median": 0.524288,
+        "p95": 0.786432
+      },
+      "deltaMs": -0.03261196190476197,
+      "candidateFirstMs": -0.059255466666666826,
+      "candidateSecondMs": 0.0029127111111111694,
+      "balancedDeltaMs": -0.02817137777777783,
+      "fasterBlocks": 5,
+      "blocks": 7
+    },
+    "renderFps": {
+      "base": 117.946530681431,
+      "candidate": 121.61094896961374
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 118.38203200000011,
+        "median": 27.493592000000035,
+        "p95": 338.02149599999944
+      },
+      "candidate": {
+        "mean": 126.53418742857083,
+        "median": 32.78670799999816,
+        "p95": 355.99337199999945
+      }
+    }
+  },
+  {
+    "tag": "order-spatfirst-01",
+    "width": 640,
+    "height": 360,
+    "seed": 23,
+    "shots": 3,
+    "trial": "spatial+first",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 420,
+    "setupMs": 54.78660000000036,
+    "total": {
+      "base": {
+        "mean": 7.237358933333332,
+        "median": 6.815744,
+        "p95": 10.81344
+      },
+      "candidate": {
+        "mean": 6.883932647619048,
+        "median": 6.684672,
+        "p95": 11.14112
+      },
+      "deltaMs": -0.3534262857142862,
+      "candidateFirstMs": -0.46284800000000037,
+      "candidateSecondMs": -0.20753066666666728,
+      "balancedDeltaMs": -0.33518933333333384,
+      "fasterBlocks": 6,
+      "blocks": 7
+    },
+    "gather": {
+      "base": {
+        "mean": 3.346705066666665,
+        "median": 3.014656,
+        "p95": 5.439488
+      },
+      "candidate": {
+        "mean": 3.023238095238095,
+        "median": 2.686976,
+        "p95": 5.832704
+      },
+      "deltaMs": -0.3234669714285718,
+      "candidateFirstMs": -0.4270762666666671,
+      "candidateSecondMs": -0.18532124444444475,
+      "balancedDeltaMs": -0.3061987555555559,
+      "fasterBlocks": 7,
+      "blocks": 7
+    },
+    "trace": {
+      "base": {
+        "mean": 0.5249121523809533,
+        "median": 0.589824,
+        "p95": 0.786432
+      },
+      "candidate": {
+        "mean": 0.49635718095238085,
+        "median": 0.589824,
+        "p95": 0.786432
+      },
+      "deltaMs": -0.02855497142857153,
+      "candidateFirstMs": -0.013926400000000026,
+      "candidateSecondMs": -0.04805973333333354,
+      "balancedDeltaMs": -0.030993066666666784,
+      "fasterBlocks": 5,
+      "blocks": 7
+    },
+    "renderFps": {
+      "base": 82.60793730104763,
+      "candidate": 134.71622748374614
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 292.0809211428571,
+        "median": 462.07532400000093,
+        "p95": 491.3011440000003
+      },
+      "candidate": {
+        "mean": 32.34468400000038,
+        "median": 30.961540000000298,
+        "p95": 38.16002399999968
+      }
+    }
+  },
+  {
+    "tag": "order-dirfirst-01",
+    "width": 640,
+    "height": 360,
+    "seed": 23,
+    "shots": 3,
+    "trial": "direction+first",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 420,
+    "setupMs": 47.44999999999982,
+    "total": {
+      "base": {
+        "mean": 6.287711085714285,
+        "median": 5.767168,
+        "p95": 11.206656
+      },
+      "candidate": {
+        "mean": 5.890594133333335,
+        "median": 5.373952,
+        "p95": 10.747904
+      },
+      "deltaMs": -0.39711695238095246,
+      "candidateFirstMs": -0.41424213333333304,
+      "candidateSecondMs": -0.37428337777777837,
+      "balancedDeltaMs": -0.3942627555555557,
+      "fasterBlocks": 7,
+      "blocks": 7
+    },
+    "gather": {
+      "base": {
+        "mean": 3.3413997714285704,
+        "median": 2.818048,
+        "p95": 6.88128
+      },
+      "candidate": {
+        "mean": 2.9269625904761907,
+        "median": 2.424832,
+        "p95": 6.488064
+      },
+      "deltaMs": -0.4144371809523801,
+      "candidateFirstMs": -0.40386559999999927,
+      "candidateSecondMs": -0.42853262222222116,
+      "balancedDeltaMs": -0.4161991111111102,
+      "fasterBlocks": 7,
+      "blocks": 7
+    },
+    "trace": {
+      "base": {
+        "mean": 0.5155498666666668,
+        "median": 0.589824,
+        "p95": 0.786432
+      },
+      "candidate": {
+        "mean": 0.4754480761904758,
+        "median": 0.589824,
+        "p95": 0.786432
+      },
+      "deltaMs": -0.04010179047619051,
+      "candidateFirstMs": -0.04505600000000013,
+      "candidateSecondMs": -0.033496177777777685,
+      "balancedDeltaMs": -0.03927608888888891,
+      "fasterBlocks": 6,
+      "blocks": 7
+    },
+    "renderFps": {
+      "base": 144.2726043224894,
+      "candidate": 97.3187231978153
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 38.61670628571507,
+        "median": 32.083580000000495,
+        "p95": 36.501883999999734
+      },
+      "candidate": {
+        "mean": 263.09525200000047,
+        "median": 298.6089280000004,
+        "p95": 474.0325360000005
+      }
+    }
+  },
+  {
+    "tag": "order-pixel-tour-01",
+    "width": 640,
+    "height": 360,
+    "frames": 3600,
+    "shots": 29,
+    "seed": 23,
+    "sharedAtlas": true,
+    "createTrialFirst": true,
+    "reverse": true,
+    "trial": "direction+first",
+    "switches": 12,
+    "flashFrames": 145,
+    "exactRgbaFrames": 503
+  },
+  {
+    "tag": "order-hd-a",
+    "width": 1920,
+    "height": 1080,
+    "seed": 23,
+    "shots": 29,
+    "trial": "direction+first",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 3540,
+    "setupMs": 37.441899999999805,
+    "total": {
+      "base": {
+        "mean": 14.959221441807971,
+        "median": 14.155776,
+        "p95": 23.92064
+      },
+      "candidate": {
+        "mean": 14.127432605649735,
+        "median": 13.43488,
+        "p95": 22.806528
+      },
+      "deltaMs": -0.8317888361581915,
+      "candidateFirstMs": -1.2136539022222221,
+      "candidateSecondMs": -0.4367560091954013,
+      "balancedDeltaMs": -0.8252049557088117,
+      "fasterBlocks": 43,
+      "blocks": 59
+    },
+    "gather": {
+      "base": {
+        "mean": 2.719281175141176,
+        "median": 2.29376,
+        "p95": 7.86432
+      },
+      "candidate": {
+        "mean": 2.325676402259881,
+        "median": 1.900544,
+        "p95": 6.422528
+      },
+      "deltaMs": -0.39360477288135615,
+      "candidateFirstMs": -0.46730808888888914,
+      "candidateSecondMs": -0.31735996321839094,
+      "balancedDeltaMs": -0.39233402605364004,
+      "fasterBlocks": 49,
+      "blocks": 59
+    },
+    "trace": {
+      "base": {
+        "mean": 1.6039658305084938,
+        "median": 1.376256,
+        "p95": 3.080192
+      },
+      "candidate": {
+        "mean": 1.386715841807909,
+        "median": 1.245184,
+        "p95": 2.424832
+      },
+      "deltaMs": -0.2172499887005652,
+      "candidateFirstMs": -0.23156053333333335,
+      "candidateSecondMs": -0.20244597701149442,
+      "balancedDeltaMs": -0.21700325517241387,
+      "fasterBlocks": 53,
+      "blocks": 59
+    },
+    "renderFps": {
+      "base": 50.453212082653835,
+      "candidate": 54.604275549944425
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 291.6673304406774,
+        "median": 306.7941279999917,
+        "p95": 683.6430759999976
+      },
+      "candidate": {
+        "mean": 251.16909789830495,
+        "median": 312.4314799999995,
+        "p95": 472.9245920000121
+      }
+    }
+  },
+  {
+    "tag": "order-hd-b",
+    "width": 1920,
+    "height": 1080,
+    "seed": 23,
+    "shots": 29,
+    "trial": "direction+first",
+    "reverse": true,
+    "sharedAtlas": true,
+    "createTrialFirst": true,
+    "measuredFrames": 3540,
+    "setupMs": 42.02549999999974,
+    "total": {
+      "base": {
+        "mean": 14.215684049717522,
+        "median": 13.041664,
+        "p95": 23.724032
+      },
+      "candidate": {
+        "mean": 13.79725335141244,
+        "median": 12.976128,
+        "p95": 23.199744
+      },
+      "deltaMs": -0.418430698305085,
+      "candidateFirstMs": -0.36082464367816103,
+      "candidateSecondMs": -0.47411655111111156,
+      "balancedDeltaMs": -0.4174705973946363,
+      "fasterBlocks": 35,
+      "blocks": 59
+    },
+    "gather": {
+      "base": {
+        "mean": 2.738182942372823,
+        "median": 2.228224,
+        "p95": 7.733248
+      },
+      "candidate": {
+        "mean": 2.424369175141182,
+        "median": 1.900544,
+        "p95": 7.405568
+      },
+      "deltaMs": -0.3138137672316382,
+      "candidateFirstMs": -0.34316005517241377,
+      "candidateSecondMs": -0.28544568888888827,
+      "balancedDeltaMs": -0.314302872030651,
+      "fasterBlocks": 47,
+      "blocks": 59
+    },
+    "trace": {
+      "base": {
+        "mean": 1.572901025988724,
+        "median": 1.376256,
+        "p95": 2.818048
+      },
+      "candidate": {
+        "mean": 1.4288143909604671,
+        "median": 1.245184,
+        "p95": 2.555904
+      },
+      "deltaMs": -0.14408663502824864,
+      "candidateFirstMs": -0.11314376091954031,
+      "candidateSecondMs": -0.17399808000000003,
+      "balancedDeltaMs": -0.14357092045977016,
+      "fasterBlocks": 49,
+      "blocks": 59
+    },
+    "renderFps": {
+      "base": 52.654585932643435,
+      "candidate": 56.9180218606494
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 286.5608434576273,
+        "median": 317.765171999986,
+        "p95": 424.6542839999921
+      },
+      "candidate": {
+        "mean": 226.31246671186375,
+        "median": 283.49309599999924,
+        "p95": 390.2625360000036
+      }
+    }
+  },
+  {
+    "tag": "order-hd-repeat",
+    "width": 1920,
+    "height": 1080,
+    "seed": 23,
+    "shots": 29,
+    "trial": "repeat",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 3540,
+    "setupMs": 0,
+    "total": {
+      "base": {
+        "mean": 11.27678322259889,
+        "median": 10.289152,
+        "p95": 18.35008
+      },
+      "candidate": {
+        "mean": 11.035503367231653,
+        "median": 10.027008,
+        "p95": 17.891328
+      },
+      "deltaMs": -0.24127985536723173,
+      "candidateFirstMs": -0.21663288888888876,
+      "candidateSecondMs": -0.26677671724137986,
+      "balancedDeltaMs": -0.2417048030651343,
+      "fasterBlocks": 28,
+      "blocks": 59
+    },
+    "gather": {
+      "base": {
+        "mean": 2.1308086237288304,
+        "median": 2.031616,
+        "p95": 2.94912
+      },
+      "candidate": {
+        "mean": 2.1429346350282628,
+        "median": 2.031616,
+        "p95": 2.94912
+      },
+      "deltaMs": 0.012126011299434972,
+      "candidateFirstMs": 0.018641351111110996,
+      "candidateSecondMs": 0.005386004597701153,
+      "balancedDeltaMs": 0.012013677854406074,
+      "fasterBlocks": 31,
+      "blocks": 59
+    },
+    "trace": {
+      "base": {
+        "mean": 1.380569527683622,
+        "median": 1.179648,
+        "p95": 2.555904
+      },
+      "candidate": {
+        "mean": 1.3473387028248616,
+        "median": 1.179648,
+        "p95": 2.29376
+      },
+      "deltaMs": -0.0332308248587571,
+      "candidateFirstMs": -0.011505208888888828,
+      "candidateSecondMs": -0.0557056000000001,
+      "balancedDeltaMs": -0.033605404444444466,
+      "fasterBlocks": 32,
+      "blocks": 59
+    },
+    "renderFps": {
+      "base": 65.67971819764387,
+      "candidate": 70.23446171953395
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 236.91702359322065,
+        "median": 261.84553600000413,
+        "p95": 325.96917199999973
+      },
+      "candidate": {
+        "mean": 192.15127932203418,
+        "median": 260.1406560000046,
+        "p95": 302.4162999999993
+      }
+    }
+  }
+]

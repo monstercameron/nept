@@ -22,7 +22,8 @@ let game,
   aim = false,
   paused = false,
   failed = false;
-const pacer = new FramePacer(new URLSearchParams(location.search).get('fps') === 'max');
+const options = new URLSearchParams(location.search);
+const pacer = new FramePacer(options.get('fps') === 'max');
 let pending = 0,
   drag = null,
   limited = false,
@@ -463,12 +464,13 @@ async function boot() {
   game = new InteractiveRange(assets);
   game.play = sound;
   game.physics = await createRangePhysics(game);
-  const seed = new URLSearchParams(location.search).get('seed');
+  const seed = options.get('seed');
   tour = new RangeTour(game, seed === null ? undefined : Number(seed) >>> 0);
   game.onScore = (p, bull) => {
     points = (bull ? 'Bullseye  ' : '') + '+' + p;
   };
   assets.pacer = pacer;
+  if (options.get('traversal') === 'original') assets.traversal = 'original';
   renderer = await createRangeRenderer(canvas, assets, fail);
   game.cloth = renderer.cloth;
   game.cloth.track((pose) => game.updateBannerCollision(pose));
@@ -481,6 +483,7 @@ async function boot() {
       return pacer.unlocked ? null : targetHz;
     },
     shutterDegrees,
+    traversal: renderer.schedule.traversal,
     parity: renderer.parity,
     get bounceMode() {
       return renderer.bounceMode;

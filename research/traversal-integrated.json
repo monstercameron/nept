@@ -1,0 +1,85 @@
+[
+  {
+    "tag": "order-hd-integrated",
+    "width": 1920,
+    "height": 1080,
+    "seed": 23,
+    "shots": 29,
+    "trial": "direction+first",
+    "reverse": true,
+    "sharedAtlas": true,
+    "createTrialFirst": true,
+    "measuredFrames": 3540,
+    "setupMs": 37.85550000000012,
+    "total": {
+      "base": {
+        "mean": 10.333138874576267,
+        "median": 9.764864,
+        "p95": 14.680064
+      },
+      "candidate": {
+        "mean": 9.96780344406781,
+        "median": 9.371648,
+        "p95": 14.680064
+      },
+      "deltaMs": -0.3653354305084748,
+      "candidateFirstMs": -0.2917858574712646,
+      "candidateSecondMs": -0.4364333511111111,
+      "balancedDeltaMs": -0.3641096042911879,
+      "fasterBlocks": 40,
+      "blocks": 59
+    },
+    "gather": {
+      "base": {
+        "mean": 2.0004401175141298,
+        "median": 2.031616,
+        "p95": 2.62144
+      },
+      "candidate": {
+        "mean": 1.681535276836128,
+        "median": 1.6384,
+        "p95": 2.162688
+      },
+      "deltaMs": -0.31890484067796626,
+      "candidateFirstMs": -0.32568378850574736,
+      "candidateSecondMs": -0.3123518577777777,
+      "balancedDeltaMs": -0.3190178231417625,
+      "fasterBlocks": 56,
+      "blocks": 59
+    },
+    "trace": {
+      "base": {
+        "mean": 1.271102192090398,
+        "median": 1.179648,
+        "p95": 2.228224
+      },
+      "candidate": {
+        "mean": 1.1533040090395568,
+        "median": 1.048576,
+        "p95": 1.96608
+      },
+      "deltaMs": -0.11779818305084754,
+      "candidateFirstMs": -0.11363339770114933,
+      "candidateSecondMs": -0.12182414222222229,
+      "balancedDeltaMs": -0.11772876996168581,
+      "fasterBlocks": 49,
+      "blocks": 59
+    },
+    "renderFps": {
+      "base": 73.8671029032407,
+      "candidate": 74.9336814692904
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 192.28123871186415,
+        "median": 257.8665799999943,
+        "p95": 311.44509199999567
+      },
+      "candidate": {
+        "mean": 202.6398170847467,
+        "median": 264.87167600000316,
+        "p95": 310.84378000001027
+      }
+    }
+  }
+]

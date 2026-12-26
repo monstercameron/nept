@@ -171,7 +171,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
   refined.adjacent = refined.overrideAdjacency(geometry.adjacent);
   const { mesh, vertexCount, adjacent } = assets.nedo ? addFlashlight(refined) : refined;
   const schedule = gatherSchedule(mesh, vertexCount, assets.data.groups);
-  const anyBlocker = configureTraversal(mesh, vertexCount, schedule, assets.traversal ?? 'original');
+  const anyBlocker = configureTraversal(mesh, vertexCount, schedule, assets.traversal ?? 'direction+first');
   const code = [
     lighting,
     assets.neutralPanels ? 'const panelSaturation=0.;' : 'const panelSaturation=1.;',

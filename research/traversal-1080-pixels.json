@@ -1,0 +1,17 @@
+[
+  {
+    "tag": "order-pixel-hd",
+    "width": 1920,
+    "height": 1080,
+    "frames": 3600,
+    "shots": 29,
+    "seed": 23,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "reverse": false,
+    "trial": "direction+first",
+    "switches": 12,
+    "flashFrames": 145,
+    "exactRgbaFrames": 503
+  }
+]

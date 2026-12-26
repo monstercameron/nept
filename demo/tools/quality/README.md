@@ -137,7 +137,7 @@ The outage test holds poses still and measures the switch and recovery against s
 
 ## Can the same rays run faster?
 
-The native `paired.mjs` traversal modes use both learned renderers, identical NeDO cloth events and the same Jolt trajectory. They turn on the unlocked 180° shutter. Each 60-frame block replays twice with alternating order. The `learned` arm is the original schedule. These trials leave the game unchanged.
+The native `paired.mjs` traversal modes use both learned renderers, identical NeDO cloth events and the same Jolt trajectory. They turn on the unlocked 180° shutter. Each 60-frame block replays twice with alternating order. The `learned` arm explicitly uses the original schedule and closest-blocker search. The combined `direction+first` arm uses the same mode as the updated game. Older neural comparisons keep their original traversal on both sides.
 
 Traversal pairs share one WebGPU device and one read-only set of full-resolution material textures by default. Every mutable buffer, simulation and render target remains separate. Set `PAIR_SEPARATE=1` to use independent devices and textures. The report records this choice as `sharedAtlas`. Keep it consistent between runs.
 
