@@ -36,6 +36,19 @@ Each column used 2,000 unseen points and an 8,192-path reference. Cells give rep
 
 Surface-only training failed in open space. The dim-circuit loss improved typical one-light error but increased surface RMS. The two half-references reportedly differed by 7.1% RMS for all-on air samples. Under independent, equal-variance noise this suggests roughly 3.55% RMS for the full reference. Recheck with independent seeds. One room and one training seed cannot establish generalization.
 
+## How much error is unavoidable?
+
+In the [circuit mixer study](TRANSPORT.md#circuit-mixer-and-lights-out-test-plan), a 2.8 m crate move left 182% error on nearby static surfaces at the old location. That was a measurement on the floor and surrounding geometry. The corresponding error on a moving receiver is still unknown.
+
+Hold a bottle, its normals and the light mask fixed. Move a second object close enough to block light. Let **A** and **B** be dense RGB answers for the same bottle vertices before and after. The proposed network and regular grid see identical inputs in both states. Even an ideal predictor must give one answer **P**. The average squared error over the two states is
+
+```math
+\tfrac12(\lVert P-A\rVert^2+\lVert P-B\rVert^2)
+=\lVert P-(A+B)/2\rVert^2+\tfrac14\lVert A-B\rVert^2.
+```
+
+The midpoint is the best possible prediction for this pair. Half the reference difference in RMS units is an error floor for **both** approaches. Repeat each reference with an independent seed to estimate how much of the difference comes from sampling noise. Report this diagnostic separately from the four-frame score. If the missing blocker explains most of the error, increasing the network width cannot fix it.
+
 ## First test the teacher
 
 1. Use the static room with representative surface and air samples. Match [lighting constants](../demo/src/range/lighting.wgsl) and [transport](../demo/src/range/transport.wgsl) at the tested revision. Include the installed panels and describe how deforming cloth is excluded from static training. Use the actual strip spectrum, angular lobe, distance fade, shadow test and softened cosine term. The ordinary primary strip uses stratified samples along its length. Secondary strips use their centers.
