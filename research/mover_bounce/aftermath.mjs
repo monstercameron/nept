@@ -8,7 +8,8 @@ import { openLab, here, allOff, flags } from './gpu.mjs';
 import { random } from './points.mjs';
 
 export const reads = [1, 2, 3, 4, 12, 240];
-export const phases = [240, 244, 247, 251];
+// Replicate r warms up for phases[r] frames and offsets the rays by r.
+export const phases = [240, 244, 247, 251, 241, 245, 248, 250];
 const jump = (group, shift) => ({ group, shift });
 // groups: first and last scored object, also the range the refresh arms force.
 export const events = {
@@ -173,7 +174,7 @@ async function measure(name, event, kind) {
   const chosen = total ? phases.slice(0, 1) : phases;
   for (const [p, warmup] of chosen.entries())
     for (const arm of p % 2 ? Object.keys(arms).reverse() : Object.keys(arms))
-      (await lab.play({ ...arms[arm], warmup, reads, rows })).forEach((x, i) =>
+      (await lab.play({ ...arms[arm], warmup, salt: p, reads, rows })).forEach((x, i) =>
         answers.push([`${arm}/${p}/${reads[i]}`, x]),
       );
   await lab.dispose();

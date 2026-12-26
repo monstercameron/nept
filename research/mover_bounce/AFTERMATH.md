@@ -28,6 +28,8 @@ Moving events change pose for 12 frames at 60 Hz, then hold. Everything else is 
 
 Each sequence settles for 240 frames plus 0, 4, 7 or 11. These four phases change which vertices are due for an update and which rays they hold. Rays are otherwise fixed by vertex number.
 
+> **Amendment, after the first crate run (tag `m1`) and before any other family.** The four phases reused the same rays in the 24-ray arm, so their spread understated sampling luck. All families, crates included, now use eight replicates (tag `m2`). Each has its own warm-up phase and ray offset. Replicate 0 is the exact production sequence. The arms, scores and decision rules are unchanged. The `m1` scores are kept.
+
 ## Measurement
 
 - **Signal.** Raw `newIndirect`, with practical lamps muted inside the links, so ceiling bounce is isolated with unchanged rays. The full signal with practicals is scored separately.

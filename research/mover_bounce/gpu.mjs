@@ -37,7 +37,8 @@ export const probes = {
 };
 // Classical control. While extra.w is positive, groups extra.x to extra.y cast
 // 2 * extra.w new rays this frame and forget their old links and bounce.
-// With extra.w at zero every expression reduces to the production one.
+// extra.z offsets every vertex's ray sequence, for independent replicates.
+// With extra.z and extra.w at zero every expression reduces to the production one.
 const inRange = (id) => `(f.extra.w>0.&&${id}>=f.extra.x&&${id}<=f.extra.y)`;
 export const refresh = {
   'transportMode:vec4f,': 'transportMode:vec4f,extra:vec4f,',
@@ -45,6 +46,7 @@ export const refresh = {
     'let compact=step>=4u && f.changedHi.w==0. && f.reactive.y==0. && f.extra.w==0.;',
   'let keep=step>=4u && job.z!=step%job.y && old.powers!=0u;':
     `let forced=${inRange('v.p.w')};\n  let keep=step>=4u && job.z!=step%job.y && old.powers!=0u && !forced;`,
+  'let seed=i*29u;': 'let seed=i*29u+u32(f.extra.z)*15485863u;',
   'let refresh=first||travel>.085;': 'let refresh=first||travel>.085||forced;',
   'let batches=select(1u,2u,refresh);': 'let batches=select(select(1u,2u,refresh),u32(f.extra.w),forced);',
   '1.,reset||prior.w>0.||f.reactive.y>0.);': `1.,reset||prior.w>0.||f.reactive.y>0.||${inRange('mesh[i].p.w')});`,
@@ -288,11 +290,12 @@ export async function openLab({ probe = 'indirect', clock = 2, control = false }
 
   // Play a list of frames from a settled start and read chosen ones. Returns
   // raw and filtered probe values for the given vertices, six floats per row.
-  async function play({ warm, warmMask, warmup, frames, reads, rows }) {
+  async function play({ warm, warmMask, warmup, frames, reads, rows, salt = 0 }) {
     const states = new Float32Array(game.transforms.length);
     const show = ({ pose, mask, force = [0, 0, 0, 0] }) => {
       states.set(pose);
       extra.set(force);
+      extra[2] = salt;
       game.frame[75] = mask;
       renderer.draw(game.frame, states);
     };
