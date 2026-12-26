@@ -28,6 +28,8 @@ Run `node tools/range-stability.mjs current` with the native dependencies above 
 
 For a longer test, run `node tools/quality/flicker.mjs still-check src/range/renderer.js still,near,rack,steel,lights 960 600`. Each view uses 128 warmup frames followed by 600 frames of real transport, ray and history updates. Each result includes the mean consecutive change, per-pixel standard deviation and total range. See [range experiments](tools/quality/README.md) for dense comparison, motion and retraining commands.
 
+When a moving object casts a shadow on a stationary surface, the range compares the same eight strip positions against its old and new poses. A change in blocked count triggers fresh rays and a local display history reset. See the [moving shadow study](../research/SHADOW_HISTORY.md), [1080p tour with and without inference](../research/RANGE_FPS.md) and [screen-space tile experiment](../research/RAY_CLUSTERS.md). The tile experiment is offline.
+
 ### Training shadow reconstruction
 
 Use the same native dependencies as the bottle check plus a CUDA-enabled PyTorch installation and NumPy. Run `python tools/run-shadow-study.py` from `demo/`. Training, validation, raw images and checkpoints are under `.research/shadow-data` and take several GB. The script leaves the deployed model unchanged.

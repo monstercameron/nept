@@ -1,0 +1,320 @@
+[
+  {
+    "tag": "tile-half01",
+    "width": 1920,
+    "height": 1080,
+    "seed": 23,
+    "shots": 29,
+    "trial": "range-half",
+    "reverse": false,
+    "sharedAtlas": true,
+    "createTrialFirst": false,
+    "measuredFrames": 3540,
+    "setupMs": 23.721599999999853,
+    "nedoIterations": {
+      "base": 2,
+      "candidate": 2
+    },
+    "total": {
+      "base": {
+        "mean": 9.80998016723163,
+        "median": 8.978432,
+        "p95": 16.842752
+      },
+      "candidate": {
+        "mean": 9.725431322033902,
+        "median": 8.781824,
+        "p95": 16.449536
+      },
+      "deltaMs": -0.08454884519773975,
+      "candidateFirstMs": -0.3808005688888881,
+      "candidateSecondMs": 0.2219184551724137,
+      "balancedDeltaMs": -0.07944105685823719,
+      "fasterBlocks": 32,
+      "blocks": 59
+    },
+    "gather": {
+      "base": {
+        "mean": 1.7194869152542196,
+        "median": 1.6384,
+        "p95": 2.162688
+      },
+      "candidate": {
+        "mean": 1.7324645242937737,
+        "median": 1.6384,
+        "p95": 2.29376
+      },
+      "deltaMs": 0.012977609039548064,
+      "candidateFirstMs": 0.03389667555555563,
+      "candidateSecondMs": -0.008662804597701145,
+      "balancedDeltaMs": 0.012616935478927243,
+      "fasterBlocks": 25,
+      "blocks": 59
+    },
+    "trace": {
+      "base": {
+        "mean": 1.1001717152542496,
+        "median": 0.98304,
+        "p95": 1.900544
+      },
+      "candidate": {
+        "mean": 0.9251498666666668,
+        "median": 0.851968,
+        "p95": 1.441792
+      },
+      "deltaMs": -0.17502184858757064,
+      "candidateFirstMs": -0.1914379377777778,
+      "candidateSecondMs": -0.15803968735632196,
+      "balancedDeltaMs": -0.17473881256704987,
+      "fasterBlocks": 54,
+      "blocks": 59
+    },
+    "cloth": {
+      "base": {
+        "mean": 0.4052494463276964,
+        "median": 0.32768,
+        "p95": 0.65536
+      },
+      "candidate": {
+        "mean": 0.3992697491525569,
+        "median": 0.32768,
+        "p95": 0.65536
+      },
+      "deltaMs": -0.005979697175141261,
+      "candidateFirstMs": -0.006153102222222273,
+      "candidateSecondMs": -0.005800312643678144,
+      "balancedDeltaMs": -0.005976707432950208,
+      "fasterBlocks": 29,
+      "blocks": 59
+    },
+    "estimate": {
+      "base": {
+        "mean": 0.13705169717514615,
+        "median": 0.131072,
+        "p95": 0.262144
+      },
+      "candidate": {
+        "mean": 0.14508633672316867,
+        "median": 0.131072,
+        "p95": 0.262144
+      },
+      "deltaMs": 0.008034639548022601,
+      "candidateFirstMs": 0.0048787911111111155,
+      "candidateSecondMs": 0.011299310344827585,
+      "balancedDeltaMs": 0.00808905072796935,
+      "fasterBlocks": 29,
+      "blocks": 59
+    },
+    "reconstruct": {
+      "base": {
+        "mean": 0.3303273581920904,
+        "median": 0.262144,
+        "p95": 0.589824
+      },
+      "candidate": {
+        "mean": 0.3219409717514111,
+        "median": 0.262144,
+        "p95": 0.589824
+      },
+      "deltaMs": -0.008386386440677941,
+      "candidateFirstMs": -0.017876764444444405,
+      "candidateSecondMs": 0.0014312459770115095,
+      "balancedDeltaMs": -0.008222759233716447,
+      "fasterBlocks": 37,
+      "blocks": 59
+    },
+    "temporal": {
+      "base": {
+        "mean": 0.4183196203389915,
+        "median": 0.393216,
+        "p95": 0.589824
+      },
+      "candidate": {
+        "mean": 0.41856028926554895,
+        "median": 0.393216,
+        "p95": 0.589824
+      },
+      "deltaMs": 0.00024066892655368068,
+      "candidateFirstMs": -0.015400959999999974,
+      "candidateSecondMs": 0.01642166436781609,
+      "balancedDeltaMs": 0.0005103521839080576,
+      "fasterBlocks": 30,
+      "blocks": 59
+    },
+    "renderFps": {
+      "base": 77.23106760717555,
+      "candidate": 74.86840703678939
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 188.29061877966123,
+        "median": 221.09164400000157,
+        "p95": 453.27743199999907
+      },
+      "candidate": {
+        "mean": 217.8802461016946,
+        "median": 250.795276000003,
+        "p95": 415.412619999997
+      }
+    }
+  },
+  {
+    "tag": "tile-half02",
+    "width": 1920,
+    "height": 1080,
+    "seed": 23,
+    "shots": 29,
+    "trial": "range-half",
+    "reverse": true,
+    "sharedAtlas": true,
+    "createTrialFirst": true,
+    "measuredFrames": 3540,
+    "setupMs": 28.428699999999935,
+    "nedoIterations": {
+      "base": 2,
+      "candidate": 2
+    },
+    "total": {
+      "base": {
+        "mean": 9.107911882485865,
+        "median": 8.51968,
+        "p95": 13.565952
+      },
+      "candidate": {
+        "mean": 8.980542481355938,
+        "median": 8.257536,
+        "p95": 13.959168
+      },
+      "deltaMs": -0.12736940112994366,
+      "candidateFirstMs": -0.24907446436781613,
+      "candidateSecondMs": -0.00972117333333363,
+      "balancedDeltaMs": -0.12939781885057489,
+      "fasterBlocks": 39,
+      "blocks": 59
+    },
+    "gather": {
+      "base": {
+        "mean": 1.6152217310734411,
+        "median": 1.6384,
+        "p95": 2.162688
+      },
+      "candidate": {
+        "mean": 1.6944573468926343,
+        "median": 1.6384,
+        "p95": 2.359296
+      },
+      "deltaMs": 0.07923561581920911,
+      "candidateFirstMs": 0.08561110804597717,
+      "candidateSecondMs": 0.07307263999999995,
+      "balancedDeltaMs": 0.07934187402298856,
+      "fasterBlocks": 27,
+      "blocks": 59
+    },
+    "trace": {
+      "base": {
+        "mean": 1.0481687141243021,
+        "median": 0.98304,
+        "p95": 1.703936
+      },
+      "candidate": {
+        "mean": 0.9078957559322042,
+        "median": 0.851968,
+        "p95": 1.376256
+      },
+      "deltaMs": -0.14027295819209049,
+      "candidateFirstMs": -0.15167440919540254,
+      "candidateSecondMs": -0.1292515555555555,
+      "balancedDeltaMs": -0.14046298237547902,
+      "fasterBlocks": 55,
+      "blocks": 59
+    },
+    "cloth": {
+      "base": {
+        "mean": 0.37747995480227065,
+        "median": 0.32768,
+        "p95": 0.589824
+      },
+      "candidate": {
+        "mean": 0.37185200451978484,
+        "median": 0.32768,
+        "p95": 0.65536
+      },
+      "deltaMs": -0.005627950282485941,
+      "candidateFirstMs": -0.002109204597701165,
+      "candidateSecondMs": -0.009029404444444554,
+      "balancedDeltaMs": -0.005569304521072859,
+      "fasterBlocks": 31,
+      "blocks": 59
+    },
+    "estimate": {
+      "base": {
+        "mean": 0.1143917920903998,
+        "median": 0.131072,
+        "p95": 0.131072
+      },
+      "candidate": {
+        "mean": 0.12235237966102143,
+        "median": 0.131072,
+        "p95": 0.262144
+      },
+      "deltaMs": 0.007960587570621472,
+      "candidateFirstMs": 0.00595097011494253,
+      "candidateSecondMs": 0.009903217777777782,
+      "balancedDeltaMs": 0.007927093946360157,
+      "fasterBlocks": 28,
+      "blocks": 59
+    },
+    "reconstruct": {
+      "base": {
+        "mean": 0.30918551864406635,
+        "median": 0.262144,
+        "p95": 0.524288
+      },
+      "candidate": {
+        "mean": 0.3068899073446306,
+        "median": 0.262144,
+        "p95": 0.524288
+      },
+      "deltaMs": -0.002295611299435016,
+      "candidateFirstMs": -0.006139291954022956,
+      "candidateSecondMs": 0.0014199466666666577,
+      "balancedDeltaMs": -0.002359672643678149,
+      "fasterBlocks": 45,
+      "blocks": 59
+    },
+    "temporal": {
+      "base": {
+        "mean": 0.4082300384180802,
+        "median": 0.393216,
+        "p95": 0.589824
+      },
+      "candidate": {
+        "mean": 0.40413866666666964,
+        "median": 0.393216,
+        "p95": 0.589824
+      },
+      "deltaMs": -0.00409137175141241,
+      "candidateFirstMs": -0.014651439080459773,
+      "candidateSecondMs": 0.006116693333333375,
+      "balancedDeltaMs": -0.004267372873563199,
+      "fasterBlocks": 35,
+      "blocks": 59
+    },
+    "renderFps": {
+      "base": 84.0692146403819,
+      "candidate": 83.68035466098155
+    },
+    "outsideGpuMsPerBlock": {
+      "base": {
+        "mean": 167.22292603389954,
+        "median": 224.51796400000967,
+        "p95": 384.209183999998
+      },
+      "candidate": {
+        "mean": 178.18162061016977,
+        "median": 223.9494560000033,
+        "p95": 406.4162480000001
+      }
+    }
+  }
+]

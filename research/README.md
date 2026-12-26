@@ -6,6 +6,9 @@ Read the [research log](DEVLOG.md) for the motivation, equations, controls, meas
 
 ## Current light transport studies
 
+- [Screen-space ray clusters](RAY_CLUSTERS.md) test whether one decision per tile can replace individual shadow and reflection samples.
+- [Neural vs inference-free rendering](RANGE_FPS.md) compares the current 1080p tour in both orders and checks 503 image pairs.
+- [Moving shadow history](SHADOW_HISTORY.md) checks whether a sliding object changes a stationary receiver's view of the light.
 - [Ray traversal](TRAVERSAL.md) tests whether ordering the same lighting queries and ending ceiling visibility rays early can increase frame rate at 1080p.
 - [Taught bounce for moving props](MOVER_BOUNCE.md) stopped before training. A room-only lighting field missed the 15% median error target in both poses.
 - [Sliding samples](SLIDING.md) found that inserting samples near shadow edges beat sliding a grid in all 28 development scenes at 2,304 queries per frame.

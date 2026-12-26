@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { halfTrace } from '../tools/quality/half-trace.mjs';
 import { displayDifference, summarize, verifyCoverage } from '../tools/quality/paired-summary.mjs';
 
 function fixture() {
@@ -133,4 +135,21 @@ test('display comparison ignores alpha and rejects missing range captures', () =
   assert(!('exactRgbaFrames' in summary));
   meta.differences.pop();
   assert.throws(() => verifyCoverage(meta, pair));
+});
+
+test('packed pilot covers every pixel once over eight phases and rejects shader drift', () => {
+  const shader = readFileSync(new URL('../src/range/reflections.wgsl', import.meta.url), 'utf8');
+  const packed = halfTrace(shader);
+  assert.equal(packed.split('textureLoad(rayMap,').length, 2);
+  assert.throws(() => halfTrace(packed));
+  const hits = new Set();
+  for (let frame = 0; frame < 8; frame++)
+    for (let y = 0; y < 4; y++)
+      for (let x = 0; x < 2; x++) {
+        const cellX = 2 * x + ((y + (frame >> 2)) & 1);
+        assert.equal((cellX + y + (frame >> 2)) & 1, 0);
+        assert.equal(cellX >> 1, x);
+        hits.add((2 * y + ((frame >> 1) & 1)) * 8 + 2 * cellX + (frame & 1));
+      }
+  assert.equal(hits.size, 64);
 });

@@ -681,7 +681,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
         pass('temporal', views[12 + i]);
         pass('present', context.getCurrentTexture().createView());
       }
-      assets.capture?.([rt[i], rt[2], rt[3], rt[4], rt[6 + i], rt[8], rt[11], rt[12 + i]]);
+      assets.capture?.([rt[i], rt[2], rt[3], rt[4], rt[6 + i], rt[8], rt[11], rt[12 + i], rt[5]]);
     }
     const updateCollision = cloth?.snapshot(enc);
     timer?.resolve(enc);

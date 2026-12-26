@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { openRange, Shoothouse, assets, python } from '../range-native.mjs';
 import { lead, motion, tail, trailScore, passesTrailCheck } from './shadow-trail-score.mjs';
-import { shadowFeedback } from './shadow-feedback.mjs';
+import { shadowFeedback, sweptOnly } from './shadow-feedback.mjs';
 
 const [tag, size = '640', gridText = '8'] = process.argv.slice(2);
 const width = Number(size),
@@ -75,7 +75,7 @@ async function setup(mode) {
   let targets, probe;
   const reference = mode === 'reference';
   const { renderer } = await openRange(width, height, {
-    shadowCrossings: mode === 'crossing',
+    shadowCrossings: mode === 'crossing' || mode === 'swept',
     sharedAtlas: atlas,
     capture(t) {
       targets = t;
@@ -85,6 +85,7 @@ async function setup(mode) {
       : undefined,
     transformShader(code) {
       if (reference) return replaceOne(code, 'var valid=f.gi.y!=0u', 'var valid=false && f.gi.y!=0u');
+      if (mode === 'swept') return sweptOnly(code);
       return mode === 'crossing' ? code : shadowFeedback(code, mode);
     },
   });

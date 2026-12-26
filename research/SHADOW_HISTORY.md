@@ -20,7 +20,11 @@ The table reports RMS luminance error in 8-bit display levels on wood where the 
 
 All three passed the [thresholds](../demo/tools/quality/README.md#does-a-moving-prop-leave-a-shadow-trail) at [720p](../demo/results/quality/shadow-trail/720p.json) and [1080p](../demo/results/quality/shadow-trail/1080p.json). The earlier five-pixel color test failed on all three at 360p. Its added steady noise was 0.15–0.27 levels, above the 0.10 limit. A preliminary bottle slide passed the edge of the table and was discarded. The retained test verifies all four support corners every frame.
 
+A [simpler control](../demo/results/quality/shadow-trail/swept-720p.json) refreshed all wood in the overlapping region using the same eight taps. At 720p it reduced moving error even further, to 1.30, 1.23 and 2.32. But steady wood variation rose to 0.58, 0.50 and 0.45 levels. It failed the flicker limit on every slide. Checking the actual blocker kept those values at 0.086, 0.082 and 0.067.
+
 In the [1080p tour pairs](range-1080-pairs.json), checking blockers added 0.06 ms to reconstruction in both orders. Whole-frame GPU means were 8.26 → 8.24 and 7.87 → 8.03 ms. Uncapped native rendering ran at 91.9 → 90.8 and 95.4 → 94.2 FPS. Identical code gave 100.4 → 98.7 FPS. There is no demonstrated speed gain. The tour mostly moves the camera, so it rarely exercises the costly stationary branch.
+
+The removal check measured 27.45 levels of contrast against a minimum of 15. On five fixed views at 960 × 540 over 180 frames after 128 warm-up frames, RMS temporal deviation agreed to four decimal places with the repair disabled and enabled.
 
 ## Limits and prior work
 

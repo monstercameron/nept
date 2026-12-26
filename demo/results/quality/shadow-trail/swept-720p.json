@@ -1,0 +1,197 @@
+{
+  "width": 1280,
+  "height": 720,
+  "grid": 8,
+  "warmup": 96,
+  "motion": 24,
+  "tail": 16,
+  "variant": "swept",
+  "cases": [
+    {
+      "id": 11,
+      "dx": 0.32,
+      "bottle": true,
+      "baseline": {
+        "footprint": 14033,
+        "steadyPixels": 61381,
+        "lit": {
+          "samples": 73245,
+          "rms": 19.154221490533995
+        },
+        "dark": {
+          "samples": 48165,
+          "rms": 17.765752253913792
+        },
+        "moving": {
+          "samples": 121410,
+          "rms": 18.615793544325925
+        },
+        "after8": {
+          "samples": 13857,
+          "rms": 14.037560050144085
+        },
+        "after16": {
+          "samples": 13857,
+          "rms": 11.907301398923206
+        },
+        "steady": {
+          "samples": 2455240,
+          "rms": 0.0660298686398765
+        }
+      },
+      "candidate": {
+        "footprint": 14033,
+        "steadyPixels": 61381,
+        "lit": {
+          "samples": 73245,
+          "rms": 1.208410468627454
+        },
+        "dark": {
+          "samples": 48165,
+          "rms": 1.4179476187809257
+        },
+        "moving": {
+          "samples": 121410,
+          "rms": 1.2955983691815514
+        },
+        "after8": {
+          "samples": 13857,
+          "rms": 1.3068527792664717
+        },
+        "after16": {
+          "samples": 13857,
+          "rms": 1.3450432548630902
+        },
+        "steady": {
+          "samples": 2455240,
+          "rms": 0.5791839914335545
+        }
+      },
+      "pass": false
+    },
+    {
+      "id": 8,
+      "dx": 0.14,
+      "bottle": true,
+      "baseline": {
+        "footprint": 4022,
+        "steadyPixels": 39876,
+        "lit": {
+          "samples": 21253,
+          "rms": 20.43686310741643
+        },
+        "dark": {
+          "samples": 12482,
+          "rms": 14.853899921704897
+        },
+        "moving": {
+          "samples": 33735,
+          "rms": 18.56785071725624
+        },
+        "after8": {
+          "samples": 3289,
+          "rms": 16.81299923237251
+        },
+        "after16": {
+          "samples": 3289,
+          "rms": 14.532962326736309
+        },
+        "steady": {
+          "samples": 1595040,
+          "rms": 0.0693012820311935
+        }
+      },
+      "candidate": {
+        "footprint": 4022,
+        "steadyPixels": 39876,
+        "lit": {
+          "samples": 21253,
+          "rms": 1.1942555738885123
+        },
+        "dark": {
+          "samples": 12482,
+          "rms": 1.2811607603801196
+        },
+        "moving": {
+          "samples": 33735,
+          "rms": 1.2271281539985208
+        },
+        "after8": {
+          "samples": 3289,
+          "rms": 1.0842864228921907
+        },
+        "after16": {
+          "samples": 3289,
+          "rms": 1.1982173348975065
+        },
+        "steady": {
+          "samples": 1595040,
+          "rms": 0.5030956966408455
+        }
+      },
+      "pass": false
+    },
+    {
+      "id": 14,
+      "dx": 0.12,
+      "bottle": false,
+      "baseline": {
+        "footprint": 4991,
+        "steadyPixels": 61815,
+        "lit": {
+          "samples": 23518,
+          "rms": 33.860962194384534
+        },
+        "dark": {
+          "samples": 16003,
+          "rms": 27.908758999356014
+        },
+        "moving": {
+          "samples": 39521,
+          "rms": 31.58619973983086
+        },
+        "after8": {
+          "samples": 4604,
+          "rms": 24.944783045078637
+        },
+        "after16": {
+          "samples": 4604,
+          "rms": 21.203589163651642
+        },
+        "steady": {
+          "samples": 2472600,
+          "rms": 0.06324549214813831
+        }
+      },
+      "candidate": {
+        "footprint": 4991,
+        "steadyPixels": 61815,
+        "lit": {
+          "samples": 23518,
+          "rms": 2.09803072004343
+        },
+        "dark": {
+          "samples": 16003,
+          "rms": 2.602502996046884
+        },
+        "moving": {
+          "samples": 39521,
+          "rms": 2.3155829982168195
+        },
+        "after8": {
+          "samples": 4604,
+          "rms": 1.5138110719604727
+        },
+        "after16": {
+          "samples": 4604,
+          "rms": 1.5635168883111892
+        },
+        "steady": {
+          "samples": 2472600,
+          "rms": 0.44929940069400437
+        }
+      },
+      "pass": false
+    }
+  ]
+}
