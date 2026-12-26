@@ -63,9 +63,13 @@ class Study:
             far=self.static * ((d_old > 3) & (d_new > 3)),
             crate=self.area * (ids == crate))
         # One-metre cells for the worst local patch. Skip slivers.
-        cell = np.floor(p - p.min(axis=0)).astype(int)
-        _, self.cell = np.unique(cell, axis=0, return_inverse=True)
-        self.cell = self.cell.ravel()
+        used = self.area > 0
+        if not np.isfinite(p[used]).all():
+            raise ValueError("Active vertex without a position")
+        # Unused padding vertices have no position. They carry no area.
+        cell = np.floor(p[used] - p[used].min(axis=0)).astype(int)
+        self.cell = np.zeros(self.n, int)
+        self.cell[used] = np.unique(cell, axis=0, return_inverse=True)[1].ravel()
         self.cache = {}
 
     def field(self, folder, name):
@@ -142,6 +146,9 @@ def main(tag):
             if name == "scatter":
                 for age in (1, 4, 24, 48):
                     guesses[f"live_{age}"] = s.field("live-rest", f"{k}-{age}"), s.field("live-rest", f"{k-1}-48")
+                # The live field one frame before the failure plus a stored step.
+                old = s.field("live-rest", f"{k-1}-48")
+                guesses["live_plus_step"] = np.maximum(0, old + snap("rest", m) - snap("rest", masks[k - 1])), old
             for g, (p, q) in guesses.items():
                 row = dict(order=name, event=k, method=g, **s.score(p, refs, base))
                 row["step"] = s.score(p - q, step, ("world",))["world"]
@@ -177,6 +184,7 @@ def main(tag):
             if pose == "moved" and 4 <= k < 8 or pose == "gone" and k >= 8:
                 for age in (1, 24, 48):
                     guesses[f"live_{age}"] = s.field("live-moving", f"{k}-{age}")
+                guesses["live_plus_step"] = np.maximum(0, s.field("live-moving", f"{k-1}-48") + snap("rest", m) - snap("rest", q))
             rows += [dict(pose=pose, event=k, method=g, **s.score(p, refs, names)) for g, p in guesses.items()]
             # Area whose bounce is visibly wrong and exceeds reference noise.
             mean = .5 * (refs[0] + refs[1]) @ LUMA
@@ -231,6 +239,11 @@ def main(tag):
         print("wrong area m2")
         summary[pose + "_area_m2"] = table(result["stale_area_m2"], near + ("too_bright",), inside)
     result["summary"] = summary
+    print("\nblocker by event: old spot / new spot %")
+    for pose, window in (("moved", range(4, 8)), ("gone", range(8, 12))):
+        for g in ("stale_snapshot", "anchored", "live_plus_step", "live_1", "live_48", "rebuilt"):
+            print(pose, f"{g:15}", *(f"{r['old_spot']:.0f}/{r['new_spot']:.0f}" for r in rows if r["pose"] == pose and r["method"] == g and r["event"] in window))
+    print("areas", result["areas"])
     print("\n", result["endpoints"], result["reference_seed_difference"], result["bytes"])
     (s.root / "score.json").write_text(json.dumps(result, indent=1, allow_nan=False) + "\n")
 

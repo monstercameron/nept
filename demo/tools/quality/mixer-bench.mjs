@@ -10,7 +10,9 @@ const root = '.research/range-quality/' + process.argv[2];
 const affine = readFileSync(root + '/affine.bin'),
   round = readFileSync(root + '/round.bin');
 const n = round.length / 52;
-const adapter = await create([]).requestAdapter({ powerPreference: 'high-performance' });
+// Hold the instance. Collecting it while the device is alive crashes Dawn.
+globalThis.nativeGpu = create([]);
+const adapter = await nativeGpu.requestAdapter({ powerPreference: 'high-performance' });
 const device = await adapter.requestDevice({ requiredFeatures: ['timestamp-query'] });
 device.onuncapturederror = (e) => {
   throw Error(e.error.message);
@@ -54,7 +56,10 @@ const inputs = { affine: [1, upload(affine, GPUBufferUsage.STORAGE)], fade: [2, 
 const size = n * 16;
 const result = device.createBuffer({ size, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
 const read = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-const reps = 400;
+// Timestamps tick in 65.5 microsecond steps here, so one reading is coarse.
+// Report the mean of many single dispatches. Batching dispatches in a pass
+// gave rates above plausible memory bandwidth, so do not use that.
+const reps = 2000;
 const querySet = device.createQuerySet({ type: 'timestamp', count: 2 });
 const stamps = device.createBuffer({ size: 256 * reps, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
 const times = device.createBuffer({ size: 256 * reps, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -93,7 +98,7 @@ const expect = {
     return 0.375 * at(3) + 0.625 * at(4);
   },
 };
-const report = { vertices: n, reps, adapter: adapter.info?.description, passes: {} };
+const report = { vertices: n, passes_timed: reps, timestamp_step_ms: 0.065536, adapter: adapter.info?.description, passes: {} };
 for (const name of Object.keys(passes)) {
   const enc = device.createCommandEncoder();
   passes[name](enc);
@@ -126,6 +131,7 @@ for (const [j, name] of Object.keys(passes).entries()) {
   for (let i = 40 + j; i < reps; i += 2) ms.push(Number(t[i * 32 + 1] - t[i * 32]) / 1e6);
   ms.sort((a, b) => a - b);
   Object.assign(report.passes[name], {
+    mean_ms: ms.reduce((a, b) => a + b, 0) / ms.length,
     median_ms: ms[ms.length >> 1],
     p95_ms: ms[Math.floor(ms.length * 0.95)],
     table_bytes: inputs[name][1].size,
