@@ -50,35 +50,6 @@ Each sequence settles for 240 frames plus 0, 4, 7 or 11. These four phases chang
 
 Before scoring, the patched shader with its switch off must reproduce production output exactly.
 
-## Status: partial, stopped for memory
-
-Only the crate family has data. Free memory on the test machine fell below the 4 GB limit, and as low as 0.05 GB, because of other programs. **Flight, machinery, switch and blackout have not run. The full signal with practicals has not run either. No verdict on the live solver yet.**
-
-Tested on the renderer at `ec136df`. With its switches off, the patched shader matched production exactly in all six frames read.
-
-Pooled error over frames 1–4, raw ceiling bounce, 11 or 12 visible crate vertices, as a mean with the range over replicates:
-
-| Event | Replicates | Live | Refresh 4 | Refresh 24 | Resident control | Room field |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `crate-out` | 8, independent rays (`m2`) | 49.8% (30–98) | 70.2% (39–144) | 27.0% (21–39) | 24.7% (10–54) | 18.5% |
-| `crate-back` | 4, shared rays (`m1`) | 70.9% (59–83) | 57.9% (55–59) | 26.0% (25–27) | 15.8% (16–16) | 26.8% |
-| `crate-drop` | 4, shared rays (`m1`) | 94.2% (25–187) | 253.6% (236–264) | 46.6% (46–47) | 19.8% (20–20) | 15.3% |
-
-The narrow `m1` ranges reflect reused rays, not certainty.
-
-- **Provisional: crates have a real early error.** Live error is 2.0 to 4.8 times the resident control. `crate-out` was also 1.5 times *better* than its control in `m1`, so sampling luck is large on a single crate.
-- **Provisional: 24 new rays are enough by rule 2.** They cut live error by 46% to 63%. Four new rays did worse than doing nothing in two of three events.
-- **Little of the light is involved.** Ceiling bounce was 3% to 5% of the diffuse light on these visible faces, so a 50% error in it is roughly 2% of the total.
-- **The floor goes stale too.** Within 1 m of the old spot, live error was 131% in `crate-out` and 287% in `crate-back`, against 31% and 71% for the control. Refreshing the moved crate does nothing for it.
-- **The room field did well here.** On these jumped crates, the exact prop-blind answer beat the live solver early. It is one ideal teacher, not a trained network, and it failed the settled test over all movers.
-
-To finish, run one job at a time with over 4.5 GB free, in this order: `crate-back`, `crate-drop`, `bottle`, `can`, `disc`, `wheel`, `belt`, `cut-2`, `cut-5`, `blackout`, `total-crate-out`, `total-bottle`, `total-cut-2`, `total-blackout`. Then score.
-
-```sh
-node aftermath.mjs m2 crate-back
-python aftermath_score.py m2
-```
-
 ## Follow-up plan: refresh the floor too
 
 **Written 26 December 2026, after the registered scores were seen and before this run.** It is post hoc, covers one event and sits outside the decision rules. It cannot change their outcome.
@@ -93,3 +64,74 @@ python aftermath_score.py m2
 - **Cost** is given as vertices and rays against an ordinary frame, not as time.
 
 The patched shader must again match production exactly with its switches off.
+
+## Results
+
+All registered events ran on 26 December 2026 with eight replicates (tag `m2`), on the renderer at `ec136df`. With its switches off, the patched shader matched production exactly in all six frames read. Scores are in [m2-scores.json](results/m2-scores.json).
+
+**The live solver is clearly wrong just after a crate, bottle, can or disc moves. One classical refresh with 24 rays removes a third to a half of that error, so these results do not justify a learned correction for them.**
+
+Pooled error over frames 1–4, raw ceiling bounce, visible vertices, as a mean with the range over replicates:
+
+| Event | Live | Refresh 4 | Refresh 24 | Resident control | Room field |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `crate-out` | 49.8% (30–98) | 70.2% | 27.0% (21–39) | 24.7% (10–54) | 18.5% |
+| `crate-back` | 46.3% (36–59) | 57.4% | 30.7% (21–41) | 20.4% (15–44) | 26.8% |
+| `crate-drop` | 53.3% (26–187) | 69.0% | 34.5% (20–56) | 23.8% (18–37) | 15.3% |
+| `bottle` | 70.8% (69–72) | 58.7% | 33.8% (29–37) | 16.2% (14–18) | 14.7% |
+| `can` | 63.5% (61–67) | 67.5% | 27.6% (21–32) | 23.2% (19–29) | 11.2% |
+| `disc` | 66.4% (44–102) | 96.2% | 34.0% (31–36) | 20.8% (18–26) | 5.6% |
+| `wheel` | 15.6% (15–16) | 59.3% | 23.0% (22–24) | 15.8% (15–17) | 21.8% |
+| `belt` | 26.2% (24–28) | 97.3% | 36.4% (34–40) | 26.0% (24–27) | 30.5% |
+| `cut-2` | 34.3% (34–35) | not run | not run | 24.1% (24–25) | 51.2% |
+| `cut-5` | 32.4% (32–33) | not run | not run | 22.7% (22–23) | 41.3% |
+| `blackout` | 0 | not run | not run | 0 | not scored |
+
+### Registered decisions
+
+| Family | Live ÷ resident, raw / filtered | Best refresh cuts live error by, raw / filtered | Outcome |
+| --- | ---: | ---: | --- |
+| Crate | 2.2 / 2.1 | 38% / 37% | Problem. A classical fix is enough |
+| Flight | 3.4 / 5.6 | 54% / 63% | Problem. A classical fix is enough |
+| Machinery | 1.7 / 1.5 | 14% / 14% | Problem. **A learned correction formally stays open** |
+| Switch | 1.4 / 1.2 | not run | No problem by rule 1 |
+
+**The machinery outcome comes from averaging three unlike events.** The wheel and belt have no early error above their controls, and refreshing them makes them worse. The disc does have one, at 3.2 times its control, and 24 rays cut it by 49% raw and 47% filtered. Per event, nothing in this family needs a learned correction. That reading was not registered, so the formal outcome stands beside it.
+
+### Other findings
+
+- **Four new rays are not a fix.** They did worse than live in seven of eight motion events. Dropping 24 old rays for four new ones costs more in noise than it gains in freshness.
+- **Refresh only what needs it.** Refreshing the wheel and belt every frame raised their error by about 40 to 50%.
+- **The floor goes stale too.** Within 1 m of the old spot, live error was 131% in `crate-out` and 289% in `crate-back`, against 31% and 48% for the control. Refreshing the crate alone does nothing for it.
+- **The exact room field beat the 24-ray refresh on every crate, the bottle, the can and the disc.** It lost to live on the wheel, belt and switches. It is one ideal, noise-free teacher, not a trained network, and it failed the settled gate over all movers. The registered rules do not reopen it.
+- **Little of the light is involved.** Ceiling bounce was 3% to 8% of the diffuse light at the visible vertices, and 18% on the bottle. A 50% error in 4% of the light is about 2% of the total.
+- **With practicals on**, from one replicate each: `bottle` 70.2% against 15.7% for its control, `cut-2` 31.5% against 21.9%, `blackout` 24.6% against 16.7%. `crate-out` was better than its control, 29.6% against 52.5%. That single replicate is sampling luck, given the 30–98% range above.
+
+### Follow-up result: one refresh of the crate and the floor
+
+Eight replicates, tag `f1`, scores in [f1-scores.json](results/f1-scores.json). The parity check again found no difference.
+
+| Visible receivers | Live, raw / filtered | Refresh crate only | Refresh crate and floor | Resident control | Cut against live |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Crate | 49.8 / 42.7% | 27.3 / 24.9% | 21.6 / 18.7% | 24.8 / 20.4% | 57 / 56% |
+| Old spot | 130.6 / 107.1% | 131.3 / 107.7% | 35.0 / 21.6% | 31.2 / 18.2% | 73 / 80% |
+| New spot | 61.8 / 56.5% | 61.7 / 56.4% | 44.1 / 31.8% | 27.0 / 27.8% | **29** / 44% |
+| Ring, 1–2 m | 29.4 / 19.8% | 29.4 / 19.8% | 29.4 / 19.5% | 28.1 / 18.1% | 0 / 2% |
+| Far room | 19.3 / 15.0% | 19.3 / 15.0% | 19.3 / 15.0% | 19.4 / 15.1% | 0 / 0% |
+
+- **It narrowly misses the bar set before the run.** The new spot improved by 29% raw, below one third. The other five cuts pass, and the far room did not move.
+- **It is still the best arm tested for this event.** The old spot falls from 131% to near its control.
+- **Without it the floor error lasts.** Live error at the old spot was still 127% at frame 60 and 95% at frame 120, and settled near 43% by frame 240.
+- **Cost.** It forces 24 crate and 95 static vertices once, or 2,856 bounce rays. An ordinary frame schedules about 20,800 vertices and 41,600 bounce rays, so this adds about 7% to one frame. This is a count, not a timing, and it leaves out shadow rays.
+
+### Limits
+
+- One room, one set of props, scripted motion, and one camera per event. Crate events score only 11 or 12 visible vertices, so their ranges are wide.
+- The follow-up tests one event, chosen after seeing its floor error. Its 1 m radius matches the zone where the floor is scored, which favours it.
+- A refresh also restarts direct-light averaging at the forced vertices. The scores here cover bounce only, so that cost is not measured.
+- Nothing here measures frame time, visible flicker or image quality.
+
+```sh
+node aftermath.mjs m2 crate-out
+python aftermath_score.py m2
+```
