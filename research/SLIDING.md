@@ -12,13 +12,15 @@ The proposal came with a useful warning. Five spring steps reportedly made a mov
 
 All methods below used 2,304 queries each frame. We scored each on the same 457 × 457 pixel centers in development scenes 14–41. The error is the mean absolute difference as a fraction of reference light, averaged over 40 scored frames per scene, then over scenes. Lower is better.
 
-| Method | Mean light error | Mean query batches per frame |
-| --- | ---: | ---: |
-| Fixed 48 × 48 grid | 0.608% | 1 |
-| Predictive sliding, 5 steps | 0.173% | 1 |
-| Predictive sliding, 40 steps | 0.167% | 1 |
-| Insert from history | 0.135% | 1 |
-| Insert with current measurements and rechecks | 0.117% | 9.9 |
+| Method | Mean light error | Mean query batches per frame | Median CPU time excluding queries |
+| --- | ---: | ---: | ---: |
+| Fixed 48 × 48 grid | 0.608% | 1 | <0.1 ms |
+| Predictive sliding, 5 steps | 0.173% | 1 | 12.8 ms |
+| Predictive sliding, 40 steps | 0.167% | 1 | 91.2 ms |
+| Insert from history | 0.135% | 1 | 44.3 ms |
+| Insert with current measurements and rechecks | 0.117% | 9.9 | 19.2 ms |
+
+The [paired results](https://github.com/monstercameron/nept/blob/0ee441992445b1dd0c1eea1d09fd55e58048b794/research/sliding_samples/results/dev-report.md) cover all 28 scenes. The [separate timing run](https://github.com/monstercameron/nept/tree/0ee441992445b1dd0c1eea1d09fd55e58048b794/research/sliding_samples) used two development scenes and one CPU thread with NumPy. The five-step method was faster on CPU than either insertion method. Other machine activity during timing was unverified.
 
 On the primary subset of 12 moving hard shadows, 40-step sliding had 1.42 times the error of insertion with rechecks (95% paired bootstrap interval 1.33–1.52). Against history-only insertion the ratio was 1.21 (1.14–1.29). Five-step sliding lost every scene to both controls. The small gain from another 35 steps suggests that speeding up the spring solve alone would leave the main quality gap intact. We did not train a network or measure a change in game FPS.
 

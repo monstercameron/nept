@@ -77,6 +77,26 @@ After 128 warmup frames, we measured 180 more frames at 960 × 540 in each of fi
 
 [Stationary results](../demo/results/quality/relighting/stability.json). From the demo directory, run `node tools/quality/flicker.mjs stability src/range/renderer.js still,near,rack,steel,lights 960 180`.
 
+## Do more flashlight rays reveal the sights?
+
+**Keep the current shader.** The dark pistol at the end of the tour remains dark even with the five-metre cutoff removed and visibility traced to every eligible first hit. At 56.900 s, 98.2% of the 11,038 gun pixels in the sights crop had all channels below 8 out of 255 in both the live calculation and the reference.
+
+![Dense flashlight connections at 56.9 seconds with the overhead circuits off](../demo/results/quality/weapon-return/56.900-dense.png)
+
+The [native test](../demo/tools/quality/weapon-return.mjs) froze six poses from the 30 Hz tour. Three were aimed down the sights. For each pose we removed transient lights and particles and kept the flashlight, attached lamps and wall lights. The reference tested each of the same 128 emitted rays for a visible connection to the gun when geometrically eligible. All methods shared the first hits and vertex interpolation. This comparison isolates how the renderer connects those hits to the weapon. It cannot rule out missing higher bounces or a material response problem.
+
+| Weapon bounce | Whole gun RMS | Sights crop RMS |
+| --- | ---: | ---: |
+| Removed | 0.244 | 0.041 |
+| Live, 16 candidates and 5 m cutoff | 0.082 | 0.023 |
+| 16 candidates without cutoff | 0.044 | 0.010 |
+| Two groups of 16 without cutoff | 0.024 | 0.007 |
+| Exhaustive visibility with cutoff | 0.070 | 0.021 |
+
+Values are mean per-pose RGB errors against exhaustive visibility without the cutoff, in levels out of 255 after bloom and tone mapping, before temporal filtering. The live sights error was well below the [one-level threshold set before the run](https://github.com/monstercameron/nept/blob/72508e15bad5d387a7a0686cbc6c0f215a322440/demo/tools/quality/README.md#does-flashlight-bounce-reach-the-sights). The additional work has no demonstrated visual payoff.
+
+The first run stopped on the sixth pose when an off-weapon value differed by one minimum half-float step. We added a discarded stationary block before measuring each pose and repeated the full test. All six then matched exactly on first-sample geometry and incident RGB outside the gun. With the flashlight off, priming with two different returns produced identical incident and display buffers at all 518,400 pixels. [Measurements](../demo/results/quality/weapon-return/metrics.json) · [Reproduction](../demo/tools/quality/README.md#does-flashlight-bounce-reach-the-sights)
+
 ## Research branches
 
 [Next experiments in smoke lighting, robust gradient reconstruction and caustics](SCATTERING.md) covers the published evidence and the tests that could rule out each approach.

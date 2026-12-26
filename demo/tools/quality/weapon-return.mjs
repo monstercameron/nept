@@ -233,10 +233,12 @@ try {
     if (i % 6 === 0) await device.queue.onSubmittedWorkDone();
     if (!frames.has(i)) continue;
     const label = (i / 30).toFixed(3);
+    // The first reset comes from motion. Give it the same stationary
+    // predecessor as the other arms before taking any measurements.
+    await capture('none', label);
     if (i === Math.round(56.9 * 30)) {
       // No transient and no flashlight means the return buffer still holds
       // the previous frame. It must not be added to any current receiver.
-      await capture('none', label);
       const off = await capture('live', label, false);
       await capture('reach', label);
       const control = await capture('live', label, false);

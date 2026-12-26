@@ -17,7 +17,7 @@ Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original
 
 ## Does flashlight bounce reach the sights?
 
-Run `node tools/quality/weapon-return.mjs sight-v1` with a fresh tag. Replay the seed-23 tour at 30 Hz with physics and cloth. Freeze six poses after the last circuit goes dark. For each comparison reset the lighting history and suppress flashes and particles. Use 23 identical warmup frames followed by a single measurement at 960 × 540. Only the weapon's return calculation changes. At 56.9 seconds switch the beam off twice after priming the cache with different light and require identical incident light and display values.
+Run `node tools/quality/weapon-return.mjs sight-v2` with a fresh tag. Replay the seed-23 tour at 30 Hz with physics and cloth. Freeze six poses after the last circuit goes dark. First render a discarded stationary block so the first measurement does not immediately follow motion. For each comparison reset the lighting history and suppress flashes and particles. Use 23 identical warmup frames followed by a single measurement at 960 × 540. Only the weapon's return calculation changes. At 56.9 seconds switch the beam off twice after priming the cache with different light and require identical incident light and display values.
 
 | Arm | What changes on the gun |
 | --- | --- |
