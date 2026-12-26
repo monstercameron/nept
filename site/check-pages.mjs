@@ -8,7 +8,7 @@ const base = new URL('https://local.invalid/nept/');
 const files = new Set(readdirSync(directory, { recursive: true }).map((p) => p.replaceAll('\\', '/')));
 const read = (name) => readFileSync(join(directory, name), 'utf8');
 const missing = new Set();
-const pages = ['index.html', 'research/index.html', 'demo/index.html'];
+const pages = ['index.html', 'research/index.html', 'thesis/index.html', 'demo/index.html'];
 function check(path, from) {
   const url = new URL(path, new URL(from, base));
   if (url.protocol === 'data:' || url.protocol === 'mailto:') return;
@@ -36,7 +36,8 @@ function check(path, from) {
 }
 for (const name of pages) {
   const html = read(name);
-  for (const [, path] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) check(path, name);
+  for (const [, path] of html.matchAll(/\s(?:href|src)="([^"]+)"/g))
+    check(path.replaceAll('&amp;', '&'), name);
 }
 for (const [, path] of read('site/site.css').matchAll(/url\(["']?([^)'"]+)/g)) check(path, 'site/site.css');
 for (const [, path] of read('THIRD_PARTY.md').matchAll(/\]\(([^)]+)\)/g)) check(path, 'THIRD_PARTY.md');

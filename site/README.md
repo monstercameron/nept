@@ -1,6 +1,8 @@
 # Publishing NePT
 
-The [live site](https://monstercameron.github.io/nept/) includes the [research report](https://monstercameron.github.io/nept/research/) and [WebGPU demo](https://monstercameron.github.io/nept/demo/?range). GoWebFrameWerks and GoWebFrameWidgets render the HTML. The report uses the models and measurements from [demo](../demo/) and the archived [CUDA results](../research/runs/).
+The [live site](https://monstercameron.github.io/nept/) includes the [final report](https://monstercameron.github.io/nept/thesis/), [methods article](https://monstercameron.github.io/nept/research/) and [WebGPU demo](https://monstercameron.github.io/nept/demo/?range). GoWebFrameWerks and GoWebFrameWidgets render the HTML. The report uses the models and measurements from [demo](../demo/) and the archived [CUDA results](../research/runs/).
+
+The final report comes from [one Markdown source](../research/THESIS.md). [thesis.go](thesis.go) renders tables with Goldmark, verifies cited repository paths, copies the PNG and JSON evidence into the publication and appends the shared bibliography. Browser print styles support saving the report as a PDF.
 
 ## Local preview
 

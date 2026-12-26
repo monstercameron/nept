@@ -41,7 +41,7 @@ func read(t *testing.T, out, name string) string {
 
 func TestLinksAreRelativeAndResolve(t *testing.T) {
 	out := buildSite(t, researchArticle())
-	for _, name := range []string{"index.html", "research/index.html"} {
+	for _, name := range []string{"index.html", "research/index.html", "thesis/index.html"} {
 		doc := read(t, out, name)
 		ids := map[string]int{}
 		for _, m := range idValue.FindAllStringSubmatch(doc, -1) {
@@ -123,7 +123,7 @@ func TestBuildLeavesOtherFilesAlone(t *testing.T) {
 
 func TestBuildIsRepeatable(t *testing.T) {
 	a, b := buildSite(t, testArticle), buildSite(t, testArticle)
-	for _, name := range []string{"index.html", "research/index.html", "site/site.css"} {
+	for _, name := range []string{"index.html", "research/index.html", "thesis/index.html", "site/site.css"} {
 		if read(t, a, name) != read(t, b, name) {
 			t.Errorf("%s differs between two builds", name)
 		}
@@ -132,7 +132,7 @@ func TestBuildIsRepeatable(t *testing.T) {
 
 func TestPageStructure(t *testing.T) {
 	out := buildSite(t, researchArticle())
-	for _, name := range []string{"index.html", "research/index.html"} {
+	for _, name := range []string{"index.html", "research/index.html", "thesis/index.html"} {
 		doc := read(t, out, name)
 		for _, once := range []string{"<h1", "<main", `name="description"`, `name="viewport"`, `href="#main"`} {
 			if n := strings.Count(doc, once); n != 1 {
@@ -218,5 +218,18 @@ func TestReferencesMatchCitations(t *testing.T) {
 		if strings.Count(body, "id=\"ref-"+work.key+"\"") != 1 || strings.Count(records, work.title) != 1 || !strings.Contains(records, work.link()) {
 			t.Errorf("Incomplete record for %s", work.key)
 		}
+	}
+}
+
+func TestReportPublishesEvidence(t *testing.T) {
+	out := buildSite(t, researchArticle())
+	doc := read(t, out, "thesis/index.html")
+	for _, name := range []string{"research/range-1080-pairs.json", "research/range-1080-difference.json", "research/ray-clusters.json", "demo/results/quality/shadow-trail/14-24-crossing.png"} {
+		if !strings.Contains(doc, "data/"+name) || read(t, out, "thesis/data/"+name) != read(t, "..", name) {
+			t.Errorf("missing or altered report evidence %s", name)
+		}
+	}
+	if !strings.Contains(read(t, out, "index.html"), `href="thesis/"`) {
+		t.Error("home is missing the report")
 	}
 }

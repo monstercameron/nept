@@ -2,7 +2,7 @@
 //
 //	cd site && go run . -out ../dist
 //
-// It writes index.html, research/index.html, site/ and media/ into the output
+// It writes index.html, research/index.html, thesis/index.html, site/ and media/ into the output
 // directory. Every link is relative, so the result works at any subpath. Nothing
 // else there is touched. The WebGPU demo belongs in demo/.
 package main
@@ -25,7 +25,7 @@ func main() {
 	fmt.Println("site: wrote", *out)
 }
 
-// build renders both pages and writes them with their assets.
+// build renders the pages and writes them with their assets.
 func build(root, out, article string) error {
 	networks, err := loadNetworks(root)
 	if err != nil {
@@ -45,7 +45,11 @@ func build(root, out, article string) error {
 		files["site/"+name] = data
 	}
 	files["research/references.bib"] = bibtex()
-	pages, err := render(networks, article)
+	doc, err := loadThesis(root, files)
+	if err != nil {
+		return err
+	}
+	pages, err := render(networks, article, doc)
 	if err != nil {
 		return err
 	}

@@ -35,12 +35,13 @@ type page struct {
 }
 
 // render returns the HTML documents and their shared stylesheet by file name.
-func render(networks []network, article string) (map[string][]byte, error) {
+func render(networks []network, article string, doc monograph) (map[string][]byte, error) {
 	body, links := prepareArticle(article)
 	pages := []page{
 		{Path: "index.html", Title: "NePT: rays and " + thousands(total(networks)) + " learned numbers light a shooting range",
 			Description: "A WebGPU renderer that traces part of a scene's light each frame and uses four small neural networks to reconstruct the picture. Play it in the browser and read the research.",
 			Body:        func(ctx context.Context, up string) h.Node { return home(ctx, networks) }},
+		{Path: "thesis/index.html", Up: "../", Title: doc.title + " · NePT", Description: "Paired 1080p GPU measurements, matched images, mathematical analysis and evidence for the full NePT project.", Body: func(ctx context.Context, up string) h.Node { return thesis(ctx, doc) }},
 		{Path: "research/index.html", Up: "../", Title: "Learning the light between rays: NePT research",
 			Description: "How NePT's small networks correct and extend ray-traced light, how they were trained, what was measured and what the measurements cannot show.",
 			Body:        func(ctx context.Context, up string) h.Node { return research(ctx, body, links) }},
@@ -51,7 +52,7 @@ func render(networks []network, article string) (map[string][]byte, error) {
 	maps.Copy(plurals, widgets.Plurals("en"))
 	bundle.AddCatalog("en", i18n.Catalog{Messages: messages, Plurals: plurals})
 
-	// Both pages fill one sheet, so the second page needs no new styles.
+	// All pages share one sheet.
 	sink := css.NewSink(append(design.Globals(), siteCSS()...)...)
 	type rendered struct {
 		page
@@ -74,7 +75,7 @@ func render(networks []network, article string) (map[string][]byte, error) {
 		owner.Dispose()
 		done = append(done, rendered{p, hc.RenderHTML(), html})
 	}
-	sheet := []byte(sink.Render() + fontFace)
+	sheet := []byte(sink.Render() + fontFace + reportCSS)
 	script, err := static.ReadFile("static/site.js")
 	if err != nil {
 		return nil, err
@@ -109,7 +110,7 @@ func version(data []byte) string {
 }
 
 func bar(ctx context.Context, p page) h.Node {
-	onResearch := p.Up != ""
+	onResearch := p.Path == "research/index.html"
 	homeHref := p.Up
 	if homeHref == "" {
 		homeHref = "./"
@@ -119,6 +120,7 @@ func bar(ctx context.Context, p page) h.Node {
 		Common: kit.Common{ID: "site-bar", Attrs: []h.Item{h.Data("site-bar", "")}},
 		Brand:  kit.Lit("NePT"), BrandHref: homeHref, NoMark: true, Label: kit.Lit("Site"),
 		Links: []widgets.NavLink{
+			{Label: kit.Lit("Report"), Href: p.Up + "thesis/", Current: current(p.Path == "thesis/index.html")},
 			{Label: kit.Lit("Research"), Href: p.Up + "research/", Current: current(onResearch)},
 			{Label: kit.Lit("Range"), Href: p.Up + "demo/?range&fps=max", Current: current(false)},
 			{Label: kit.Lit("Lab"), Href: p.Up + "demo/?lab", Current: current(false)},
@@ -166,6 +168,7 @@ func home(ctx context.Context, networks []network) h.Node {
 				h.Div(actions,
 					kit.Button(ctx, kit.ButtonOpts{Common: kit.Common{ID: "enter", Size: kit.SizeLg}, Label: kit.Lit("Enter the range"), Href: "demo/?range&fps=max", Flat: true}),
 					textLink("demo/?range&fps=max&preset=analytic", "Play without inference"), textLink("demo/?range", "30 Hz tour")),
+				h.P(paragraph, textLink("thesis/", "Read the final report and evidence")),
 				h.P(small, h.T("WebGPU required. Both full-speed modes start with a guided tour. Press U for 30 Hz. Use a keyboard and mouse to play.")))),
 
 		h.Section(section, h.Aria("labelledby", "bottle"),
@@ -304,7 +307,7 @@ func research(ctx context.Context, article string, links []widgets.SectionLink) 
 			h.P(small, h.T("NePT Research  /  Technical report  ·  26 December 2026")),
 			h.H1(paperTitle, h.T("Learning the light between rays")),
 			h.P(lead, h.T("How much ray tracing can four small networks save? We separate the cost of tracing fewer paths from the image quality gained by learning how to reuse them.")),
-			h.Div(actions, textLink("#frame-budget", "Results"), textLink("#prior-work", "NeDO and prior work"), textLink("#references", "References"), textLink("references.bib", "BibTeX"))),
+			h.Div(actions, textLink("../thesis/", "Final report"), textLink("#frame-budget", "Early results"), textLink("#prior-work", "NeDO and prior work"), textLink("#references", "References"), textLink("references.bib", "BibTeX"))),
 
 		h.Div(paperBody,
 			nav.Node(ctx, kit.Lit("On this page")),

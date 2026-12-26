@@ -2,11 +2,11 @@
 
 NePT experiments with estimating light between ray-traced measurements. This repository contains the [Python and CUDA research](research/README.md), the [WebGPU renderer](demo/), a playable shoothouse, a six-scene lab and a [static research site](site/).
 
-[Live site](https://monstercameron.github.io/nept/) · [Research report](https://monstercameron.github.io/nept/research/) · [Play Range 20](https://monstercameron.github.io/nept/demo/?range&fps=max) · [Play without inference](https://monstercameron.github.io/nept/demo/?range&fps=max&preset=analytic) · [Open the lab](https://monstercameron.github.io/nept/demo/?lab)
+[Live site](https://monstercameron.github.io/nept/) · [Final report](https://monstercameron.github.io/nept/thesis/) · [Methods](https://monstercameron.github.io/nept/research/) · [Play Range 20](https://monstercameron.github.io/nept/demo/?range&fps=max) · [Play without inference](https://monstercameron.github.io/nept/demo/?range&fps=max&preset=analytic) · [Open the lab](https://monstercameron.github.io/nept/demo/?lab)
 
 ![A red cylinder and its shadow in the rail flashlight beam as a shot lights the crate and wall](demo/results/quality/tour/weapon-light.jpg)
 
-[Latest light transport research and side-by-side results](research/TRANSPORT.md)
+[Full report and evidence index](research/THESIS.md) · [Light transport and side-by-side results](research/TRANSPORT.md)
 
 ## Repository layout
 

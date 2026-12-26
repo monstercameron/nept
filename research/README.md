@@ -1,10 +1,12 @@
 # NePT research
 
+**[Final report and evidence index](THESIS.md)** · [Read on GitHub Pages](https://monstercameron.github.io/nept/thesis/)
+
 NePT is a Python and CUDA experiment in learning iterative corrections to diffuse light transport. Small networks update patch lighting, distribute camera samples and fill in skipped measurements. This folder holds the experiments that preceded the [WebGPU renderer](../demo/README.md).
 
 Read the [research log](DEVLOG.md) for the motivation, equations, controls, measurements and caveats of all eighteen experiments.
 
-## Current light transport studies
+## Completed light transport studies
 
 - [Screen-space ray clusters](RAY_CLUSTERS.md) test whether one decision per tile can replace individual shadow and reflection samples.
 - [Neural vs inference-free rendering](RANGE_FPS.md) compares the current 1080p tour in both orders and checks 503 image pairs.
