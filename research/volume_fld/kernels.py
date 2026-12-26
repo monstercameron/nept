@@ -121,7 +121,7 @@ def converge(st, sa, q, start=None, tol=1e-8, limit=256, kind="lp", method=None)
     s = Solver(q.shape[2:], q.device, torch.float64, kind)
     s.medium(st, sa)
     m, phi, n = method or Multigrid(3, 3, .8, frozen=True), cold(q) if start is None else start.double().clone(), 0
-    each = max(8, limit//32)
+    each = 16 if limit <= 4096 else 256
     while n < limit:
         m.steps(s, phi, q, each)
         n += each

@@ -58,8 +58,11 @@ class Starter:
 
 
 def loss_fn(model, x, base, target, weight):
-    """Relative error of the scattered light, plus a small log term for dim cells."""
+    """Squared error of the scattered light over that of the plain start, plus a small log term for dim cells.
+
+    The floor of (1%)^2 keeps frames that need no correction from dominating."""
     log = model(x)
-    main = (weight*(base*torch.exp(log)-target)**2).sum()/(weight*target**2).sum()
+    plain = (weight*(base-target)**2).sum()+1e-4*(weight*target**2).sum()
+    main = (weight*(base*torch.exp(log)-target)**2).sum()/plain
     want = torch.log(target.clamp_min(1e-20)/base.clamp_min(1e-20)).clamp(-REACH, REACH)
     return main+.02*((log-want)**2).mean()

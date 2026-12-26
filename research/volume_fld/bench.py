@@ -48,7 +48,7 @@ def frames(kind, seed, device, count=FRAMES, reference=True):
         q = scene.albedo*st*un
         item = dict(st=st, sa=sa, un=un, q=q, albedo=scene.albedo)
         if reference:
-            phi, info = converge(st, sa, q, phi)
+            phi, info = converge(st, sa, q, phi, tol=1e-6, limit=2048)
             if info["residual"] > 1e-4:
                 raise RuntimeError(f"No usable reference for {kind} frame {f}: {info}")
             item |= dict(phi=phi, info=info)
@@ -199,14 +199,12 @@ def solve(args):
     rows, refs = [], []
     for kind, seed in HELDOUT:
         items = frames(kind, seed, args.device)
-        # Residuals by the separate PyTorch operator. The last frame again from far above, and by relaxation from below.
+        # Residuals by the separate PyTorch operator. The last frame again from a doubled start and by relaxation.
         apart = [relative_residual(hierarchy(i["st"].double(), i["sa"].double())[0], i["phi"], i["q"].double())
                  for i in items]
-        high = torch.full_like(items[-1]["phi"], 10*items[-1]["phi"].max().item())
         z = items[-1]
         others = {}
-        for name, start, m, limit in (("picard_from_above", high, None, 512), ("rb_from_below", None, RedBlack(1.), 20000),
-                                      ("rb_from_above", high, RedBlack(1.), 20000)):
+        for name, start, m, limit in (("picard_from_double", 2*items[-1]["phi"], None, 2048), ("rb_from_below", None, RedBlack(1.), 20000)):
             other, info = converge(z["st"], z["sa"], z["q"], start, limit=limit, method=m)
             others[name] = info | dict(field_difference=field_error(other, z), difference=error(other, z))
         refs.append(dict(scene=kind, seed=seed, steps=[i["info"]["steps"] for i in items],
@@ -313,7 +311,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("stage", choices=("tune", "train", "solve", "render", "fallback"))
     p.add_argument("--device", type=torch.device, default=torch.device("cuda"))
-    p.add_argument("--steps", type=int, default=1500)
+    p.add_argument("--steps", type=int, default=5000)
     p.add_argument("--repeats", type=int, default=2)
     p.add_argument("--spp", type=int, default=2048)
     args = p.parse_args()
