@@ -85,4 +85,19 @@ Each report links to its own experiments. The timings below come from different 
 | [Specular paths and caustics](https://github.com/monstercameron/nept/tree/research/opus-manifold/research/manifold) | Reusing last frame’s paths plus a few fresh guesses helped moving lights. Tuned Newton reached the target faster than the tested neural optimizer. The smaller network remains untimed. |
 | [Transport controls and shoothouse relighting](https://github.com/monstercameron/nept/tree/research/transport-controls/research/transport_controls) | A fitted table improves indirect light at fixed poses. The [range study](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/range-transfer.md) shows why that alone could not fix the target’s direct shadow. |
 
-**Best next test.** Separate the stationary room from movable props. Measure whether a compressed solution for the room plus live rays for objects saves time once motion, visibility updates and table maintenance are included.
+## Circuit mixer and lights-out test plan
+
+**Open question.** Can a stored bounce field keep the room stable during a dimmer sweep, a circuit failure and a moving occluder? The [first fixed-pose experiment](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/range-transfer.md) found 14.63% indirect error on props with simple addition and 6.73% with a fitted intercept and twelve coefficients. Its lighting profile predates the revised ceiling strips. It tested binary masks at one pose. Neither result answers the motion question.
+
+- **Storage.** For the measured 174,891 vertices, twelve 8-byte RGB half-float records with padding take 16,789,536 bytes. A constant lamp field brings the total to 18,188,664 bytes. Those are coefficient sizes. A hybrid renderer also needs visibility data, moving-object state and any correction buffers.
+- **Runtime.** The [revised tour](../demo/results/quality/relighting/fixture-1080.json) spent 3.06 of 17.32 mean GPU milliseconds on gather, exchange and estimate combined. The mixer would cover part of that work. Direct visibility, reflections and most pixel shading remain. Report complete frames and switch-frame outliers alongside any faster surface pass.
+- **Novelty.** Storing responses to lighting basis functions is established work. See [Sloan, Kautz and Snyder (2002)](https://doi.org/10.1145/566570.566612) and [Kristensen, Akenine-Möller and Jensen (2005)](https://doi.org/10.1145/1186822.1073334). The engineering question here is how cheaply moving geometry can invalidate and repair a local response.
+
+### Decision criteria
+
+1. Compare live lighting, addition and a fitted mixer on unseen continuous intensities and progressive outages. Keep the same camera, exposure, material model and direct shadow rays. Measure the first frame, settled error, worst local patch and temporal variation.
+2. Move a blocker across a lit floor, then remove it. Measure the vacated shadow, the new shadow, the moving object and the unaffected room separately. Include the work of finding changed paths and refreshing stale ones.
+3. Test all twelve circuits off, then reset. Subtracting the lamp-only field should leave no ceiling bounce when every circuit is off. Keep practical lamps, flashlight, muzzle flash and transient effects independent. The current tour already removes one circuit at a time. A gameplay round could reuse that state machine.
+4. Advance to an interactive trial only if it improves visible switching quality without persistent ghost lighting. A fixed-room result alone cannot establish a gameplay speedup.
+
+[Follow the research branch](https://github.com/monstercameron/nept/tree/research/transport-controls/research/transport_controls).
