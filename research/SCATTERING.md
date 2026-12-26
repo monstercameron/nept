@@ -122,6 +122,26 @@ The side regions were unchanged in both runs. Rejected pixels lose temporal nois
 
 A separate 60-second native tour at 1280 × 720 with 30 simulation frames per second and motion blur completed 1,801 frames including reset. It hit all 29 targets including both fabric shots. This verifies gameplay with the new filter. It does not establish a frame-rate gain.
 
+### Can the flame light the bench before the cylinder explodes?
+
+The flame in both views is identical. The right image adds one warm light attached to the moving puncture, with a 2.25 m reach, a shadow map and a first bounce. All twelve ceiling circuits and the flashlight are off. The existing wall and bench lamps stay on. Look at the wood, bottle necks, shadow behind the cylinder and the left edge of the pistol.
+
+| Flame particles alone | Same particles with direct and reflected light |
+| --- | --- |
+| ![Flame with a dark bench](../demo/results/quality/fuel-light/baseline.png) | ![Flame lighting the bench and casting a shadow](../demo/results/quality/fuel-light/bounce.png) |
+
+The [960 × 540 native probe](../demo/tools/quality/fuel-light.mjs) renders the pair again with bounce disabled. It measures the first coverage sample in linear HDR before bloom and grading. Excluding the gun and tank, 22,083 of 61,106 nearby pixels gained warm direct light. An additional indirect contribution appeared at 20,706 nearby pixels. These sets can overlap. No direct red or blue change appeared at the 303,920 distant pixels. None of 10,143 pixels well inside the independently traced cylinder shadow gained more than 0.005 red from the direct source. The test excludes the soft boundary. [Raw counts](../demo/results/quality/fuel-light/metrics.json) · [Reproduction](../demo/tools/quality/README.md#does-a-burning-cylinder-light-its-surroundings)
+
+The source ramps up over 50 ms and ends at detonation. The plume emits 120 particles per second with a separate random sequence, so changing the display rate does not change recoil. Tests cover the same launch velocities at 30, 60, 120 and 240 Hz, rotation of the puncture, secondary ignition, reset and all fifteen simultaneous light slots. Color, brightness, buoyancy and reach are artistic choices.
+
+### Do small objects follow the light?
+
+Chips, casings and grenades used to take their color from the surface behind them. They now sample light at their own world positions. The renderer approximates the main direction by weighting the incoming directions by luminance. Opposing lights can cancel in this average. A single direction cannot reproduce multiple highlights.
+
+The [controlled WebGPU test](../demo/tools/quality/smoke-light.mjs) changed the background from red to blue and measured zero change in the isolated color of smoke, chips, cases and grenades. All four responded to an unobstructed flash and a ceiling strip and went dark with both sources blocked. Moving the emitter across the case moved the center of red light from −3.60 to +3.60 pixels. The grenade changed from −4.20 to +6.50 pixels. Both displayed round silhouettes when viewed along their axes.
+
+The 60-second 1280 × 720 native replay used 30 simulation frames per second, motion blur and 3,600 cloth steps. It drew 1,801 frames including reset, with 29 hits in 29 shots including both cloth shots. Across [1,770 timed frames](../demo/results/quality/fuel-light/gpu.json) the median GPU span was 6.29 ms and p95 was 9.50 ms. A separate untimed replay captured the frames for inspection. This is one machine at 720p. It cannot establish the incremental cost of the changes or browser FPS.
+
 ## 2. Robust reconstruction from image gradients
 
 [Initial implementation and test plan](https://github.com/monstercameron/nept/tree/463b8359157a9bbf1cda9887b91420e5e3e3d670/research/gradient/l1) · Untimed at this checkpoint. Give the faster solver any spare time for additional light samples. Compare the resulting images as well as convergence to each solver’s objective.
