@@ -1,35 +1,40 @@
 """Stages of the sliding-sample study. Nothing runs on import.
 
-  python run.py tune   --part 0/8     dev split; every method gets 12 settings
-  python run.py choose                write tuned.json from the tune parts
-  python run.py audit  --part 0/4     does spring energy track light error? (dev)
-  python run.py test   --part 0/8     held-out splits, frozen settings
+  python run.py tune                  dev scenes 0-13; every method gets 12 settings
+  python run.py choose                write tuned.json from the tuning results
+  python run.py dev                   dev scenes 14-41, which tuning never saw
+  python run.py audit                 does spring energy track light error? (dev)
+  python run.py test                  held-out splits, frozen settings
   python run.py resolution            is 384-pixel scoring fine enough? (dev)
   python run.py time                  time per frame; run with nothing else running
-  python run.py report                tables for the decisions in README.md
+  python run.py report dev|test       tables for the decisions in README.md
 
-Parts share nothing and can run side by side. Do not take timings from parts.
+--workers sets the processes for one stage; all are joined before it returns.
+Do not take timings from a stage with workers.
 Add another researcher's methods with --extra module:function; the function returns
-a list of new method objects.
+a list of new method objects. The module may sit in a folder named in PYTHONPATH.
 """
 import argparse
 import hashlib
-import importlib
+import importlib.util
 import itertools
 import json
 import math
+import multiprocessing
+import time
 from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
 
 import bench
-from sliding import (DEFAULTS, MONITOR, Fixed, Settings, Sliding, blur, spring_energy,
-                     spring_weights, steepness)
+from sliding import (DEFAULTS, MONITOR, Fixed, Settings, Sliding, blur, relax,
+                     spring_energy, spring_weights, steepness)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
 TUNED = HERE / "tuned.json"
+WORKERS = 8
 TEST_SPLITS = ("test_seen", "test_shape", "test_motion", "test_both")
 REPEATS = {"test_seen": 1, "test_shape": 1, "test_motion": 2, "test_both": 2}   # 52 scenes
 
@@ -60,17 +65,35 @@ def save(name, data):
     print("wrote", path)
 
 
-def load_parts(stage, code):
-    """All parts of a stage. Refuses missing parts or a mix of code versions."""
-    parts = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(OUT.glob(f"{stage}-*of*.json"))]
-    if not parts:
+def load(stage, code):
+    """Rows of a stage. Refuses results made by other code."""
+    path = OUT / f"{stage}.json"
+    if not path.exists():
         raise SystemExit(f"no {stage} results")
-    if {p["code"] for p in parts} != {code}:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data["code"] != code:
         raise SystemExit(f"{stage} results come from other code; rerun them")
-    counts = {p["parts"] for p in parts}
-    if len(counts) != 1 or sorted(p["part"] for p in parts) != list(range(counts.pop())):
-        raise SystemExit(f"{stage} parts are incomplete or mixed")
-    return [row for p in parts for row in p["rows"]]
+    return data["rows"]
+
+
+def sweep(stage, function, tasks, workers, code):
+    """Run independent tasks in worker processes and save them in task order."""
+    start = time.time()
+    done = {}
+    with multiprocessing.Pool(min(workers, len(tasks))) as pool:
+        jobs = [(k, function, task) for k, task in enumerate(tasks)]
+        for k, rows in pool.imap_unordered(_call, jobs, chunksize=1):
+            done[k] = rows
+            if len(done) % 10 == 0 or len(done) == len(tasks):
+                print(f"{stage}: {len(done)}/{len(tasks)} tasks, {time.time() - start:.0f} s", flush=True)
+        pool.close()
+        pool.join()
+    save(stage, {"rows": [row for k in range(len(tasks)) for row in done[k]], "code": code})
+
+
+def _call(job):
+    k, function, task = job
+    return k, function(*task)
 
 
 def compact(result):
@@ -93,24 +116,27 @@ def grid(name):
             for c, b, extra in itertools.product((4.0, 8.0, 16.0), (1, 3), third)]
 
 
-def tune(part, parts):
+def tune_task(name, index):
+    scene = bench.make_scene("dev", index)
+    refs = bench.References(scene, 256)
     rows = []
-    for index in range(bench.scene_count("dev"))[part::parts]:
-        scene = bench.make_scene("dev", index)
-        refs = bench.References(scene, 256)
-        for name in DEFAULTS:
-            for k, settings in enumerate(grid(name)):
-                result = bench.run_method(Sliding(name, settings), scene, refs=refs, res=256,
-                                          lags=False)
-                rows.append({"scene": scene.name, "method": name, "setting": k,
-                             "rel_l1": result["summary"]["rel_l1"]})
-    save(f"tune-{part}of{parts}", {"part": part, "parts": parts, "rows": rows,
-                                   "code": code_hash("bench.py", "sliding.py")})
+    for k, settings in enumerate(grid(name)):
+        result = bench.run_method(Sliding(name, settings), scene, refs=refs, res=256, lags=False)
+        rows.append({"scene": scene.name, "method": name, "setting": k,
+                     "rel_l1": result["summary"]["rel_l1"]})
+    return rows
+
+
+def tune(workers):
+    # Slowest methods first keeps the workers busy to the end.
+    names = sorted(DEFAULTS, key=lambda name: -DEFAULTS[name].steps)
+    tasks = [(name, i) for name in names for i in range(bench.scene_count("dev"))]
+    sweep("tune", tune_task, tasks, workers, code_hash("bench.py", "sliding.py"))
 
 
 def choose():
     code = code_hash("bench.py", "sliding.py")
-    rows = load_parts("tune", code)
+    rows = load("tune", code)
     chosen = {}
     for name in DEFAULTS:
         options = grid(name)
@@ -156,23 +182,42 @@ def test_scenes():
 
 
 def result_code(extra):
-    return code_hash("bench.py", "sliding.py", "tuned.json",
-                     *(spec.split(":")[0] + ".py" for spec in extra))
+    """Hash of everything that decides a result, including extra modules' settings."""
+    files = ["bench.py", "sliding.py", "tuned.json"]
+    for spec in extra:
+        name = spec.split(":")[0]
+        found = importlib.util.find_spec(name)
+        if found is None:
+            raise SystemExit(f"cannot find module {name}; add its folder to PYTHONPATH")
+        path = Path(found.origin)
+        files.append(path)
+        settings = path.with_name(f"{name}_tuned.json")
+        if settings.exists():
+            files.append(settings)
+    return code_hash(*files)
 
 
-def test(part, parts, extra):
-    rows = []
-    for split, index in test_scenes()[part::parts]:
-        scene = bench.make_scene(split, index)
-        refs = bench.References(scene)
-        for method in candidates(extra):
-            rows.append(compact(bench.run_method(method, scene, refs=refs)))
-        # What a denser fixed lattice would need for the same error.
-        for side in (64, 96):
-            rows.append(compact(bench.run_method(Fixed(side), scene, budget=side * side,
-                                                 refs=refs, lags=False)))
-    save(f"test-{part}of{parts}", {"part": part, "parts": parts, "rows": rows,
-                                   "code": result_code(extra)})
+def dev_scenes():
+    """Dev motions and shapes with seeds that tuning did not use."""
+    count = bench.scene_count("dev")
+    return [("dev", i) for i in range(count, 3 * count)]
+
+
+def evaluate_task(split, index, extra):
+    scene = bench.make_scene(split, index)
+    refs = bench.References(scene)
+    rows = [compact(bench.run_method(method, scene, refs=refs)) for method in candidates(extra)]
+    # What a denser fixed lattice would need for the same error.
+    for side in (64, 96):
+        rows.append(compact(bench.run_method(Fixed(side), scene, budget=side * side,
+                                             refs=refs, lags=False)))
+    return rows
+
+
+def evaluate(stage, workers, extra):
+    scenes = dev_scenes() if stage == "dev" else test_scenes()
+    sweep(stage, evaluate_task, [(split, i, extra) for split, i in scenes], workers,
+          result_code(extra))
 
 
 def timing(extra):
@@ -221,58 +266,67 @@ def rank_correlation(a, b):
     return float(np.corrcoef(*ranks)[0, 1])
 
 
-def audit(part, parts):
+def audit_task(index):
     """Light error, spring energy and force after each step, with current light.
 
     This looks at current light for scoring only; the audited method does not.
     energy_now repeats the energy with a monitor from current light. It separates
     a stale monitor from an energy that favours the wrong placement.
+    Energy need not fall toward the solved net, because stiffness changes as points
+    move. `left` is the distance to that net, in cells.
     """
     chosen = tuned()
     methods = [("slide_plain_150", chosen["slide_plain_150"]),
                ("slide_predict_40", replace(chosen["slide_predict_5"], steps=40))]
     rows = []
-    for index in range(bench.scene_count("dev"))[part::parts]:
-        scene = bench.make_scene("dev", index)
-        refs = bench.References(scene)
-        for name, settings in methods:
-            method = Sliding(name, settings)
-            states = {}
+    scene = bench.make_scene("dev", index)
+    refs = bench.References(scene)
+    for name, settings in methods:
+        method = Sliding(name, settings)
+        states = {}
 
-            def trace(frame, step, x, wh, wv, force):
-                if frame not in AUDIT_FRAMES or step not in AUDIT_STEPS:
-                    return
-                if frame not in states:
-                    points = bench.pixel_centers(MONITOR)
-                    now = scene.light(frame, points).reshape(MONITOR, MONITOR)
-                    now = 1 + (settings.contrast - 1) * blur(steepness(now), settings.blur)
-                    states[frame] = {"now": now, "steps": []}
-                xy = x.reshape(-1, 2)
-                index_, weights = bench.rasterize(xy, method.tri, refs.res)
-                image = bench.interpolate(index_, weights, method.tri, scene.light(frame, xy))
-                truth = refs(frame)[0]
-                states[frame]["steps"].append({
-                    "step": step,
-                    "rel_l1": float(np.abs(image - truth).mean() / truth.mean()),
-                    "energy": spring_energy(x, wh, wv),
-                    "energy_now": spring_energy(x, *spring_weights(states[frame]["now"], x)),
-                    "force": float(np.sqrt((force ** 2).sum()))})
+        def trace(frame, monitor, step, x, wh, wv, force):
+            if frame not in AUDIT_FRAMES or step not in AUDIT_STEPS:
+                return
+            if frame not in states:
+                points = bench.pixel_centers(MONITOR)
+                now = scene.light(frame, points).reshape(MONITOR, MONITOR)
+                now = 1 + (settings.contrast - 1) * blur(steepness(now), settings.blur)
+                solved, _ = relax(x, method.tri, monitor,
+                                  replace(settings, steps=100, solver="multiscale"))
+                states[frame] = {"now": now, "solved": solved, "steps": []}
+            state = states[frame]
+            xy = x.reshape(-1, 2)
+            index_, weights = bench.rasterize(xy, method.tri, refs.res)
+            image = bench.interpolate(index_, weights, method.tri, scene.light(frame, xy))
+            truth = refs(frame)[0]
+            state["steps"].append({
+                "step": step,
+                "rel_l1": float(np.abs(image - truth).mean() / truth.mean()),
+                "energy": spring_energy(x, wh, wv),
+                "energy_now": spring_energy(x, *spring_weights(state["now"], x)),
+                "force": float(np.sqrt((force ** 2).sum())),
+                "left": float(np.sqrt(((x - state["solved"]) ** 2).sum(2).mean()) / bench.CELL)})
 
-            method.trace = trace
-            bench.run_method(method, scene, res=64, lags=False)
-            for frame, state in states.items():
-                steps = state["steps"]
-                error = [s["rel_l1"] for s in steps]
-                best = int(np.argmin(error))
-                rows.append({
-                    "scene": scene.name, "motion": scene.motion, "soft": scene.soft,
-                    "method": name, "frame": frame, "steps": steps,
-                    "best_step": steps[best]["step"],
-                    "regret": error[-1] / error[best] - 1,
-                    **{key + "_rank": rank_correlation([s[key] for s in steps], error)
-                       for key in ("energy", "energy_now", "force")}})
-    save(f"audit-{part}of{parts}", {"part": part, "parts": parts, "rows": rows,
-                                    "code": code_hash("bench.py", "sliding.py", "tuned.json")})
+        method.trace = trace
+        bench.run_method(method, scene, res=64, lags=False)
+        for frame, state in states.items():
+            steps = state["steps"]
+            error = [s["rel_l1"] for s in steps]
+            best = int(np.argmin(error))
+            rows.append({
+                "scene": scene.name, "motion": scene.motion, "soft": scene.soft,
+                "method": name, "frame": frame, "steps": steps,
+                "best_step": steps[best]["step"],
+                "regret": error[-1] / error[best] - 1,
+                **{key + "_rank": rank_correlation([s[key] for s in steps], error)
+                   for key in ("energy", "energy_now", "force", "left")}})
+    return rows
+
+
+def audit(workers):
+    sweep("audit", audit_task, [(i,) for i in range(bench.scene_count("dev"))], workers,
+          code_hash("bench.py", "sliding.py", "tuned.json"))
 
 
 # ---------------------------------------------------------------- report
@@ -287,8 +341,8 @@ def describe(ratio):
 def table(rows, title):
     print(f"\n### {title}\n")
     print("| Method | Light error % | Against fixed [95%] (wins) | Edge % | Swept % | Flicker % "
-          "| Image lag | Placement lag | Settle |")
-    print("|---|---:|---|---:|---:|---:|---:|---:|---:|")
+          "| Image lag | Placement lag | Settle | Query calls |")
+    print("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|")
     names = list(dict.fromkeys(r["method"] for r in rows))
     for name in names:
         mine = [r["summary"] for r in rows if r["method"] == name]
@@ -301,17 +355,17 @@ def table(rows, title):
         print(f"| {name}{mark} | {mean('rel_l1', 100)} | "
               f"{describe(bench.paired_ratio(rows, name, 'fixed'))} | {mean('edge_l1', 100)} | "
               f"{mean('swept_l1', 100)} | {mean('flicker', 100)} | {mean('image_lag')} | "
-              f"{mean('placement_lag')} | {mean('settle')} |")
+              f"{mean('placement_lag')} | {mean('settle')} | {mean('query_calls')} |")
 
 
-def report(extra):
-    rows = load_parts("test", result_code(extra))
+def report(stage, extra):
+    rows = load(stage, result_code(extra))
     table([r for r in rows if not r["soft"] and r["motion"] != "still"],
           "Main comparison: hard edges, moving scenes")
-    table(rows, "All held-out scenes")
+    table(rows, f"All {stage} scenes")
     for soft in (False, True):
         table([r for r in rows if r["soft"] == soft], "Penumbra" if soft else "Hard edges")
-    for split in TEST_SPLITS:
+    for split in TEST_SPLITS if stage == "test" else ():
         table([r for r in rows if r["scene"].startswith(split + "/")], split)
     for motion in bench.SEEN_MOTIONS + bench.UNSEEN_MOTIONS:
         table([r for r in rows if r["motion"] == motion], motion)
@@ -323,11 +377,11 @@ def report(extra):
                 mine = [r for r in data["rows"] if r["method"] == name]
                 print(f"| {name} | {np.median([r['method_ms'] for r in mine]):.2f} | "
                       f"{np.median([r['query_ms'] for r in mine]):.2f} |")
-    if list(OUT.glob("audit-*of*.json")):
-        audits = load_parts("audit", code_hash("bench.py", "sliding.py", "tuned.json"))
+    if (OUT / "audit.json").exists():
+        audits = load("audit", code_hash("bench.py", "sliding.py", "tuned.json"))
         print("\n### Does energy track error? Dev scenes, medians over frames\n")
         print("| Method | Edges | Energy rank | Energy with current light | Force rank "
-              "| Best step | Regret of last step % |\n|---|---|---:|---:|---:|---:|---:|")
+              "| Distance rank | Best step | Regret of last step % |\n|---|---|---:|---:|---:|---:|---:|---:|")
         for name, soft in itertools.product(dict.fromkeys(r["method"] for r in audits), (False, True)):
             mine = [r for r in audits if r["method"] == name and r["soft"] == soft]
 
@@ -336,35 +390,34 @@ def report(extra):
                 return f"{scale * np.median(values):.2f}" if values else "-"
 
             print(f"| {name} | {'penumbra' if soft else 'hard'} | {middle('energy_rank')} | "
-                  f"{middle('energy_now_rank')} | {middle('force_rank')} | {middle('best_step')} | "
+                  f"{middle('energy_now_rank')} | {middle('force_rank')} | {middle('left_rank')} | {middle('best_step')} | "
                   f"{middle('regret', 100)} |")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("tune", "choose", "audit", "test",
+    parser.add_argument("stage", choices=("tune", "choose", "dev", "audit", "test",
                                           "resolution", "time", "report"))
-    parser.add_argument("--part", default="0/1")
+    parser.add_argument("of", nargs="?", choices=("dev", "test"), default="dev",
+                        help="which results to report")
+    parser.add_argument("--workers", type=int, default=WORKERS)
     parser.add_argument("--extra", action="append", default=[])
     args = parser.parse_args()
-    part, parts = map(int, args.part.split("/"))
-    if not 0 <= part < parts:
-        parser.error("--part must be i/n with 0 <= i < n")
     if args.stage == "tune":
-        tune(part, parts)
+        tune(args.workers)
     elif args.stage == "choose":
         choose()
     elif args.stage == "audit":
-        audit(part, parts)
-    elif args.stage == "test":
-        test(part, parts, args.extra)
+        audit(args.workers)
+    elif args.stage in ("dev", "test"):
+        evaluate(args.stage, args.workers, args.extra)
     elif args.stage == "resolution":
         resolution()
     elif args.stage == "time":
         timing(args.extra)
     else:
-        report(args.extra)
+        report(args.of, args.extra)
 
 
 if __name__ == "__main__":

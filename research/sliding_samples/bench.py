@@ -255,12 +255,14 @@ class LightMeter:
         self.seconds = 0.0
         self.total = 0
         self.used = 0
+        self.calls = 0
         self.oracle_points = 0
         self.tags = {}
 
     def begin(self, frame):
         self.frame = frame
         self.used = 0
+        self.calls = 0       # separate requests; later ones may wait for earlier light
         self.seconds = 0.0
         self.tags = {}
 
@@ -272,6 +274,7 @@ class LightMeter:
             raise BudgetExceeded(f"frame {self.frame}: {self.used} + {count} > {self.budget}")
         if not np.isfinite(xy).all() or (xy < 0).any() or (xy > 1).any():
             raise ValueError("queries must be finite and on the plane")
+        self.calls += count > 0
         self.used += count
         self.total += count
         self.tags[tag] = self.tags.get(tag, 0) + count
@@ -491,7 +494,8 @@ def run_method(method, scene, res=RES, budget=BUDGET, refs=None, lags=True, watc
         verify_values(scene, frame, out, meter)
         row, previous = score_frame(refs, frame, out, previous, lags and frame % LAG_EVERY == 0)
         row.update(method_ms=1000 * seconds, query_ms=1000 * meter.seconds,
-                   queries=meter.used, tags=dict(meter.tags), vertices=len(out.xy),
+                   queries=meter.used, query_calls=meter.calls,
+                   batches=out.info.get("batches"), tags=dict(meter.tags), vertices=len(out.xy),
                    min_area=float(signed_areas(out.xy, out.tri).min()),
                    info=out.info)
         rows.append(row)
@@ -506,6 +510,8 @@ def run_method(method, scene, res=RES, budget=BUDGET, refs=None, lags=True, watc
         settle=settle_frames(series) if scene.motion in EVENT_MOTIONS else None,
         method_ms=float(np.median([row["method_ms"] for row in scored])),
         query_ms=float(np.median([row["query_ms"] for row in scored])),
+        query_calls=_average(scored, "query_calls"),
+        batches=_average(scored, "batches"),      # as reported by the method, if it does
         max_queries=max(row["queries"] for row in rows),
         total_queries=meter.total, oracle_points=meter.oracle_points)
     return {"benchmark": f"slide2d-v{VERSION}", "scene": scene.name, "shape": scene.shape,

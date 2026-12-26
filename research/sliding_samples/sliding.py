@@ -25,7 +25,8 @@ MAX_EDGE = 4.0 * bench.CELL     # coverage: longest allowed triangle edge
 def triangle_limits(xy, tri):
     p = xy[tri]
     edge = np.sqrt(((p - np.roll(p, -1, 1)) ** 2).sum(2)).max(1)
-    return 2 * bench.signed_areas(xy, tri) / edge, edge
+    # A triangle collapsed to one point has no edge; its width must read as zero.
+    return 2 * bench.signed_areas(xy, tri) / np.maximum(edge, 1e-300), edge
 
 
 def guard(x, move, tri, halvings=6, passes=60):
@@ -298,7 +299,7 @@ class Sliding:
     def __init__(self, name, settings):
         self.name, self.settings = name, settings
         self.privileged = settings.current
-        self.trace = None      # set by the audit; receives (frame, step, ...)
+        self.trace = None      # set by the audit; receives (frame, monitor, step, ...)
 
     def reset(self, info):
         self.x = bench.lattice(self.settings.side)
@@ -331,7 +332,7 @@ class Sliding:
         monitor, shift = self.monitor(meter)
         cut = 0
         if monitor is not None:
-            trace = self.trace and (lambda *a: self.trace(frame, *a))
+            trace = self.trace and (lambda *a: self.trace(frame, monitor, *a))
             self.x, cut = relax(self.x, self.tri, monitor, self.settings, trace)
         xy = self.x.reshape(-1, 2).copy()
         self.values = meter.query(xy)

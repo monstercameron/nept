@@ -57,11 +57,17 @@ class SpringTests(unittest.TestCase):
         monitor = 1 + 3 * near
         x, tri = bench.lattice(), bench.lattice_triangles()
 
-        def left_over(solver):
-            y, _ = sliding.relax(x, tri, monitor, Settings(5, solver))
-            return np.abs(sliding.spring_force(y, *sliding.spring_weights(monitor, y))).sum()
+        # Neither force nor energy falls steadily here: stiffness changes as points
+        # move. Compare the distance to the solved net instead.
+        solved, _ = sliding.relax(x, tri, monitor, Settings(1500, momentum=.9))
+        force = sliding.spring_force(solved, *sliding.spring_weights(monitor, solved))
+        self.assertLess(np.abs(force).max(), 1e-8)
 
-        self.assertLess(left_over("multiscale"), left_over("plain"))
+        def distance(solver):
+            y, _ = sliding.relax(x, tri, monitor, Settings(5, solver))
+            return np.sqrt(((y - solved) ** 2).sum(2).mean())
+
+        self.assertLess(distance("multiscale"), .3 * distance("plain"))
 
 
 class GuardTests(unittest.TestCase):
@@ -79,6 +85,16 @@ class GuardTests(unittest.TestCase):
                 width, edge = sliding.triangle_limits(x.reshape(-1, 2), tri)
                 self.assertGreaterEqual(width.min(), sliding.MIN_WIDTH)
                 self.assertLessEqual(edge.max(), sliding.MAX_EDGE)
+
+    def test_a_collapsed_triangle_is_rejected(self):
+        x, tri = bench.lattice(), bench.lattice_triangles()
+        move = np.zeros_like(x)
+        for i, j in ((5, 5), (5, 6), (6, 6)):      # one triangle onto its first corner
+            move[i, j] = x[5, 5] - x[i, j]
+        y, _ = sliding.guard(x, move, tri)
+        bench.check_mesh(y.reshape(-1, 2), tri)
+        self.assertGreaterEqual(sliding.triangle_limits(y.reshape(-1, 2), tri)[0].min(),
+                                sliding.MIN_WIDTH)
 
     def test_bad_numbers_are_ignored_and_safe_moves_kept(self):
         x, tri = bench.lattice(), bench.lattice_triangles()

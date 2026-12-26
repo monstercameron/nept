@@ -73,7 +73,7 @@ class Meter(unittest.TestCase):
         self.assertEqual(meter.used, 2000)
         meter.begin(1)
         meter.query(point)
-        self.assertEqual((meter.used, meter.total), (1000, 3000))
+        self.assertEqual((meter.used, meter.total, meter.calls), (1000, 3000, 1))
 
     def test_oracle_is_closed_to_causal_methods(self):
         scene = bench.make_scene("dev", 2)
@@ -127,6 +127,7 @@ class Scoring(unittest.TestCase):
         result = bench.run_method(Fixed(), bench.make_scene("dev", 2), res=64)
         s = result["summary"]
         self.assertEqual(s["max_queries"], bench.BUDGET)
+        self.assertEqual((s["query_calls"], s["batches"]), (1, None))
         self.assertEqual(s["total_queries"], bench.BUDGET * bench.FRAMES)
         self.assertTrue(0 < s["rel_l1"] < .1)
         self.assertGreater(s["edge_l1"], s["rel_l1"])

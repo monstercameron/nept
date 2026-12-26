@@ -1,6 +1,6 @@
 # Can a sliding net of light samples follow a moving shadow?
 
-**Status: code and plan only. Nothing here has been run, including the tests.**
+**Status: unit tests pass. Dev tuning is under way; there are no results yet.**
 
 A 48 x 48 net of light samples covers a plane. Its points may slide toward shadow
 edges but keep their neighbours. We ask whether that gives a better picture than
@@ -125,17 +125,23 @@ Python with NumPy, from this folder. Tests first.
 
 ```
 python -m unittest test_bench test_sliding
-python run.py tune --part 0/8     # parts 0 to 7, side by side
+python run.py tune           # dev scenes 0 to 13
 python run.py choose
 python run.py resolution
-python run.py audit --part 0/4    # parts 0 to 3
-python run.py test --part 0/8 --extra adaptive:make_methods    # parts 0 to 7
-python run.py time --extra adaptive:make_methods               # nothing else running
-python run.py report --extra adaptive:make_methods
+python run.py dev            # dev scenes 14 to 41, not used for tuning
+python run.py audit
+python run.py report dev
+python run.py test --extra adaptive:make_methods    # once, settings frozen
+python run.py time --extra adaptive:make_methods    # nothing else running
+python run.py report test --extra adaptive:make_methods
 ```
 
-`--extra` takes any module with a function that returns a list of methods. Results
-carry a hash of the code that made them, and `report` refuses a mixture.
+Sweeps use up to 8 worker processes and join them before returning.
+
+`--extra` takes any module with a function that returns a list of methods. The
+module may sit in a folder named in `PYTHONPATH`. Results carry a hash of the code
+that made them, including the module and its `<module>_tuned.json`, and `report`
+refuses a mixture.
 
 ## Method interface
 
