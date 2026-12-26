@@ -1,6 +1,7 @@
 # Can a sliding net of light samples follow a moving shadow?
 
-**Status: unit tests pass. Dev tuning is under way; there are no results yet.**
+**Status: dev tuning and audit are done; the comparison with adding points and all test
+splits are still to run.** Results so far are in `results/`; a write-up follows.
 
 A 48 x 48 net of light samples covers a plane. Its points may slide toward shadow
 edges but keep their neighbours. We ask whether that gives a better picture than

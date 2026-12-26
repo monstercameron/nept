@@ -236,21 +236,30 @@ def timing(extra):
     save("time", {"rows": rows, "code": result_code(extra)})
 
 
-def resolution():
-    """Scoring error against 1,152 pixels, on the thinnest triangles we make."""
-    chosen = tuned()
-    for index in (2, 3, 8):
-        scene = bench.make_scene("dev", index)
-        for method in (Fixed(), Sliding("slide_predict_5", chosen["slide_predict_5"])):
-            kept = {}
-            bench.run_method(method, scene, res=64, lags=False,
-                             watch=lambda frame, out: kept.__setitem__(frame, out))
-            errors = {}
-            for res in (256, bench.RES, 1152):
-                refs = bench.References(scene, res)
-                errors[res] = np.mean([bench.score_frame(refs, f, kept[f], lags=False)[0]["rel_l1"]
-                                       for f in (12, 20, 32, 44)])
-            print(scene.name, method.name, {r: f"{100 * e:.4f}%" for r, e in errors.items()})
+def resolution_task(index, name):
+    """Light error of the same nets, scored at rising pixel counts."""
+    scene = bench.make_scene("dev", index)
+    method = Fixed() if name == "fixed" else Sliding(name, tuned()[name])
+    kept = {}
+    bench.run_method(method, scene, res=64, lags=False,
+                     watch=lambda frame, out: kept.__setitem__(frame, out))
+    row = {"scene": scene.name, "soft": scene.soft, "method": name}
+    for res in (256, bench.RES, 1152):
+        errors = []
+        for frame in (12, 20, 32, 44):
+            out = kept[frame]
+            truth = scene.light(frame, bench.pixel_centers(res))
+            image = bench.interpolate(*bench.rasterize(out.xy, out.tri, res), out.tri, out.values)
+            errors.append(np.abs(image - truth).mean() / truth.mean())
+        row[str(res)] = float(np.mean(errors))
+    print(scene.name, name, {k: f"{100 * v:.4f}%" for k, v in row.items() if k.isdigit()}, flush=True)
+    return [row]
+
+
+def resolution(workers):
+    sweep("resolution", resolution_task,
+          [(i, name) for i in (2, 3, 8, 9) for name in ("fixed", "slide_predict_5")], workers,
+          code_hash("bench.py", "sliding.py", "tuned.json"))
 
 
 # ---------------------------------------------------------------- energy audit
@@ -413,7 +422,7 @@ def main():
     elif args.stage in ("dev", "test"):
         evaluate(args.stage, args.workers, args.extra)
     elif args.stage == "resolution":
-        resolution()
+        resolution(args.workers)
     elif args.stage == "time":
         timing(args.extra)
     else:
