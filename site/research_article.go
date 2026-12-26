@@ -239,6 +239,8 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 <p>We considered training a small network on ceiling light traced in an empty range. A bottle could then query its new position immediately. But the training data misses the light that a nearby crate blocks or reflects. About one in five rays leaving a prop hit a prop, often the same object.</p>
 <p>Across 18,403 rigid prop vertices, the room-only field had 19.4% and 19.3% median error in two settled poses, above our 15% limit. We stopped before training or baking a probe grid. The <a href="https://github.com/monstercameron/nept/blob/main/research/MOVER_BOUNCE.md">moving prop study</a> explains the difference between this check and the first four frames after a move. The playable range still uses the live solver. No speedup was measured.</p>
 
+<p>When a crate moved, refreshing its 24 rays once cut ceiling bounce error on its visible faces from 49.8% to 27.0% over the first four frames. That error was small compared with all the diffuse light on those faces, falling from 1.83% to 0.99%. The surfaces the crate uncovered still carried stale lighting. This first test covers one move and eight independent ray offsets.</p>
+
 <h3>Earlier performance measurements</h3>
 <p>An early optimization pass cut the range&rsquo;s median GPU span at 1080p from 15.34 to 5.44 ms, mainly through better ray traversal and scheduling. The renderer has since gained a second sample plane, a learned resolve, denser lighting, cloth, the flashlight and individually switched lights. The following measurements predate the current 30 Hz presentation cap, cached diffuse links, moving-light bounce and lens effects.</p>
 <table>

@@ -24,6 +24,25 @@ The constant-field check gave a live/reference ratio of 1.0000 with a per-ray ga
 
 Including rest-pose fabric and using a dense capped reference in place of the live ceiling estimate brought the median below the gate at 12.7–12.9%, but RMS remained near 69–76%. This sensitivity is why we report both measures. These results concern the specified teacher. They do not establish a lower bound on all possible networks, or tell us how much error the live solver has immediately after motion. The next comparison measures those first four frames directly.
 
+## First four frames after a crate moves
+
+**Partial result.** Refreshing all 24 links once on the moved crate cut its early bounce error by 46% relative to live. Four fresh rays made the error worse (70.2%). Refreshing the crate alone left the largest error behind at its old position. This test measures light quality only.
+
+| Visible receivers | Vertices | Live | Refresh crate, 24 rays | Crate already there | Live / refresh error relative to total diffuse |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Crate | 12 | 49.80% | 26.97% | 24.66% | 1.83% / 0.99% |
+| Near old position | 54 | 130.79% | 131.54% | 31.35% | 3.18% / 3.20% |
+| Near new position | 23 | 61.62% | 61.55% | 26.40% | 1.47% / 1.47% |
+| Distant room | 1,316 | 19.38% | 19.38% | 19.48% | 0.81% / 0.81% |
+
+For the single stationary jump called `crate-out`, pool RGB squared errors over visible vertices and frames 1–4, take the relative RMS per trial and average eight trials with independent ray offsets. The first three scores use ceiling bounce as the denominator. The final column divides that same error by the total diffuse reference RMS. Neither measure describes final screen pixels. The resident control starts with the crate in its final pose, so it measures the remaining sampling and solver error without a move.
+
+Near the old position, live error was still 132.13% at frame 12 and 42.52% at frame 240. About three quarters of visible vertices kept exactly the same raw RGB through frames 1–4, even in the resident control. Unchanged RGB alone cannot identify a lighting error. The next useful comparison refreshes receivers near both positions as well as the crate, with a distant control and a separate GPU cost measurement. Other moves and circuit changes still need independent trials.
+
+[Protocol and limits](https://github.com/monstercameron/nept/blob/3a10605066106b3a0e7afd0625b0ec2eadc66bc5/research/mover_bounce/AFTERMATH.md) · [Original scores](https://github.com/monstercameron/nept/blob/3a10605066106b3a0e7afd0625b0ec2eadc66bc5/research/mover_bounce/results/m2-partial-scores.json) · [Recovery data](mover-context/crate-out.json)
+
+From the research folder run `python -m unittest test_mover_recovery`. To reproduce the table, run [mover_recovery.py](mover_recovery.py) on the generated `scratch/m2/crate-out.json` with its sibling `.f32` capture. The analyzer reads raw indirect RGB before filtering. The dense reference uses 4,096 paths in the final pose.
+
 ## Decision recorded before testing
 
 | Check | Requirement |
@@ -54,7 +73,7 @@ Surface-only training failed in open space. The dim-circuit loss improved typica
 
 ## How much error is unavoidable?
 
-In the [circuit mixer study](TRANSPORT.md#circuit-mixer-and-lights-out-test-plan), a 2.8 m crate move left 182% error on nearby static surfaces at the old location. That was a measurement on the floor and surrounding geometry. The corresponding error on a moving receiver is still unknown.
+In the [circuit mixer study](TRANSPORT.md#circuit-mixer-and-lights-out-test-plan), a 2.8 m crate move left 182% error on nearby static surfaces at the old location. That was a measurement on the floor and surrounding geometry. The crate jump above tests the moving receiver separately.
 
 Hold a bottle, its normals and the light mask fixed. Move a second object close enough to block light. Let **A** and **B** be dense RGB answers for the same bottle vertices before and after. The proposed network and regular grid see identical inputs in both states. Even an ideal predictor must give one answer **P**. The average squared error over the two states is
 
