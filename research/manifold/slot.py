@@ -1,7 +1,6 @@
 """Runs the whole experiment inside an exclusive time slot. Usage: slot.py MINUTES [LAST_STAGE]
 
-Stages run one after another. Nothing that is timed ever runs next to anything else; only the unit tests
-use up to three single-thread processes. The GPU is hidden. At the deadline the running stage and its
+Stages run strictly one after another, one process at a time. The GPU is hidden. At the deadline the running stage and its
 children are ended and nothing new starts. Finished stages are skipped, so a later slot continues here.
 """
 import os
@@ -9,57 +8,57 @@ import subprocess
 import sys
 import time
 
-from scenes import HARD, HERE, ROOT, SCENES, build
+from scenes import HERE, ROOT, build
 
 OUT = ROOT / ".research" / "manifold"
 ONE = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")} | {"CUDA_VISIBLE_DEVICES": "-1"}
 THREE = ONE | {"OMP_NUM_THREADS": "3"}
-SECONDS = 60  # training limit per network
+SECONDS = 45  # training limit per network
+ORDER = ("mirror", "water", "caustic", "glints", "lens", "frosted", "pool", "slabs")
 
 
 def stages():
-    yield "tests", [["-m", "unittest", "-v", f"test_manifold.{c}"] for c in ("Geometry", "Validity", "Learned")], ONE
-    for s in SCENES:
-        yield f"classical_{s}", [["classical.py", s]], ONE
-    for a in ("seed", "local", "step", "grad"):
-        yield f"train_{a}", [["train.py", a, str(SECONDS), "0"]], THREE
-    yield "iterate", [["iterate.py", "0"]], THREE
-    for s in (*HARD, *[s for s in SCENES if s not in HARD]):
-        yield f"bench_{s}", [["bench.py", s, "0"]], ONE
-    for s, v in (("caustic", .05), ("glints", .05), ("frosted", .05), ("slabs", .05)):
-        yield f"motion_{s}", [["motion.py", s, str(v), "0"]], ONE
-
-
-def end(children):
-    for p in children:
-        if p.poll() is None:  # the venv launcher starts a second python.exe, so end the tree
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+    for c in ("Geometry", "Validity"):
+        yield f"tests_{c}", ["-m", "unittest", "-v", f"test_manifold.{c}"], ONE
+    for s in ORDER:  # small cases first
+        yield f"classical_{s}", ["classical.py", s], ONE
+    yield "tests_Learned", ["-m", "unittest", "-v", "test_manifold.Learned"], ONE  # first stage that loads torch
+    for a in ("seed", "local", "step"):
+        yield f"train_{a}", ["train.py", a, str(SECONDS), "0"], THREE
+    for s in ("glints", "mirror", "frosted", "caustic", "pool"):  # first slot
+        yield f"bench_{s}", ["bench.py", s, "0"], ONE
+    # Second slot. Weights "1" are the best warm start trained more than five times longer.
+    yield "train_local_1", ["train.py", "local", "240", "1"], THREE
+    for s, v in (("pool", .05), ("glints", .05), ("caustic", .15)):
+        yield f"motion_{s}", ["motion.py", s, str(v), "1", "local"], ONE
+    for s in ("pool", "frosted"):
+        yield f"bench_{s}_1", ["bench.py", s, "1", "local"], ONE
+    yield "train_grad", ["train.py", "grad", str(SECONDS), "0"], THREE
+    yield "iterate", ["iterate.py", "0"], THREE
+    for s in ("glints", "slabs", "lens", "water"):
+        yield f"bench_{s}_1", ["bench.py", s, "1", "local"], ONE
 
 
 def main(minutes, last):
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
     build()
-    for name, commands, env in stages():
+    for name, command, env in stages():
         done = OUT / f"{name}.done"
         if not done.exists():
-            begin, logs, children = time.time(), [], []
-            try:
-                for i, c in enumerate(commands):
-                    logs.append(open(OUT / f"{name}_{i}.log", "w", encoding="utf8"))
-                    children.append(subprocess.Popen([sys.executable, "-B", *c], cwd=HERE, env=os.environ | env,
-                                                     stdout=logs[-1], stderr=subprocess.STDOUT))
-                for p in children:
+            begin = time.time()
+            with open(OUT / f"{name}.log", "w", encoding="utf8") as log:
+                p = subprocess.Popen([sys.executable, "-B", *command], cwd=HERE, env=os.environ | env, stdout=log, stderr=subprocess.STDOUT)
+                try:
                     p.wait(max(.1, t0 + 60 * minutes - time.time()))
-            except subprocess.TimeoutExpired:
-                print(f"DEADLINE during {name}; it will run again next time", flush=True)
-                return 2
-            finally:
-                end(children)
-                for f in logs:
-                    f.close()
-            if any(p.returncode for p in children):
-                print(f"FAILED {name}, exit codes {[p.returncode for p in children]}; see {OUT / name}_*.log", flush=True)
+                except subprocess.TimeoutExpired:
+                    print(f"DEADLINE during {name}; it will run again next time", flush=True)
+                    return 2
+                finally:
+                    if p.poll() is None:  # the venv launcher starts a second python.exe, so end the tree
+                        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+            if p.returncode:
+                print(f"FAILED {name}, exit code {p.returncode}; see {OUT / name}.log", flush=True)
                 return 1
             done.write_text(f"{time.time() - begin:.1f}")
             print(f"{name}: {time.time() - begin:.1f}s, slot used {time.time() - t0:.0f}s", flush=True)

@@ -1,6 +1,6 @@
 # Learned updates for specular light paths
 
-**Status: code complete, held-out results pending.** No network has been trained or timed yet.
+**Status: first results from 2026-12-26, five of eight scenes.** The learned step and the learned warm start both lose to tuned Newton on time. Moving lights, longer training, the remaining scenes and the NeDO-style control are not measured yet.
 
 **Question.** A path that reflects or refracts at smooth surfaces must satisfy the law of reflection or Snell's law at every vertex. Newton's method finds such paths by sliding the vertices along the surfaces. Can a small network, shared by all vertices and trained only on the remaining error, replace those steps or give Newton a better start?
 
@@ -17,6 +17,25 @@ The unknowns are two surface coordinates per vertex. By Fermat's principle, the 
 | `grad` | [NeDO](https://arxiv.org/abs/2612.31513v2)-style control that sees residuals and history only. It is compared per iteration, not timed. |
 
 Learned displacements that do not lower `E` are rejected. The strong classical start is the path through the smooth surfaces without ripples, plus random jitter. For moving lights it is last frame's path.
+
+## First results
+
+Time to an expected 90% of all known paths, on held-out surfaces of the training kind (60 problems per scene). "Same start" uses the identical seeds and solver without the network. "Learned" is the arm with the shortest time.
+
+| Scene (vertices) | Valid tries, without → with | Same start | Learned | Fastest classical |
+|---|---|---:|---:|---:|
+| glints (1) | 40.9% → 43.7% (`step`) | 118 µs | 179 µs | 109 µs |
+| mirror (1) | 62.8% → 64.5% (`step`) | 9.2 µs | 15.0 µs | 8.0 µs |
+| frosted (2) | 52.1% → 67.4% (`local`) | 16.8 µs | 23.1 µs | 10.4 µs |
+| caustic (1) | 60.6% → 60.2% (`local`) | 6.3 µs | 9.2 µs | 5.2 µs |
+| pool (3) | 44.6% → 59.1% (`local`) | 34.4 µs | 42.5 µs | 24.3 µs |
+
+- **Cost.** A Newton iteration takes 0.11 to 0.16 µs on one vertex. A network call takes 0.6 to 0.7 µs, or 1.2 to 1.4 µs with the eight-point ring. Newton needs only 5 to 8 iterations.
+- **A free network would rarely help.** By surface evaluations alone, the best learned arm needs at most 4% fewer than the best classical arm, or more, except on `pool`. There it needs 4% fewer on new ripples and 22% fewer on `hammered`.
+- **Better convergence is not better discovery.** On glints the `seed` network raises valid tries from 40.9% to 46.7%, but needs 17% more tries to find 90% of the paths.
+- **The macro start matters more than learning.** SMS defaults took 505 µs on glints.
+
+**Read these with care.** Two arms with identical settings differed in time by up to 1.42x (`pool`), so gaps below that are not established. The networks trained for only 45 seconds each, 530 to 1,750 steps. On `choppy` surfaces most arms never reached 90%. Logs and data are in [results/slot1](results/slot1). `bench.py` at commit 3311c27 produced them. The current version uses more timing repeats and an explicit identical-settings check.
 
 ## Rules fixed before the results
 

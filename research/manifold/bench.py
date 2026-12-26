@@ -1,4 +1,4 @@
-"""Held-out comparison at matched success. Usage: bench.py SCENE [SEED_OF_WEIGHTS]
+"""Held-out comparison at matched success. Usage: bench.py SCENE [SEED_OF_WEIGHTS] [ARM,ARM...]
 
 Learned arms get their own tuning on the same tuning problems the classical arms used. The test problems
 have new surfaces, endpoints and random seeds. Families 'choppy' and 'hammered' were never trained on.
@@ -25,21 +25,23 @@ def load(arm, seed):
 
 
 def measure(p, R, arms, tries, repeats, nets):
-    """Interleaves arms in a rotating order. Every arm sees the same random numbers."""
+    """Quality from one full run, time from `repeats` short runs in rotating order. Same random numbers."""
     has, times, rows = R.count > 0, {a: [] for a in arms}, {}
     order = list(arms)
     for r in range(repeats):
         for a in order[r % len(order):] + order[:r % len(order)]:
             c, arm = arms[a]
-            X, ok, ct, ns = run(p, cfg(**c), tries, np.random.default_rng(17), nets[arm][0] if arm else None)
-            times[a].append(ns / ok.size / 1e3)
+            m = tries if a not in rows else max(20, tries // 5)
+            X, ok, ct, ns = run(p, cfg(**c), m, np.random.default_rng(17), nets[arm][0] if arm else None)
+            if r or repeats == 1:
+                times[a].append(ns / ok.size / 1e3)
             if a not in rows:
                 code, P, W, _ = classify(p, X, ok)
                 rows[a] = dict(d=Discovery(R.ids(code, P), R, p["g"]), valid=float((code[has] == 0).mean()),
                                branch=float((code == 2).mean()), occluded=float((code == 3).mean()),
                                fail=float((code == 9).mean()), iters=float(ct[3] / ok.size), evals=float((ct[0] + ct[1]) / ok.size))
     for a in arms:
-        rows[a].update(us=float(np.median(times[a])), us_all=[round(t, 3) for t in times[a]], cfg=arms[a][0], net=arms[a][1])
+        rows[a].update(us=float(np.median(times[a])), us_min=float(min(times[a])), us_all=[round(t, 3) for t in times[a]], cfg=arms[a][0], net=arms[a][1])
     return rows
 
 
@@ -53,10 +55,11 @@ def finish(rows, base, rng, boots=200):
         d = r.pop("d") if a != base else r["d"]
         m = d.tries(.9)
         q = {k: v for k, v in r.items() if k != "d"}
-        q.update(us_per_valid=r["us"] / max(r["valid"], 1e-9), tries90=m, t50=r["us"] * d.tries(.5), t90=r["us"] * m,
+        q.update(us_per_valid=r["us"] / max(r["valid"], 1e-9), tries90=m, evals90=m * r["evals"], t90_fastest_run=r["us_min"] * m, t50=r["us"] * d.tries(.5), t90=r["us"] * m,
                  bright90=r["us"] * d.tries(.9, True))
-        ratio = [r["us"] * d.tries(.9, pick=x) / y if np.isfinite(y) else 1. for x, y in zip(draws, ref)]
-        q["t90_ratio"] = [float(v) for v in np.percentile(ratio, [2.5, 50, 97.5])]  # resampled surfaces, not timing noise
+        ratio = sorted(r["us"] * d.tries(.9, pick=x) / y if np.isfinite(y) else float("nan") for x, y in zip(draws, ref))
+        known = not np.isnan(ratio).any()  # resampled surfaces; timing noise is shown by the identical-settings pair
+        q["t90_ratio"] = [ratio[int(f * (boots - 1))] if known else float("nan") for f in (.025, .5, .975)]
         out[a] = q
     m, o = out[base]["tries90"], out[base]
     for a, q in out.items():  # extra us per surface evaluation at which arm a would tie the best classical arm
@@ -65,7 +68,7 @@ def finish(rows, base, rng, boots=200):
     return out
 
 
-def main(name, seed):
+def main(name, seed, LEARNED):
     t0 = time.time()
     torch.set_num_threads(1)
     tuned = json.loads((OUT / f"classical_{name}.json").read_text())
@@ -90,6 +93,7 @@ def main(name, seed):
         c = grid[pick[arm]][0]
         arms[f"learned {arm}"] = (c, arm)
         arms[f"same start, no {arm} network"] = (dict(c, net_steps=0), None)
+    arms["identical settings (noise check)"] = (dict(arms[f"same start, no {LEARNED[0]} network"][0]), None)
     result = dict(scene=name, weights=seed, picked=pick, tries=tries, families={})
     X = np.random.default_rng(3).uniform(-.5, .5, 2 * p["k"])
     result["ns"] = {a: costs(p, X, nets[a][0]).round(1).tolist() for a in LEARNED}
@@ -97,18 +101,18 @@ def main(name, seed):
     for family in ("ripple", "choppy", "hammered"):
         q = problems(name, 20, 3, 5000, family)
         R, new = reference(q, 1000)
-        rows = finish(measure(q, R, arms, tries, 5, nets), "classical, fastest discovery", np.random.default_rng(1))
+        rows = finish(measure(q, R, arms, tries, 21, nets), "classical, fastest discovery", np.random.default_rng(1))
         result["families"][family] = dict(roots=R.count.tolist(), new=new, arms=rows)
         print(f"\n{name}/{family}: {int((R.count > 0).sum())}/{q['n']} problems with paths, mean {R.count.mean():.1f}, max {R.count.max()}")
-        print(f"{'arm':34s}{'us/try':>7}{'valid%':>7}{'us/valid':>9}{'iter':>6}{'eval':>6}{'t50':>8}{'t90':>9}{'bright90':>9}  t90 vs classical (95%)  tie at us/eval")
+        print(f"{'arm':34s}{'us/try':>7}{'valid%':>7}{'us/valid':>9}{'iter':>6}{'eval':>6}{'t50':>8}{'t90':>9}{'eval90':>8}  t90 vs classical (95%)  tie at us/eval")
         for a, r in rows.items():
             lo, md, hi = r["t90_ratio"]
             be = r["break_even_us_per_eval"]
             print(f"{a:34s}{r['us']:7.2f}{100 * r['valid']:7.1f}{r['us_per_valid']:9.2f}{r['iters']:6.1f}{r['evals']:6.1f}{r['t50']:8.1f}{r['t90']:9.1f}"
-                  f"{r['bright90']:9.1f}  {md:5.2f} [{lo:.2f}, {hi:.2f}]  {'never' if be is None else f'{be:.2f}'}", flush=True)
+                  f"{r['evals90']:8.0f}  {md:5.2f} [{lo:.2f}, {hi:.2f}]  {'never' if be is None else f'{be:.2f}'}", flush=True)
     (OUT / f"bench_{name}_{seed}.json").write_text(json.dumps(result, indent=1))
     print(f"{time.time() - t0:.0f}s", flush=True)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0)
+    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0, sys.argv[3].split(",") if len(sys.argv) > 3 else LEARNED)
