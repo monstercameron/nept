@@ -11,6 +11,10 @@ These are CPU diagnostics on the same fixed rays. They measure how well
 different updates approximate a converged correction. They give no estimate
 of browser FPS, full-frame image quality or savings on hardware.
 
+## Related measurement
+
+[Adding fixture responses in the shoothouse](range-closure.md) tests whether fixed response tables can replace recomputing bounced light when ceiling circuits switch.
+
 ## Experiment
 
 We used the patch solver's 32 validation rooms, seeds 900000 through 900031.

@@ -5,7 +5,7 @@ from time import perf_counter
 
 import numpy as np
 import torch
-from score import data, read
+from score import data, read, check_scene
 
 @torch.no_grad()
 def score(video, reference, chunk=8):
@@ -55,6 +55,7 @@ def main():
     cli.add_argument("tags",nargs="+")
     args=cli.parse_args()
     for tag in args.tags:
+        check_scene(tag, args.reference)
         folder=data/tag
         t=perf_counter()
         report={}

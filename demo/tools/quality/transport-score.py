@@ -10,7 +10,8 @@ def read(name):
     folder = root / name
     info = json.loads((folder / 'transport.json').read_text())
     ids = np.fromfile(folder / 'group.u32', dtype='<u4')
-    assert len(ids) == info['vertices']
+    if len(ids) != info['vertices']:
+        raise ValueError(f'Incorrect group count in {name}')
     return info, ids
 
 def energy(name, frame):
@@ -28,6 +29,8 @@ def stats(observed, target):
         'bias': float(delta.mean()),
         'log_rmse': float(np.sqrt(np.mean(log_error**2))),
         'p99': float(np.percentile(np.abs(log_error), 99)),
+        'luma_bias': float((delta @ [.2126, .7152, .0722]).mean()),
+        'p95_rgb': float(np.percentile(np.abs(delta).max(axis=1), 95)),
     }
 
 if __name__ == '__main__':
@@ -40,28 +43,40 @@ if __name__ == '__main__':
     animated = ref['mode'] == 'dense-motion'
     if not (animated or ref['mode'] == 'dense'):
         raise ValueError('Expected a dense reference')
+    visits = ref['repeats'] if animated else ref['saved'][-1]
+    if visits <= ref.get('burnIn', 24):
+        raise ValueError('Reference did not complete its burn-in')
     truth = energy(args.reference, ref['saved'][-1])
+    if len(truth) != len(groups):
+        raise ValueError('Incorrect reference buffer size')
     # Unreferenced export padding has a sentinel object index and zero lighting.
     scene = json.loads((root.parents[1] / 'public/range/scene.json').read_text())
-    active = groups < len(scene['groups'])
+    kinds = np.asarray(ref.get('kinds', [g['kind'] for g in scene['groups']]))
+    active = groups < len(kinds)
     subsets = {'all': active, 'viewmodel': groups == 0, 'shell': groups == 1, 'props': (groups > 1) & active}
-    kinds = np.asarray([g['kind'] for g in scene['groups']])
     k = kinds[np.where(active, groups, 0)]
     subsets.update({'swing': np.isin(k, [15, 16, 17]), 'paper': np.isin(k, [18, 19]),
                     'carousel': np.isin(k, [20, 21]), 'pop': np.isin(k, [14, 22])})
     print('variant  step  RGB_RMSE   MAE    bias    log_RMSE  weapon  shell  props')
     for name in args.candidates:
         info, ids = read(name)
-        if info['path'] != ref['path'] or not np.array_equal(ids, groups):
-            raise ValueError('Incompatible pose or mesh')
+        for key in ('path', 'scene', 'meshHash', 'poseHash', 'off', 'kinds', 'field', 'primary'):
+            if ref.get(key) != info.get(key):
+                raise ValueError(f'Incompatible transport metadata: {key}')
+        if not np.array_equal(ids, groups):
+            raise ValueError('Incompatible vertex groups')
         if animated != (info['mode'].endswith('motion')):
             raise ValueError('Expected matching animation modes')
         report = {'source': info, 'reference': ref, 'errors': {}}
         for i in info['saved']:
             if animated:
+                if i not in ref['saved']:
+                    raise ValueError(f'Missing reference for frame {i}')
                 truth = energy(args.reference, i)
             values = energy(name, i)
-            row = {k: stats(values[idx], truth[idx]) for k, idx in subsets.items()}
+            if len(values) != len(groups) or len(truth) != len(groups):
+                raise ValueError(f'Incorrect lighting buffer size at frame {i}')
+            row = {k: stats(values[idx], truth[idx]) for k, idx in subsets.items() if idx.any()}
             report['errors'][i] = row
             if i in args.frames or i == info['saved'][-1]:
                 numbers = [row['all'][k] for k in ('rmse', 'mae', 'bias', 'log_rmse')]

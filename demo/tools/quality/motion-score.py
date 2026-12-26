@@ -2,7 +2,7 @@
 import argparse
 import json
 import numpy as np
-from score import data, read, luma
+from score import data, read, luma, check_scene
 
 def rms(x):
     return float(np.sqrt(np.square(x).mean(dtype=np.float64))) if x.size else None
@@ -57,6 +57,7 @@ if __name__=='__main__':
     cli.add_argument('--paths',nargs='+')
     options=cli.parse_args()
     for name in options.tag:
+        check_scene(name, options.reference)
         report={}
         paths=options.paths or sorted(f.stem for f in (data/name).glob('*.rgb'))
         for path in paths:
