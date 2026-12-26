@@ -1,12 +1,34 @@
 # Where could learned light transport steps save time?
 
-26 December 2026 · Research questions and experiment plan · [Measured shoothouse results](TRANSPORT.md)
+26 December 2026 · Smoke solver measurements and research plan · [Measured shoothouse results](TRANSPORT.md)
 
-A learned update earns a place only when the complete method reaches comparable image quality sooner on unseen inputs. Count setup, network evaluation, neighborhood construction, reconstruction and fallback work. Separate CPU and GPU results. The following are proposed studies. No prototype speedup or novelty is claimed.
+A learned update earns a place only when the complete method reaches comparable image quality sooner on unseen inputs. Count setup, network evaluation, neighborhood construction, reconstruction and fallback work. Separate CPU and GPU results. The smoke study has measurements for classical solvers. The results do not establish a neural advantage or a change in game frame rate.
 
 **What transfers from cloth?** [Zhou et al., Neural Deformable Optimizer](https://arxiv.org/abs/2612.31513) report a roughly 100-fold lower cloth solver residual than VBD at the same wall time. The test here borrows their idea of a shared update with short history. The cloth result measures a particular residual. It gives no numerical prediction for frame rate or image error in a lighting solver.
 
 ## 1. Multiple scattering inside moving smoke
+
+### What happens when a flash cuts out?
+
+**Scale the old lighting before reusing it.** The simplest correction multiplies every cell by the ratio of current to previous total scattering source strength. It costs two reductions and a multiply. It cannot predict where a light moved, but it can remove much of a flash that just ended.
+
+On the held-out `flash_off` clip (seed 9004), frame 8 removes the flash and leaves the ceiling lights on. All rows use the same red-black solver. Times are medians over the clip, including initialization. The errors compare scattered light in the volume to a double-precision solution of the same diffusion equation.
+
+| Start | Sweeps per frame | Error on frame 8 | Error on frame 9 | Median ms |
+| --- | ---: | ---: | ---: | ---: |
+| Previous frame | 8 | 154% | 52.3% | 0.69 |
+| Scaled previous frame | 8 | 58.9% | 30.0% | 0.78 |
+| Previous frame | 32 | 37.4% | 21.1% | 2.48 |
+| Scaled previous frame | 32 | **4.24%** | **0.396%** | **2.27** |
+| Previous frame | 256 | 3.73% | 0.947% | 18.89 |
+
+At 32 sweeps, scaling removed most of the error on the cutoff frame. The small timing difference at equal sweeps is within the variation observed in this run. The important saving comes from meeting the 5% target in 32 sweeps instead of 256 for this solver. The best unscaled warm start across solvers took 5.54 ms with three frozen-coefficient cycles. These comparisons pick the step count with hindsight for this one clip.
+
+**Reference limits.** Independent evaluation of the reference residual stayed below 0.000017 on all six clips. A second solver starting from a dim field agreed to within 0.07% in scattered light on the final frames. Starting far too bright failed to converge within the same study’s iteration limits. This matters when old lighting survives a flash. We have no proof of convergence from arbitrary starting fields.
+
+[Held-out measurements](https://github.com/monstercameron/nept/blob/6f8fedad1d570889077ddbdef4be469866e85f17/research/volume_fld/results/solve_baseline.json) · [Solver and timing code](https://github.com/monstercameron/nept/blob/6f8fedad1d570889077ddbdef4be469866e85f17/research/volume_fld/bench.py) · [Training settings](https://github.com/monstercameron/nept/blob/6f8fedad1d570889077ddbdef4be469866e85f17/research/volume_fld/results/tune.json)
+
+### Why compare these methods?
 
 **First solver check.** The [CUDA probe](https://github.com/monstercameron/nept/blob/58c8af9e72ce6e1603efca53d0baca08588a21c6/research/volume_fld/probe.py) tested one cold frame each of thick, thin and clearing smoke from the training set. A red-black sweep took about 0.07 ms and a multigrid V-cycle took about 2–3 ms. At those rates one cycle needs to replace roughly 29–43 sweeps to break even. These preliminary timings exclude light generation and drawing the volume.
 
@@ -47,6 +69,12 @@ The nonlinear method can reach a loose tolerance even when it stalls at a tighte
 - Split by plume and source trajectory. Test dense clouds, sparse haze, sharp transitions, a source switching off and a previously empty region filling with smoke. Report cold and warm starts and time to matched error. Drop the learned update if it loses to multigrid. If the converged approximation makes the image worse, reconsider the approximation itself.
 
 **Evidence.** [Koerner et al. (2014), sections 6–7](https://arxiv.org/pdf/1403.8105#page=9) measured the full pipeline including source generation and ray marching. Their fluid example took 0.7 seconds on a GTX TITAN. They suggested nonlinear multigrid. [Song, Liu and Zhang (2026), sections 4–5](https://arxiv.org/pdf/2604.23265#page=16) tested learned preconditioning of a different transport discretization on a 32 × 32 domain with four discrete directions. Figure 5 shows roughly an order of magnitude fewer GMRES iterations than block Jacobi in the diffusion regime. The paper reports poor generalization in transport and interface regimes. That figure cannot predict 3D FLD frame time. [Deep Scattering (2017)](https://arxiv.org/abs/1709.05418) already demonstrated learned prediction of cloud radiance.
+
+### A closer visual comparison for the range
+
+The current [particle shader](../demo/src/range/transients.wgsl) multiplies smoke color by the lighting behind each fragment and adds transient illumination. To isolate that dependency, freeze the camera, puff age, seed, geometry, depth and light sources. Substitute two different colors **only in the background irradiance texture**. Compare the smoke pass’s premultiplied RGB and alpha before compositing. Comparing complete frames would also measure the background showing through transparent smoke. Repeat with a moving light and a fixed background to verify that removing the dependency preserves genuine lighting changes.
+
+For a small puff, a cheaper comparison is [six-way lighting](https://unity.com/blog/engine-platform/realistic-smoke-with-6-way-lighting-in-vfx-graph). Each puff stores its appearance when lit from six directions. At runtime, combine those responses using the actual light direction. [Li et al. (2026), pp. 6 and 8](https://arxiv.org/pdf/2604.03748#page=6) predict the maps from a camera-dependent volume pass. At 512 × 512 they report 2 ms to build the guide, 1.2 ms for inference, under 0.3 ms to draw, and an additional 0.8 ms for object shadows. They time fluid simulation separately and describe failures on unfamiliar shadows. Their single-bounce training setup and approximate external shadows make this a visual baseline. Compare moving occluders and changing light directions against a multiple-scattering reference before inferring transport accuracy.
 
 ## 2. Robust reconstruction from image gradients
 
