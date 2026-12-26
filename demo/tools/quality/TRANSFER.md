@@ -79,7 +79,15 @@ Readbacks, table fitting, asset loading, browser presentation and physics
 are outside those intervals. Each variant first gets a warmup block.
 The remaining blocks change the light mask, run sequentially and reverse
 the order of the outer variants across cycles. The first, fourth and last
-images of each block in the first cycle are saved. The score includes a
+images of each block in the first cycle are saved along with their indirect
+fields. The largest 32 × 32 RGB error is located with a sliding square
+over each of these images. We also save display frames 2, 3 and the
+penultimate frame. The temporal metric measures the RGB RMS change of
+signed error between adjacent saved frames within the same lighting
+state. A fixed bias cancels. Frames across the switch are never paired.
+The reference regenerates the shader's one-frame brightness-change
+flags from successive settled fields so display history responds to
+the switch. The score includes a
 per-mask breakdown, per-block medians and separate switch-frame times.
 
 ## Background

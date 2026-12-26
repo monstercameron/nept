@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from transfer_fit import design, mapping, pack, score
-from transfer_score import image_error
+from transfer_score import image_error, residual_change, worst_patch
 
 
 class TransferBasis(unittest.TestCase):
@@ -42,6 +42,24 @@ class TransferBasis(unittest.TestCase):
         np.testing.assert_array_equal(table[:, :19, :3], weights.transpose(1, 0, 2))
         self.assertFalse(table[:, 19:].any())
         self.assertFalse(table[:, :, 3].any())
+
+    def test_error_patch_can_cross_tile_boundaries_and_touch_last_pixel(self):
+        error = np.zeros((7, 9, 3), dtype="f")
+        error[4:, 6:] = -11.
+        self.assertEqual(worst_patch(error.reshape(-1, 3), 9, 7, side=3),
+                         dict(x=6, y=4, side=3, rmse=11.))
+        error.fill(0)
+        error[1:4, 2:5] = 5.
+        self.assertEqual(worst_patch(error.reshape(-1, 3), 9, 7, side=3),
+                         dict(x=2, y=1, side=3, rmse=5.))
+
+    def test_temporal_metric_subtracts_true_light_change_and_ignores_static_bias(self):
+        old = np.full((12, 3), 222.)
+        new = np.full((12, 3), 44.)
+        before = (old + 3) - old
+        after = (new + 3) - new
+        self.assertEqual(residual_change(before, after), 0.)
+        self.assertEqual(residual_change(before, -after), 6.)
 
     def test_world_and_peak_display_errors(self):
         reference = np.ones((4, 3))

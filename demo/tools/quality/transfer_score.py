@@ -20,6 +20,25 @@ def image_error(a, b):
                 outliers_pct=float(100*np.mean(delta.max(axis=1) > 12)))
 
 
+def worst_patch(residual, width, height, side=32):
+    """Maximum RGB RMS in any contiguous square, in display levels."""
+    side = min(side, width, height)
+    if side < 1:
+        raise ValueError("Empty patch")
+    power = np.mean(np.square(residual, dtype=float), axis=-1).reshape(height, width)
+    prefix = np.pad(power.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    energy = (prefix[side:, side:] - prefix[:-side, side:]
+              - prefix[side:, :-side] + prefix[:-side, :-side])
+    y, x = np.unravel_index(np.argmax(energy), energy.shape)
+    return dict(x=int(x), y=int(y), side=side, rmse=float(np.sqrt(energy[y, x]) / side))
+
+
+def residual_change(before, after):
+    # Compare consecutive signed errors. A real brightness change present
+    # in both images cancels. Static bias is reported separately by RMSE.
+    return float(np.sqrt(np.mean(np.square(after-before, dtype=float))))
+
+
 def timings(folder, cfg):
     frames = json.loads((folder / "frames.json").read_text())
     if len(frames) != cfg["frames"]:
@@ -57,12 +76,28 @@ def evaluate(folder):
             terms = 19 if method == "pairs" else 13
             table = table[:, :terms, :3].transpose(1, 0, 2).astype("f").reshape(terms, -1)
         measurements, parity = {}, 0.
+        patches, changes = [], {}
         for mask in cfg["masks"]:
             truth = .5 * (field(dataset / "holdout", mask, n) + field(dataset / "repeat", mask, n))
             measurements[mask] = {}
             if table is not None:
                 x = design([mask], method == "pairs")[0].astype("f")
                 expected = np.maximum(0, (x @ table).reshape(n, 3))
+            prior = None
+            changes[mask] = {}
+            count = cfg["width"] * cfg["height"]
+            for step in cfg["screenSteps"]:
+                stem = f"{mask}-{step}"
+                a = screen(base / (stem + ".rgba"), count)
+                b = screen(folder / "reference" / (stem + ".rgba"), count)
+                diff = a-b
+                if prior is not None and prior[0] == step-1:
+                    changes[mask][step] = residual_change(prior[1], diff)
+                prior = step, diff
+                if step not in cfg["snapshots"]:
+                    continue
+                patches.append(dict(mask=mask, step=step, **worst_patch(diff, cfg["width"], cfg["height"])))
+                measurements[mask][step] = image_error(a, b)
             for step in cfg["snapshots"]:
                 stem = f"{mask}-{step}"
                 value = field(base, stem, n)
@@ -72,18 +107,21 @@ def evaluate(folder):
                     parity = max(delta, parity)
                     if not np.allclose(value[active], expected[active], rtol=1e-5, atol=2e-6):
                         raise ValueError(f"GPU mismatch {method}, {stem}, {delta}")
-                count = cfg["width"] * cfg["height"]
-                a = screen(base / (stem + ".rgba"), count)
-                b = screen(folder / "reference" / (stem + ".rgba"), count)
-                measurements[mask][step] = dict(**score(value, truth, weights), **image_error(a, b))
+                measurements[mask][step].update(score(value, truth, weights))
         mean = {}
         for step in cfg["snapshots"]:
             rows = [states[step] for states in measurements.values()]
             mean[step] = {key: float(np.mean([row[key] for row in rows])) for key in rows[0]}
             mean[step]["worst_rmse"] = max(row["rmse"] for row in rows)
             print(method, step, {k: round(v, 4) for k, v in mean[step].items()})
+        worst = max(patches, key=lambda p: p["rmse"])
+        change_mean = {step: float(np.mean([x[step] for x in changes.values()]))
+                       for step in changes[cfg["masks"][0]]}
+        print(method, "worst patch", worst, "adjacent frames", change_mean)
         report["variants"][method] = dict(timing=timing, mean=mean, per_mask=measurements,
-                                           gpu_max_abs=parity if table is not None else None)
+                                           gpu_max_abs=parity if table is not None else None,
+                                           worst_patch=worst, patches=patches,
+                                           temporal=changes, mean_temporal=change_mean)
         print(method, "ms", timing["all"])
     (folder / "comparison.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     return report
