@@ -5,9 +5,10 @@ small learned start value help after its own cost, and how close is the converge
 
 **Answer.**
 
-- **Use old light, rescaled by the change in total source, then relax.** This takes 0.46-0.80 ms per frame for 5%
+- **Use old light, rescaled by the change in total source, then relax.** This takes 0.47-0.79 ms per frame for 5%
   worst-frame error in the smoke on five of six unseen scenes, and 2.52 ms when a flash switches off.
-- **The learned start is a no-go.** It never beat the cheaper of plain and rescaled history at either error target.
+- **The learned start is a no-go.** With relaxation it was slower than the cheaper of plain and rescaled history in every
+  case. With multigrid its best gain was 0.02 ms, which is timing noise.
 - **Multigrid is for cold starts and sudden changes.** One V-cycle costs about 2 ms here, mostly kernel launches.
 - **The diffusion model is the limit.** Its converged images are 8-23% off path tracing. A solver error of a few percent
   does not show.
@@ -119,7 +120,7 @@ within the noise. Above about 0.3 FLD is clearly better. The limit depends on al
 - The first version in eager PyTorch took 100-300 ms per V-cycle, almost all launch overhead. The stencils were rewritten
   as compiled kernels before any held-out run.
 - The relaxation factor was tuned on a grid up to 1.2 at first. Widening it to 1.9 made the classical baseline about
-  three times faster at 5%, and changed the winner.
+  five times faster at 5% on training scenes, and changed the winner.
 - The network was trained twice. The first loss was dominated by flash-off frames, seen on validation scenes only. The
   committed `model.json` comes from the second loss, in the same process as `solve.json`. The first was never run on
   held-out scenes.
@@ -195,7 +196,7 @@ Model error is the image against path tracing, with the noise measured from two 
 below the model error buys nothing visible, so the time at 5% solver error matters as much as the time at 1%.
 
 **Time.** Whole frames with a device wait at the end, including network features, inference and the residual guard.
-Light baking is shared and listed separately. Error targets use the worst frame after the first. The iteration count is
+Light baking is shared by all methods, not included and not timed. Error targets use the worst frame after the first. The iteration count is
 picked with knowledge of the reference, equally for all methods.
 
 **Limits.** Ratios between methods hold for this implementation and device only. Coarse grids pay launch overhead, not
