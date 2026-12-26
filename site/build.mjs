@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { build } from 'vite';
 
 // The preview server and Pages workflow both serve only this generated tree.
@@ -11,8 +12,8 @@ cpSync('LICENSE', out + '/LICENSE.txt');
 writeFileSync(
   out + '/THIRD_PARTY.md',
   readFileSync('THIRD_PARTY.md', 'utf8')
-    .replaceAll('](public/', '](demo/')
+    .replaceAll('](demo/public/', '](demo/')
     .replace('](site/static/', '](site/'),
 );
-await build({ build: { outDir: out + '/demo' } });
+await build({ root: 'demo', build: { outDir: resolve(out, 'demo'), emptyOutDir: true } });
 await import('./check-pages.mjs');

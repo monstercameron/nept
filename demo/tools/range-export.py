@@ -4,7 +4,7 @@ import numpy as np
 import struct,json,shutil,subprocess
 from PIL import Image
 base=Path(__file__).resolve().parents[1]
-repo=base.parent/'neon-3d'
+repo=base.parent.parent/'neon-3d'
 src=repo/'assets'
 out=base/'public'/'range'
 out.mkdir(exist_ok=True)

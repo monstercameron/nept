@@ -1,15 +1,10 @@
-name: Build NePT and optionally deploy Pages
+name: Verify NePT and deploy Pages
 
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: Publish the built site to GitHub Pages
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -40,12 +35,12 @@ jobs:
         working-directory: site
       - run: npm run pages
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist/pages
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -58,6 +53,6 @@ jobs:
       group: github-pages
       cancel-in-progress: false
     steps:
-      - name: Publish approved build
+      - name: Publish verified site
         id: deployment
         uses: actions/deploy-pages@v4

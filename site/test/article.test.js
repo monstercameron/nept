@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { inferLight, example } from '../site/static/predict.js';
+import { inferLight, example } from '../static/predict.js';
 
-const { light } = JSON.parse(readFileSync(new URL('../public/models/networks.json', import.meta.url)));
+const { light } = JSON.parse(
+  readFileSync(new URL('../../demo/public/models/networks.json', import.meta.url)),
+);
 test('research page reproduces the exported PyTorch lighting predictions', () => {
   for (const [i, input] of light.inputs.entries()) {
     const actual = inferLight(light.weights, input);

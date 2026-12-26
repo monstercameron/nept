@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,struct
 root=Path(__file__).resolve().parents[1]
-ecs=(root.parent/'neon-3d/assets/pistol_range.ecs').read_bytes()
+ecs=(root.parent.parent/'neon-3d/assets/pistol_range.ecs').read_bytes()
 scene=json.loads((root/'public/range/scene.json').read_text())
 _,count,_,cloth=struct.unpack_from('<4I',ecs)
 bodies=[None,None]

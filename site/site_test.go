@@ -70,7 +70,7 @@ func TestLinksAreRelativeAndResolve(t *testing.T) {
 			file, _, _ = strings.Cut(file, "?")
 			target := path.Join(path.Dir(name), file)
 			if strings.HasPrefix(target, "demo/") {
-				asset := filepath.Join("..", "public", filepath.FromSlash(strings.TrimPrefix(target, "demo/")))
+				asset := filepath.Join("..", "demo", "public", filepath.FromSlash(strings.TrimPrefix(target, "demo/")))
 				if _, err := os.Stat(asset); err != nil {
 					t.Errorf("%s: missing demo asset %s", name, link)
 				}
