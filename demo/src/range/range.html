@@ -26,7 +26,15 @@
   title="Frame intervals over the last 144 frames. Amber marks frames over the 33.3 ms budget. Press H to hide."
 >
   <div class="backend"><span>NePT</span> WebGPU · WGSL</div>
-  <div class="shutter">30 Hz cap · 180° shutter</div>
+  <button
+    id="pace"
+    class="shutter"
+    aria-keyshortcuts="U"
+    aria-pressed="false"
+    title="Toggle full display speed (U)"
+  >
+    30 Hz cap · 180° shutter
+  </button>
   <button id="bounce" aria-keyshortcuts="B" title="Cycle diffuse bounce (B)">Full color bounce</button>
   <button id="hold" aria-keyshortcuts="I" aria-pressed="false" title="Hold this camera for inspection (I)">
     Hold tour

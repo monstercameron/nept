@@ -35,6 +35,7 @@ if (width) {
     height,
     {
       articulated: true,
+      pacer: { unlocked: process.env.TOUR_MAX === '1' },
       motionBlur: process.env.TOUR_BLUR !== '0',
       profile: process.env.TOUR_PROFILE
         ? (device, keys) => (timer = tourProfile(device, keys, Math.ceil(rate * end) + 1))
@@ -157,6 +158,7 @@ const hits = shots.map(({ cue, id, hit }) => ({
 const summary = {
   tag,
   rate: +rate,
+  unlocked: process.env.TOUR_MAX === '1',
   motionBlur: process.env.TOUR_BLUR !== '0',
   width,
   height,

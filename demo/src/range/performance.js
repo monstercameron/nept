@@ -6,6 +6,9 @@ export const exposureSeconds = shutterDegrees / (360 * targetHz);
 // Phase-lock to presentation deadlines, not a rounded millisecond timer.
 // A late callback consumes its missed slots, never a burst of catch-up draws.
 export class FramePacer {
+  constructor(unlocked = false) {
+    this.unlocked = unlocked;
+  }
   next = null;
   last = null;
   reset() {
@@ -16,6 +19,14 @@ export class FramePacer {
       this.last = now;
       this.next = now + frameMs;
       return 0;
+    }
+    if (this.unlocked) {
+      // RAF limits display speed. Keep simulation time tied to elapsed time
+      // even when a full GPU queue forces us to skip callbacks.
+      const elapsed = now - this.last;
+      if (elapsed <= 0) return null;
+      this.last = now;
+      return Math.min(0.1, elapsed / 1000);
     }
     const late = now - this.next;
     // Fractional refresh periods and sub-ms RAF timestamp rounding.
@@ -28,10 +39,10 @@ export class FramePacer {
   }
 }
 
-// Fixed simulation steps keep recoil, fast hits and collisions independent
-// of display refresh. The renderer integrates only the resulting two poses.
+// Subdivide slow frames to keep physics steps at or below 1/60 s.
+// Faster displays use the actual interval and never speed up the tour.
 export function advanceRange(game, tour, dt, aspect, keys, aim) {
-  const steps = Math.max(1, Math.round(dt * 60));
+  const steps = Math.max(1, Math.ceil(dt * 60 - 1e-7));
   let event = null;
   for (let i = 0; i < steps; i++) {
     if (tour) event = tour.step(dt / steps, aspect) ?? event;
@@ -43,9 +54,9 @@ export function advanceRange(game, tour, dt, aspect, keys, aim) {
   return event;
 }
 
-export function shutterScale(elapsed) {
+export function shutterScale(elapsed, unlocked = false) {
   if (!(elapsed > 0 && elapsed <= 0.11)) return 0;
-  return Math.min(1, exposureSeconds / elapsed);
+  return unlocked ? shutterDegrees / 360 : Math.min(1, exposureSeconds / elapsed);
 }
 
 // Intervals between submitted frames include skipped animation callbacks.
@@ -82,7 +93,7 @@ export function createMonitor(root) {
   const stats = new FrameHistory();
   const fps = root.querySelector('[data-fps]'),
     ms = root.querySelector('[data-ms]');
-  const limit = frameMs;
+  let limit = frameMs;
   let lastPlot = 0;
   function draw() {
     const w = canvas.width,
@@ -139,6 +150,16 @@ export function createMonitor(root) {
     }
     return reading;
   }
+  update.setUnlocked = (enabled) => {
+    stats.reset();
+    stats.values.length = 0;
+    limit = enabled ? 1000 / 60 : frameMs;
+    root.querySelector('[data-budget]').textContent = limit.toFixed(1);
+    root.title = 'Frame time history. Amber marks frames over ' + limit.toFixed(1) + ' ms. H to hide.';
+    fps.textContent = '—';
+    ms.textContent = '— ms';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
   document.addEventListener('visibilitychange', () => stats.reset());
   return update;
 }

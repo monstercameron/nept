@@ -22,7 +22,7 @@ let game,
   aim = false,
   paused = false,
   failed = false;
-const pacer = new FramePacer();
+const pacer = new FramePacer(new URLSearchParams(location.search).get('fps') === 'max');
 let pending = 0,
   drag = null,
   limited = false,
@@ -30,6 +30,15 @@ let pending = 0,
   status = '',
   statusUntil = -1;
 const monitor = createMonitor($('monitor'));
+function setUnlocked(enabled) {
+  pacer.unlocked = enabled;
+  pacer.reset();
+  monitor.setUnlocked(enabled);
+  $('pace').setAttribute('aria-pressed', String(enabled));
+  $('pace').textContent = (enabled ? 'Max FPS' : '30 Hz cap') + ' · 180° shutter';
+}
+$('pace').onclick = () => setUnlocked(!pacer.unlocked);
+setUnlocked(pacer.unlocked);
 let refresh = false,
   held = false,
   settle = 0;
@@ -293,6 +302,10 @@ window.addEventListener('keydown', (e) => {
     reset();
     return;
   }
+  if (e.code === 'KeyU') {
+    setUnlocked(!pacer.unlocked);
+    return;
+  }
   if (e.code === 'KeyB') {
     compareBounce();
     return;
@@ -455,6 +468,7 @@ async function boot() {
   game.onScore = (p, bull) => {
     points = (bull ? 'Bullseye  ' : '') + '+' + p;
   };
+  assets.pacer = pacer;
   renderer = await createRangeRenderer(canvas, assets, fail);
   game.cloth = renderer.cloth;
   game.cloth.track((pose) => game.updateBannerCollision(pose));
@@ -463,7 +477,9 @@ async function boot() {
     game,
     tour,
     fps: 0,
-    targetHz,
+    get targetHz() {
+      return pacer.unlocked ? null : targetHz;
+    },
     shutterDegrees,
     parity: renderer.parity,
     get bounceMode() {

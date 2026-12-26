@@ -505,7 +505,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
     params[167] = Number(movingLights > 0 && params[164] && assets.movingBounce !== false);
     params[77] = fx.waves;
     params[78] = debris?.zoom ?? 0;
-    params[79] = hasHistory && assets.motionBlur ? shutterScale(elapsed) : 0;
+    params[79] = hasHistory && assets.motionBlur ? shutterScale(elapsed, assets.pacer?.unlocked) : 0;
     if (batch.length) device.queue.writeBuffer(particles, 0, batch);
     params[148] = Math.max(params[70], priorFlash, Number(fx.lights > 0 || (hasHistory && hadLights)));
     hadLights = fx.lights > 0;

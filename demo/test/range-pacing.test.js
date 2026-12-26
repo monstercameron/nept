@@ -16,6 +16,39 @@ test('a minute of refresh callbacks produces 1800 frames and fixed simulation ti
   }
 });
 
+test('full speed tracks the display without speeding up the tour or stretching the shutter', () => {
+  for (const hz of [30, 60, 75, 120, 144, 240]) {
+    const p = new FramePacer(true);
+    let time = 0;
+    const tour = {
+      step(dt) {
+        assert.ok(dt >= 0 && dt <= 1 / 60 + 1e-7);
+        time += dt;
+      },
+    };
+    for (let i = 0; i <= hz * 60; i++) {
+      const dt = p.take((i * 1000) / hz);
+      assert.notEqual(dt, null);
+      if (i) assert.equal(shutterScale(dt, true), 0.5);
+      advanceRange(null, tour, dt, 16 / 9);
+    }
+    assert.ok(Math.abs(time - 60) < 1e-7);
+  }
+});
+
+test('unlocked frames discard a long pause and can switch back to the 30 Hz cap', () => {
+  const p = new FramePacer(true);
+  assert.equal(p.take(15), 0);
+  assert.equal(p.take(15), null);
+  assert.equal(p.take(1015), 0.1);
+  p.unlocked = false;
+  p.reset();
+  assert.equal(p.take(2000), 0);
+  assert.equal(p.take(2016), null);
+  assert.equal(p.take(2034), 1 / 30);
+  assert.equal(shutterScale(0.2, true), 0);
+});
+
 test('a slow frame skips missed slots and a reset drops old timing', () => {
   const p = new FramePacer();
   assert.equal(p.take(0), 0);
