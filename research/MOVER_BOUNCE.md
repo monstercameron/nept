@@ -2,13 +2,27 @@
 
 26 December 2026 · [Research index](README.md) · [Live transport results](TRANSPORT.md)
 
-**First implementation.** The [offline teacher, path tracer, comparison harness and probe grid](https://github.com/monstercameron/nept/tree/62b3937075cea5f87a28857b5ef29aa664405d65/research/mover_bounce) are ready for initial validation. They use the range's WGSL through native WebGPU. The first checks cover a constant field and direct fixture lighting. Training and runtime integration wait for the settled comparison. No measured result for this candidate is available yet.
+**Decision after the settled comparison.** Keep the live solver. The field we proposed teaching to a network already misses the 15% typical error target before compression. We stopped before training, baking the grid or writing runtime inference. There is no measured gain in frame rate. The [implementation and results](https://github.com/monstercameron/nept/tree/b09a5f1e54e06c924bd66e43920e655b75bdd67d/research/mover_bounce) use native WebGPU with the range's own shader code.
 
 Source review identified 18,403 mover vertices and a separate 2,688 fabric vertices within the shell group. The offline implementation excludes rest-pose cloth from static training. It supports both the proposed per-path gain of 0.462416 and the effective 0.924832 implied by the live sum over pairs. Check each bounce separately. A final scale factor cannot correct a multiplier that compounds with depth.
 
 **Question.** Can a moving bottle, crate or hanging disc pick up the right ceiling bounce on the first frame at its new position? Train a small network offline with a path tracer. Evaluate the network at a world position and normal, then sum the RGB responses for the live ceiling circuits. A regular grid can store the same information. The experiment has to decide whether either method earns its cost.
 
 **What this buys in principle.** A stored field can answer a new query immediately. The current [gather schedule](../demo/src/range/schedule.js) normally refreshes kinds 14–22 every three frames and loose props every twelve, with exceptions for startup and changes. A stored field also has a hard limit. Identical positions, normals and switches produce identical predictions whether or not a nearby crate blocks incoming light. Measure that failure separately from training error.
+
+## Two settled poses
+
+The study sampled all 18,403 rigid mover vertices at clock times 2 and 17 seconds in the same room. Both poses have the same loose props. The reference used the vertex transport in `ec136df`. Later changes to airborne debris and smoke preserve the scalar surface lamp calculation by source inspection. Each cell gives pooled RMS / median relative RGB error in percent. Vertices darker than 1% of the RMS reference level count toward RMS only.
+
+| All circuits on | [Pose A](https://github.com/monstercameron/nept/blob/b09a5f1e54e06c924bd66e43920e655b75bdd67d/research/mover_bounce/results/p2-score.json) | [Pose B](https://github.com/monstercameron/nept/blob/b09a5f1e54e06c924bd66e43920e655b75bdd67d/research/mover_bounce/results/p3-score.json) |
+| --- | ---: | ---: |
+| Full scene vs live, practicals included | 5.9 / 6.0 | 6.4 / 6.0 |
+| Room only vs live ceiling, fixed primary fixture | 76.1 / 19.4 | 69.2 / 19.3 |
+| Room only, original strip rule and original gain | 82.2 / 51.3 | 77.0 / 51.3 |
+
+The constant-field check gave a live/reference ratio of 1.0000 with a per-ray gain of 0.924832. With just one circuit on, room-only median error rose to 32–41%. About one in five rays from mover vertices hit a prop, including 12.6% that hit the receiver itself. A room-only teacher misses the light a crate blocks or reflects, even if a model copies the teacher exactly.
+
+Including rest-pose fabric and using a dense capped reference in place of the live ceiling estimate brought the median below the gate at 12.7–12.9%, but RMS remained near 69–76%. This sensitivity is why we report both measures. These results concern the specified teacher. They do not establish a lower bound on all possible networks, or tell us how much error the live solver has immediately after motion. The next comparison measures those first four frames directly.
 
 ## Decision recorded before testing
 
@@ -57,7 +71,9 @@ The [paired diagnostic](mover_context.py) reads the all-on, uncapped fields from
 
 Let D₁ and D₂ be the two independent half-gather estimates of the same difference between frozen fields. The mean of their componentwise product estimates the squared difference with final-gather noise removed. Equivalently, subtract the mean squared half-difference from the mean squared average. Keep negative estimates in the data and leave the ratio blank when the signal is unresolved. For a positive estimate, divide half its square root by the pooled RMS of both measured fields. The result describes the best shared prediction for these two equally weighted inputs. Sampling error in each upstream vertex solve can persist in both halves. Rerun the complete fields with new seeds before treating small differences as reliable.
 
-From the research folder, run `python -m unittest test_mover_context` and `python mover_context.py <path-to-mover_bounce/scratch/p1>`. The breakdown by object kind uses mesh vertex counts. The planned gameplay decision uses visible receivers and four-frame errors.
+The midpoint error relative to pooled brightness was **47.5% in [pose A](mover-context/p2.json) and 38.8% in [pose B](mover-context/p3.json)** when removing props. Removing only the fabric from the otherwise empty range gave 2.2% in both poses. These percentages describe the hypothetical pair of scenes weighted equally. They are separate from the 15% median check.
+
+From the research folder, run `python -m unittest test_mover_context` and `python mover_context.py <path-to-mover_bounce/scratch/p2>`, then repeat with `p3`. The breakdown by object kind uses mesh vertex counts. The planned gameplay decision uses visible receivers and four-frame errors.
 
 ## First test the teacher
 

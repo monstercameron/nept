@@ -6,7 +6,7 @@ Read the [research log](DEVLOG.md) for the motivation, equations, controls, meas
 
 ## Current light transport studies
 
-- [Taught bounce for moving props](MOVER_BOUNCE.md) tests a small per-circuit network against a probe grid, cached lighting and more rays after an object moves or a light switches.
+- [Taught bounce for moving props](MOVER_BOUNCE.md) stopped before training. A room-only lighting field missed the 15% median error target in both poses.
 - [Sliding samples](SLIDING.md) found that inserting samples near shadow edges beat sliding a grid in all 28 development scenes at 2,304 queries per frame.
 - [Photon relaxation](PHOTONS.md) found that spreading photons with the frozen cloth network degraded all four fresh images.
 - [Smoke lighting](SCATTERING.md) compares diffusion solvers and tests the world-space lighting used for muzzle smoke.
