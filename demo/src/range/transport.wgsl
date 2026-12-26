@@ -2,7 +2,11 @@ struct RayVertex {p:vec4f,n:vec4f,uv:vec2f,skin:vec2u}
 struct BoxNode {lo:vec4f,hi:vec4f}
 struct SurfaceHit {t:f32, ids:vec3u, bary:vec3f}
 // Powers packs two half floats into the former validity lane. Zero is
-// reserved for an invalid observation. Both components stay nonnegative.
+// reserved for an invalid observation. The upper half holds lamp energy.
+// In the lower half, values >= 1 carry the screen shadow key plus one.
+// Other vertices store the primary fixture and sample count below one,
+// giving them zero screen shadow share. Integer multiples of 1/2048 up
+// to one round-trip through binary16 exactly.
 struct Observation {
   irradiance:vec4f, // RGB and the frame sampled
   slope:vec3f, powers:u32,
@@ -170,21 +174,27 @@ fn stripSpectrum(p:vec3f,source:vec3f)->vec3f{
   let intensity=.11+2.25*smoothstep(.31,.63,t)*(1.-smoothstep(1.17,2.1,t));
   return tubeTint(source)*intensity;
 }
-fn illuminate(p:vec3f,n:vec3f,seed:u32,receiver:bool,shift:f32,sampled:ptr<function,vec3f>)->vec4f{
+fn illuminate(p:vec3f,n:vec3f,source:vec3f,seed:u32,receiver:bool,shift:f32,
+              fresh:bool,sampled:ptr<function,vec3f>)->vec4f{
   let off=u32(f.anim.w);
   if off==4095u{return vec4f(0);}
-  let source=stripCenter(p);
-  let strip=source+vec3f(0.,0.,2.36*(fract(random01(seed+6u)+shift)-.5));
   let d=source-p;
   let white=stripSpectrum(p,source);
   let d2=dot(d,d);
   let direct=white*min(5.,tubeFalloff(d)*keyPower*max(0.,dot(normalize(d),n))/(.36+d2));
   var y=direct;
   if !receiver {
-    let offset=(strip.z-source.z)*.5;
+    // Cover four quarters on acquisition, then two halves per visit.
+    let xi=fract(random01(seed+6u)+shift);
+    let offset=select(1.18,.59,fresh)*xi-.59;
     let l=source+vec3f(0.,0.,offset-.59);
     let r=source+vec3f(0.,0.,offset+.59);
-    y=white*(.5*stripPower*tubeFalloff(d))*(lightSample(p,n,l-p)+lightSample(p,n,r-p));
+    var taps=lightSample(p,n,l-p)+lightSample(p,n,r-p);
+    if fresh {
+      let ds=vec3f(0.,0.,.59);
+      taps=.5*(taps+lightSample(p,n,l+ds-p)+lightSample(p,n,r+ds-p));
+    }
+    y=white*(.5*stripPower*tubeFalloff(d))*taps;
   }
   *sampled=select(y,vec3f(0),receiver);
   var others=0xfffu&~(off|circuit(source));
@@ -262,14 +272,20 @@ fn gather(@builtin(global_invocation_id) tid:vec3u){
   }
   let stratum=f32(reverseBits(visit))*2.32830644e-10;
   let screenShadow=id!=0u && n.y>.18 && p.y<2.;
-  var sampled=vec3f(0);
-  let light=illuminate(origin,n,seed,screenShadow,stratum,&sampled);
-  let direct=max(vec3f(0),light.rgb-sampled);
   let source=stripCenter(origin);
+  // Geometric links survive a switch. Only reuse direct samples from the
+  // same strip. Reserve index 12 for a blackout, even under the nearest tube.
+  let fixture=select(firstTrailingBit(circuit(source)),12u,u32(f.anim.w)==4095u);
+  let packed=u32(unpack2x16float(old.powers).x*2048.);
+  let fresh=first || (packed>>7u)!=fixture;
+  let prior=select(packed&127u,0u,fresh||refresh);
+  let samples=min(126u,prior+select(1u,2u,fresh));
+  var sampled=vec3f(0);
+  let light=illuminate(origin,n,source,seed,screenShadow,stratum,fresh,&sampled);
+  let direct=max(vec3f(0),light.rgb-sampled);
   let white=stripSpectrum(origin,source);
-  let oldSample=old.direct.w;
-  let a=max(1./(1.+min(125.,f32(cursor))),select(.22,.26,id==0u)*moving);
-  let sampledPower=mix(oldSample,sampled.g/white.g,select(a,1.,first||switched));
+  let a=max(1./f32(samples),select(.22,.26,id==0u)*moving);
+  let sampledPower=select(mix(old.direct.w,sampled.g/white.g,select(a,1.,fresh)),0.,screenShadow);
   let y=direct+white*sampledPower;
   // Camera pixels have their own fine shadow test. A secondary ray hitting
   // this patch needs its own visibility, even when off screen.
@@ -281,7 +297,8 @@ fn gather(@builtin(global_invocation_id) tid:vec3u){
       outgoing=max(vec3f(0),outgoing-white*(light.a/max(.00001,lum(white))));
     }
   }
-  let power=pack2x16float(vec2f(1.+light.a,practicalEnergy(origin,n)));
+  let history=f32((fixture<<7u)|samples)/2048.;
+  let power=pack2x16float(vec2f(select(history,1.+light.a,screenShadow),practicalEnergy(origin,n)));
   let slope=select((y-old.irradiance.xyz)/max(1.,f32(step)-old.irradiance.w),vec3f(0),first||switched);
   observations[i]=Observation(vec4f(y,f32(step)),slope,power,vec4f(p,f32(cursor+batches)),vec4f(outgoing,sampledPower));
 }

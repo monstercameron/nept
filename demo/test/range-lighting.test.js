@@ -149,3 +149,38 @@ test('the ray hierarchy uses the same refined shell as visible surfaces and pres
     for (const id of tree.tris.subarray(j * 4, j * 4 + 3)) assert.ok(id >= first && id < first + count);
   }
 });
+
+test('strip histories round-trip in a half without aliasing screen keys, blackouts or invalid samples', () => {
+  const shader = readFileSync(new URL('../src/range/transport.wgsl', import.meta.url), 'utf8');
+  const [, shift, scale] = shader.match(/let history=f32\(\(fixture<<(\d+)u\)\|samples\)\/(\d+)\.;/);
+  const bits = Number(shift),
+    divisor = Number(scale);
+  assert.ok(shader.includes(`(packed>>${bits}u)!=fixture`));
+  assert.ok(shader.includes(`packed&${(1 << bits) - 1}u`));
+  assert.ok(shader.includes(`unpack2x16float(old.powers).x*${divisor}.`));
+  assert.ok(shader.includes('select(history,1.+light.a,screenShadow)'));
+  for (let light = 0; light <= 12; light++) {
+    for (let count = 1; count <= 126; count++) {
+      const key = Math.f16round(((light << bits) | count) / divisor);
+      assert.ok(key > 0 && key < 1);
+      const packed = key * divisor;
+      assert.equal(packed >> bits, light);
+      assert.equal(packed & ((1 << bits) - 1), count);
+    }
+  }
+});
+
+test('first and subsequent strip visits sample the same luminous segment', () => {
+  const shader = readFileSync(new URL('../src/range/transport.wgsl', import.meta.url), 'utf8');
+  assert.ok(shader.includes('select(1.18,.59,fresh)*xi-.59'));
+  for (const fresh of [false, true]) {
+    const points = [];
+    for (let i = 0; i < 32; i++) {
+      const offset = (fresh ? 0.59 : 1.18) * ((i + 0.5) / 32) - 0.59;
+      points.push(offset - 0.59, offset + 0.59);
+      if (fresh) points.push(offset, offset + 1.18);
+    }
+    points.sort((a, b) => a - b);
+    points.forEach((p, i) => assert.ok(Math.abs(p - 2.36 * ((i + 0.5) / points.length - 0.5)) < 1e-6));
+  }
+});
