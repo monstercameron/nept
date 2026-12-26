@@ -6,7 +6,7 @@
   python run.py test   --part 0/8     held-out splits, frozen settings
   python run.py resolution            is 384-pixel scoring fine enough? (dev)
   python run.py time                  time per frame; run with nothing else running
-  python run.py report                tables and gates
+  python run.py report                tables for the decisions in README.md
 
 Parts share nothing and can run side by side. Do not take timings from parts.
 Add another researcher's methods with --extra module:function; the function returns
@@ -306,6 +306,8 @@ def table(rows, title):
 
 def report(extra):
     rows = load_parts("test", result_code(extra))
+    table([r for r in rows if not r["soft"] and r["motion"] != "still"],
+          "Main comparison: hard edges, moving scenes")
     table(rows, "All held-out scenes")
     for soft in (False, True):
         table([r for r in rows if r["soft"] == soft], "Penumbra" if soft else "Hard edges")
