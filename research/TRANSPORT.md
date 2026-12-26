@@ -39,6 +39,19 @@ Run `node tools/range-proof.mjs still walk bench cleared` from the demo folder. 
 
 This tests response and visibility. The light distribution is an artistic choice, without measured fixture photometry.
 
+| Previous distribution | Revised distribution |
+| --- | --- |
+| ![Entry view with the previous distribution](../demo/results/quality/relighting/still-before.jpg) | ![Entry view with revised lighting](../demo/results/quality/relighting/still-after.jpg) |
+| ![Original bench](../demo/results/quality/relighting/bench-before.jpg) | ![Relit bench](../demo/results/quality/relighting/bench-after.jpg) |
+
+### Moving tour
+
+The [full 1080p tour](../demo/results/quality/relighting/fixture-1080.json) with the revised profile hit all 29 targets, including two cloth impacts. Native WebGPU rendered 3,601 frames in 82.33 seconds, or 43.7 frames per second of wall time. GPU median was 15.93 ms and p95 was 30.87 ms. 41.4% exceeded 16.67 ms. Browser presentation and the HUD are excluded.
+
+The [earlier run](../demo/results/quality/tour/max-1080.json) finished in 43.52 seconds on the same machine. The timings varied even for passes whose shaders did not change. The runs took place at different times with other workloads active, so they do not isolate the cost of the lighting changes. Neither establishes sustained 60 FPS in a browser.
+
+To reproduce from the demo directory, set `TOUR_MAX=1` and `TOUR_PROFILE=1`, then run `node tools/quality/tour.mjs fixture-1080 60 1920`. For the interactive version press U to toggle the frame cap.
+
 ## Research branches
 
 Each report links to its own experiments. The timings below come from different workloads and should only be compared within each study.
