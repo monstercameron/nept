@@ -4,6 +4,8 @@
 
 **Decision.** Try the frozen weights as a small transfer test. Keep the range unchanged. First check whether the optimizer preserves the concentration of light that creates a caustic. A network can reduce its loss, spread photons evenly and destroy the very feature we want to render.
 
+**Implementation checkpoint.** The [frozen-weight CPU test](https://github.com/monstercameron/nept/tree/9e5eabeec0cec871e336d74630abe3c8023e5c8a/research/photon_nedo) is ready for validation. It uses the packed range weights and a NumPy port with a fixed photon graph, a spacing penalty and displacement limits. It resets history between solves. This first test isolates within-solve behavior. It cannot establish motion stability or real-time cost. A shuffled network, a learned step size with a classical direction, and a network with neighbor messages disabled help isolate what the checkpoint contributes.
+
 ## A known answer before rendering anything
 
 Draw two uniform numbers u and v between zero and one. Give each sample equal flux. Land it at **(u², v)**. The fraction of all light in the strip from 0 to x is exactly √x. A strip from a to b must therefore receive √b − √a. This is a simplified model of focusing with an analytic reference.
