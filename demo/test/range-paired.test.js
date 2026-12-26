@@ -62,6 +62,16 @@ test('reject readback timings, missing frame data, invalid timestamps and differ
   assert.throws(() => summarize(meta, data));
 });
 
+test('shadow comparisons must include temporal pass timing for each frame', () => {
+  const { meta, data } = fixture();
+  meta.runs = { learned: meta.runs.learned, 'shadow-trail': meta.runs.direction };
+  const pair = { learned: data.learned, 'shadow-trail': data.direction };
+  assert.throws(() => summarize(meta, pair), /Invalid timing/);
+  for (const row of data.learned) row.temporal = 1;
+  for (const row of data.direction) row.temporal = 1.25;
+  assert.equal(summarize(meta, pair).temporal.balancedDeltaMs, 0.25);
+});
+
 test('pixel reports require regular samples, flashes and every light switch, without timings', () => {
   const { meta, data } = fixture();
   meta.verify = true;

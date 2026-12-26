@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { openRange, Shoothouse, assets, python } from '../range-native.mjs';
 import { lead, motion, tail, trailScore, passesTrailCheck } from './shadow-trail-score.mjs';
+import { shadowFeedback } from './shadow-feedback.mjs';
 
 const [tag, size = '640', gridText = '8'] = process.argv.slice(2);
 const width = Number(size),
@@ -63,14 +64,7 @@ async function setup(mode) {
       : undefined,
     transformShader(code) {
       if (reference) return replaceOne(code, 'var valid=f.gi.y!=0u', 'var valid=false && f.gi.y!=0u');
-      if (mode === 'baseline') return code;
-      return replaceOne(
-        code,
-        'let feedback=select(.978,coeff.y*.96,moving);',
-        `let outside=max(lum(lo-old.rgb),lum(old.rgb-hi));
-         let relight=select(0.,smoothstep(.008,.045,outside),receiver && !moving);
-         let feedback=select(mix(.978,.14,relight),coeff.y*.96,moving);`,
-      );
+      return shadowFeedback(code, mode);
     },
   });
   const { device } = renderer;

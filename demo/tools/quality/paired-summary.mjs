@@ -65,6 +65,8 @@ export function summarize(meta, data) {
   const [base, trial] = Object.keys(data);
   assert.equal(base, 'learned');
   assert.equal(Object.keys(data).length, 2);
+  const keys = ['total', 'gather', 'trace'];
+  if (trial === 'shadow-trail' || trial === 'shadow-repeat') keys.push('temporal');
   for (const mode of [base, trial]) {
     assert.equal(data[mode].length, frames);
     assert.equal(meta.runs[mode].blocks.length, frames / blockFrames);
@@ -74,7 +76,7 @@ export function summarize(meta, data) {
       for (const key of ['mask', 'switched', 'lamp', 'flash']) {
         assert(key in row && row[key] === data[base][i][key], 'Different state at ' + i);
       }
-      for (const key of ['gather', 'trace', 'total']) {
+      for (const key of keys) {
         assert(Number.isFinite(row[key]) && row[key] >= 0 && row.total > 0, 'Invalid timing at ' + i);
       }
     }
@@ -91,7 +93,7 @@ export function summarize(meta, data) {
     measuredFrames: frames - blockFrames,
     setupMs: meta.runs[trial].setupMs,
   };
-  for (const key of ['total', 'gather', 'trace']) {
+  for (const key of keys) {
     const a = data[base].slice(blockFrames).map((r) => r[key]);
     const b = data[trial].slice(blockFrames).map((r) => r[key]);
     const delta = [];

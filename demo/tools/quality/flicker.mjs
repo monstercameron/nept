@@ -4,6 +4,7 @@ import { openRange, Shoothouse, assets } from '../range-native.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { simulate } from './paths.mjs';
+import { shadowFeedback } from './shadow-feedback.mjs';
 
 const [
   tag,
@@ -21,6 +22,8 @@ if (width % 64 || width < 64 || !Number.isInteger(frames) || frames < 64)
 const dir = '.research/range-quality/' + tag;
 mkdirSync(dir, { recursive: true });
 const options = {};
+const feedback = process.env.SHADOW_FEEDBACK;
+if (feedback) options.transformShader = (code) => shadowFeedback(code, feedback);
 if (process.env.REFLECTION_NET)
   options.models = { ...assets.models, room: JSON.parse(readFileSync(process.env.REFLECTION_NET, 'utf8')) };
 if (process.env.RESOLVE_NET) {
@@ -34,7 +37,7 @@ const n = width * height;
 const read = device.createBuffer({ size: n * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
 const a = output.format.startsWith('bgra') ? 2 : 0,
   b = 2 - a;
-const summary = { width, height, warmup, frames, poses: {} };
+const summary = { width, height, warmup, frames, feedback, poses: {} };
 for (const pose of selection.split(',')) {
   const game = new Shoothouse(assets);
   for (let i = -24; i <= 0; i++) simulate(game, pose, i, width, height);

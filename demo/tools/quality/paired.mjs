@@ -4,18 +4,21 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tourProfile } from './tour-profile.mjs';
 import { fixedRules } from './fixed-rules.mjs';
 import { replayEffects } from './replay-effects.mjs';
+import { shadowFeedback } from './shadow-feedback.mjs';
 import { InteractiveRange } from '../../src/range/gameplay.js';
 import { createRangePhysics } from '../../src/range/physics.js';
 import { RangeTour } from '../../src/range/tour.js';
 
 const [tag, widthText = '1920', timeText = '60', control = 'fixed'] = process.argv.slice(2);
-const trial = ['spatial', 'direction', 'first', 'spatial+first', 'direction+first', 'repeat'].includes(
+const traversal = ['spatial', 'direction', 'first', 'spatial+first', 'direction+first', 'repeat'].includes(
   control,
 );
+const feedback = control === 'shadow-trail' || control === 'shadow-repeat';
+const trial = traversal || feedback;
 const verify = process.env.PAIR_VERIFY === '1';
 const reverse = process.env.PAIR_REVERSE === '1';
 const createTrialFirst = trial && process.env.PAIR_CREATE_TRIAL_FIRST === '1';
-if (verify && !trial) throw Error('Pixel equality is for traversal comparisons only');
+if (verify && !traversal) throw Error('Pixel equality is for traversal comparisons only');
 const width = Number(widthText),
   height = (width * 9) / 16,
   frames = Number(timeText) * 60;
@@ -43,7 +46,14 @@ for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control
     articulated: true,
     motionBlur: trial,
     pacer: { unlocked: trial },
-    traversal: trial && mode !== 'learned' && mode !== 'repeat' ? mode : 'original',
+    traversal: feedback
+      ? 'direction+first'
+      : traversal && mode !== 'learned' && mode !== 'repeat'
+        ? mode
+        : 'original',
+    transformShader: feedback
+      ? (code) => shadowFeedback(code, mode === 'shadow-trail' ? 'candidate' : 'baseline')
+      : undefined,
     controls: fixedRules(trial ? 'learned' : mode === 'analytic' ? 'fixed' : mode),
     disableResolve: mode === 'analytic',
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
@@ -163,7 +173,7 @@ for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
     row.setupMs = setupMs;
     const measured = data.slice(60);
     const quantile = (vs, q) => vs[Math.floor((vs.length - 1) * q)];
-    for (const key of ['total', 'gather', 'trace']) {
+    for (const key of ['total', 'gather', 'trace', 'temporal']) {
       const values = measured.map((r) => r[key]).sort((a, b) => a - b);
       row[key] = {
         mean: values.reduce((a, b) => a + b, 0) / values.length,

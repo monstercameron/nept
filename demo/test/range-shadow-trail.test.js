@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { shadowFeedback } from '../tools/quality/shadow-feedback.mjs';
 import { lead, motion, tail, trailScore, passesTrailCheck } from '../tools/quality/shadow-trail-score.mjs';
+
+test('the assessment and timing arms change only one display feedback expression', () => {
+  const code = readFileSync(new URL('../src/range/resolve.wgsl', import.meta.url), 'utf8');
+  const base = shadowFeedback(code, 'baseline');
+  const trial = shadowFeedback(code, 'candidate');
+  assert.notEqual(base, trial);
+  assert.equal(shadowFeedback(trial, 'baseline'), base);
+  assert.equal(shadowFeedback(base, 'candidate'), trial);
+  assert.throws(() => shadowFeedback(code + code, 'candidate'));
+  assert.throws(() => shadowFeedback('', 'baseline'));
+  assert.throws(() => shadowFeedback(code, 'unknown'));
+});
 
 function fixture() {
   const reference = Array.from({ length: lead + motion + tail }, (_, i) => ({
