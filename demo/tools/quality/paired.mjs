@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { displayDifference } from './paired-summary.mjs';
 import { tourProfile } from './tour-profile.mjs';
-import { fixedRules } from './fixed-rules.mjs';
+import { analyticPreset, fixedRules } from '../../src/range/presets.js';
 import { replayEffects } from './replay-effects.mjs';
 import { halfTrace } from './half-trace.mjs';
 import { shadowFeedback } from './shadow-feedback.mjs';
@@ -72,6 +72,7 @@ for (const mode of createTrialFirst ? [control, 'learned'] : ['learned', control
           : undefined,
     controls: fixedRules(fixed ? 'fixed' : trial ? 'learned' : mode),
     disableResolve: analytic,
+    ...(mode === 'range-analytic' ? analyticPreset() : {}),
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
   });
   if (sharedAtlas) {

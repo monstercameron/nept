@@ -92,8 +92,8 @@ func TestLinksAreRelativeAndResolve(t *testing.T) {
 func TestDemoLinks(t *testing.T) {
 	out := buildSite(t, testArticle)
 	for name, links := range map[string][]string{
-		"index.html":          {`href="demo/?range"`, `href="demo/?lab"`, `href="research/"`},
-		"research/index.html": {`href="../demo/?range"`, `href="../demo/?lab"`, `href="../"`},
+		"index.html":          {`href="demo/?range&amp;fps=max"`, `href="demo/?range&amp;fps=max&amp;preset=analytic"`, `href="demo/?range"`, `href="demo/?lab"`, `href="research/"`},
+		"research/index.html": {`href="../demo/?range&amp;fps=max"`, `href="../demo/?lab"`, `href="../"`},
 	} {
 		doc := read(t, out, name)
 		for _, link := range links {

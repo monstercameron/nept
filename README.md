@@ -2,7 +2,7 @@
 
 NePT experiments with estimating light between ray-traced measurements. This repository contains the [Python and CUDA research](research/README.md), the [WebGPU renderer](demo/), a playable shoothouse, a six-scene lab and a [static research site](site/).
 
-[Live site](https://monstercameron.github.io/nept/) · [Research report](https://monstercameron.github.io/nept/research/) · [Play Range 20](https://monstercameron.github.io/nept/demo/?range) · [Open the lab](https://monstercameron.github.io/nept/demo/?lab)
+[Live site](https://monstercameron.github.io/nept/) · [Research report](https://monstercameron.github.io/nept/research/) · [Play Range 20](https://monstercameron.github.io/nept/demo/?range&fps=max) · [Play without inference](https://monstercameron.github.io/nept/demo/?range&fps=max&preset=analytic) · [Open the lab](https://monstercameron.github.io/nept/demo/?lab)
 
 ![A red cylinder and its shadow in the rail flashlight beam as a shot lights the crate and wall](demo/results/quality/tour/weapon-light.jpg)
 
@@ -28,6 +28,10 @@ npm run dev:pages
 Open the [homepage](http://localhost:4178/nept/), [technical report](http://localhost:4178/nept/research/), [shoothouse](http://localhost:4178/nept/demo/?range) or [lab](http://localhost:4178/nept/demo/?lab). The report includes a working network example, matched image comparisons, [prior work](http://localhost:4178/nept/research/#prior-work) and 18 downloadable [BibTeX records](http://localhost:4178/nept/research/references.bib). GoWebFrameWerks and GoWebFrameWidgets generate the site. The report and still images work without WebGPU.
 
 For the demo alone, run `npm run dev` or double-click **Launch NePT WebGPU.cmd** on Windows. Use a WebGPU-capable browser with hardware acceleration on localhost or HTTPS. The app has no WebGL fallback. The [gameplay guide](demo/GAMEPLAY.md) covers controls and differences from the NEON-3D range.
+
+## Range 20 release
+
+The main link runs the full learned renderer at display speed. The analytic link uses the fastest configuration in the [paired native comparison](research/RANGE_FPS.md). Both keep the full ray budget and moving-shadow fix. Press **U** for 30 Hz. The best pair reached **99.64 FPS learned and 102.20 FPS analytic** on one GPU, excluding shared physics and presentation. The learned version had a shorter 95th-percentile GPU frame in both analytic comparisons. Neither mode leads on every measure.
 
 ## What the networks contribute
 

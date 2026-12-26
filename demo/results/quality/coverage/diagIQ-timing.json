@@ -1,0 +1,204 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "current": {
+    "parity": {
+      "light": 1.1920928955078125e-7,
+      "room": 1.4901161193847656e-7,
+      "shadow": 1.1920928955078125e-7
+    },
+    "overall": {
+      "frames": 288,
+      "median": 7.143424,
+      "p95": 9.764864,
+      "overBudget": 0,
+      "meanBatchMs": 8.480315277777764,
+      "passes": {
+        "gather": 0.458752,
+        "estimate": 0.065536,
+        "impulse": 0,
+        "geometry": 0.851968,
+        "trace": 0.720896,
+        "reconstruct": 0.458752,
+        "composite": 0.32768,
+        "bloom": 0.131072,
+        "finish": 0.196608,
+        "temporal": 0.262144,
+        "present": 0.131072
+      }
+    },
+    "views": {
+      "home": {
+        "frames": 96,
+        "median": 7.667712,
+        "p95": 10.289152,
+        "overBudget": 0,
+        "meanBatchMs": 8.922382291666642,
+        "passes": {
+          "gather": 0.524288,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 1.6384,
+          "trace": 0.65536,
+          "reconstruct": 0.32768,
+          "composite": 0.32768,
+          "bloom": 0.262144,
+          "finish": 0.196608,
+          "temporal": 0.262144,
+          "present": 0.131072
+        }
+      },
+      "bench": {
+        "frames": 96,
+        "median": 6.160384,
+        "p95": 8.060928,
+        "overBudget": 0,
+        "meanBatchMs": 6.7618999999999785,
+        "passes": {
+          "gather": 0.458752,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.65536,
+          "trace": 0.720896,
+          "reconstruct": 0.393216,
+          "composite": 0.262144,
+          "bloom": 0.131072,
+          "finish": 0.196608,
+          "temporal": 0.262144,
+          "present": 0.065536
+        }
+      },
+      "walk": {
+        "frames": 96,
+        "median": 7.667712,
+        "p95": 9.764864,
+        "overBudget": 0,
+        "meanBatchMs": 9.756663541666674,
+        "passes": {
+          "gather": 0.458752,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 0.720896,
+          "trace": 0.851968,
+          "reconstruct": 0.524288,
+          "composite": 0.32768,
+          "bloom": 0.131072,
+          "finish": 0.196608,
+          "temporal": 0.32768,
+          "present": 0.131072
+        }
+      }
+    }
+  },
+  "baseline": {
+    "parity": {
+      "light": 1.1920928955078125e-7,
+      "room": 1.4901161193847656e-7,
+      "shadow": 1.1920928955078125e-7
+    },
+    "overall": {
+      "frames": 288,
+      "median": 10.15808,
+      "p95": 13.565952,
+      "overBudget": 1,
+      "meanBatchMs": 12.591376736111123,
+      "passes": {
+        "gather": 0.458752,
+        "estimate": 0.065536,
+        "impulse": 0,
+        "geometry": 2.883584,
+        "trace": 0.786432,
+        "reconstruct": 0.524288,
+        "composite": 1.31072,
+        "bloom": 0.065536,
+        "finish": 0.262144,
+        "temporal": 0.262144,
+        "present": 0.065536
+      }
+    },
+    "views": {
+      "home": {
+        "frames": 96,
+        "median": 9.895936,
+        "p95": 13.238272,
+        "overBudget": 1,
+        "meanBatchMs": 13.161147916666673,
+        "passes": {
+          "gather": 0.458752,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 3.93216,
+          "trace": 0.65536,
+          "reconstruct": 0.32768,
+          "composite": 0.720896,
+          "bloom": 0.065536,
+          "finish": 0.262144,
+          "temporal": 0.262144,
+          "present": 0.065536
+        }
+      },
+      "bench": {
+        "frames": 96,
+        "median": 9.8304,
+        "p95": 13.959168,
+        "overBudget": 0,
+        "meanBatchMs": 11.716807291666688,
+        "passes": {
+          "gather": 0.458752,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 2.62144,
+          "trace": 0.786432,
+          "reconstruct": 0.458752,
+          "composite": 1.179648,
+          "bloom": 0.065536,
+          "finish": 0.262144,
+          "temporal": 0.262144,
+          "present": 0.065536
+        }
+      },
+      "walk": {
+        "frames": 96,
+        "median": 10.747904,
+        "p95": 13.565952,
+        "overBudget": 0,
+        "meanBatchMs": 12.896175000000008,
+        "passes": {
+          "gather": 0.524288,
+          "estimate": 0.065536,
+          "impulse": 0,
+          "geometry": 2.62144,
+          "trace": 0.917504,
+          "reconstruct": 0.589824,
+          "composite": 1.835008,
+          "bloom": 0.065536,
+          "finish": 0.262144,
+          "temporal": 0.393216,
+          "present": 0.065536
+        }
+      }
+    }
+  },
+  "images": {
+    "home": {
+      "rgbRmse": 7.77796628822479,
+      "max": 229,
+      "changed": 3483075
+    },
+    "bench": {
+      "rgbRmse": 4.302103585579928,
+      "max": 180,
+      "changed": 3007615
+    },
+    "walk": {
+      "rgbRmse": 3.707689204010915,
+      "max": 172,
+      "changed": 2450120
+    },
+    "shot": {
+      "rgbRmse": 4.984445084940143,
+      "max": 174,
+      "changed": 3225113
+    }
+  }
+}

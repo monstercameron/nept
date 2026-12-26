@@ -120,7 +120,7 @@ func bar(ctx context.Context, p page) h.Node {
 		Brand:  kit.Lit("NePT"), BrandHref: homeHref, NoMark: true, Label: kit.Lit("Site"),
 		Links: []widgets.NavLink{
 			{Label: kit.Lit("Research"), Href: p.Up + "research/", Current: current(onResearch)},
-			{Label: kit.Lit("Range"), Href: p.Up + "demo/?range", Current: current(false)},
+			{Label: kit.Lit("Range"), Href: p.Up + "demo/?range&fps=max", Current: current(false)},
 			{Label: kit.Lit("Lab"), Href: p.Up + "demo/?lab", Current: current(false)},
 			{Label: kit.Lit("GitHub"), Href: repository, Current: current(false)},
 		},
@@ -164,9 +164,9 @@ func home(ctx context.Context, networks []network) h.Node {
 			h.Div(
 				h.P(lead, h.T("NePT traces part of the scene’s light in each frame. Four small neural networks fill in between the rays and steady the picture. All of it runs in your browser, on WebGPU.")),
 				h.Div(actions,
-					kit.Button(ctx, kit.ButtonOpts{Common: kit.Common{ID: "enter", Size: kit.SizeLg}, Label: kit.Lit("Enter the range"), Href: "demo/?range", Flat: true}),
-					textLink("research/", "Read the research")),
-				h.P(small, h.T("Needs a browser with WebGPU. It opens on a guided tour. Playing takes a keyboard and mouse.")))),
+					kit.Button(ctx, kit.ButtonOpts{Common: kit.Common{ID: "enter", Size: kit.SizeLg}, Label: kit.Lit("Enter the range"), Href: "demo/?range&fps=max", Flat: true}),
+					textLink("demo/?range&fps=max&preset=analytic", "Play without inference"), textLink("demo/?range", "30 Hz tour")),
+				h.P(small, h.T("WebGPU required. Both full-speed modes start with a guided tour. Press U for 30 Hz. Use a keyboard and mouse to play.")))),
 
 		h.Section(section, h.Aria("labelledby", "bottle"),
 			opening("bottle", "Take the bottle away and its shadow goes too",
@@ -203,7 +203,7 @@ func home(ctx context.Context, networks []network) h.Node {
 					h.H2(heading, h.ID("play"), h.T("Try to break it")),
 					h.P(paragraph, h.T("Targets swing, bottles shatter, banners move like cloth and lamps switch off. Every change is a test of the lighting.")),
 					controls(ctx),
-					h.Div(kit.Button(ctx, kit.ButtonOpts{Common: kit.Common{ID: "enter-again", Size: kit.SizeLg}, Label: kit.Lit("Enter the range"), Href: "demo/?range", Flat: true}))))),
+					h.Div(kit.Button(ctx, kit.ButtonOpts{Common: kit.Common{ID: "enter-again", Size: kit.SizeLg}, Label: kit.Lit("Enter the range"), Href: "demo/?range&fps=max", Flat: true}))))),
 
 		h.Section(section, h.Aria("labelledby", "limits"),
 			h.Div(aside,
@@ -212,10 +212,10 @@ func home(ctx context.Context, networks []network) h.Node {
 					h.P(paragraph, h.T("The lab has six scenes and five ways to render them, including a path-traced reference. Use it to check the claims yourself.")),
 					kit.Button(ctx, kit.ButtonOpts{Common: kit.Common{ID: "lab", Size: kit.SizeLg}, Label: kit.Lit("Open the lab"), Href: "demo/?lab", Variant: kit.Secondary, Flat: true})),
 				h.Ul(limits, h.Role("list"),
-					limitItem("The networks are not a proven speedup.", "In the first browser check, a fixed blend with the same rays ran at least as fast."),
+					limitItem("The strongest benefit was sharper edges.", "The hand-written filter came close in the image tests and ran slightly faster in both paired tours at the same ray budget."),
 					limitItem("Accuracy is measured against NePT itself.", "The reference images trace far more rays but share the renderer’s own lighting approximations. They test reconstruction, not physical correctness."),
 					limitItem("The range is the test and the training ground.", "The reflection, shadow and final-image networks learned from camera paths in this one scene and were tested on others in the same scene."),
-					limitItem("The range does not hold 60 frames per second yet.", "In the first native profile of the full tour at 1080p, 90% of frames took longer than 16.67 ms on the GPU. All native timings come from one machine, an NVIDIA RTX Spark N1X.")))),
+					limitItem("Browser speed depends on your system.", "The best paired 1080p run reached 99.64 FPS with inference and 102.20 without it. Native timings on one RTX Spark N1X exclude browser presentation and shared simulation.")))),
 	)
 }
 
@@ -289,6 +289,7 @@ func controls(ctx context.Context) h.Node {
 		{Term: kit.Lit("Push"), Content: key("T")},
 		{Term: kit.Lit("Moon gravity"), Content: key("V")},
 		{Term: kit.Lit("Flashlight"), Content: key("L")},
+		{Term: kit.Lit("Frame cap"), Content: key("U")},
 		{Term: kit.Lit("Frame graph"), Content: key("H")},
 		{Term: kit.Lit("Hold tour"), Content: key("I")},
 		{Term: kit.Lit("Compare bounce"), Content: key("B")},

@@ -1,5 +1,12 @@
 # NePT WebGPU
 
+## Shoothouse release modes
+
+[Full quality](https://monstercameron.github.io/nept/demo/?range&fps=max) uses four learned filters and two NeDO steps per cloth tick.
+[Analytic](https://monstercameron.github.io/nept/demo/?range&fps=max&preset=analytic) uses the fastest configuration in the [paired native runs](../research/RANGE_FPS.md). Both retain full ray coverage, live color bounce, moving shadow checks, the 180° shutter, Jolt and reactive cloth. Analytic keeps five classical cloth sweeps and skips per-frame inference. Startup still validates model files. The HUD identifies the mode.
+
+Both launch links remove the 30 Hz cap. The browser and display still limit presentation. Use **U** to switch pacing or [start at 30 Hz](https://monstercameron.github.io/nept/demo/?range). Append `&seed=23` for the recorded tour sequence. Browser frame timing can change the trajectory.
+
 [Play Range 20](https://monstercameron.github.io/nept/demo/?range) · [Open the lab](https://monstercameron.github.io/nept/demo/?lab) · [Read the report](https://monstercameron.github.io/nept/research/)
 
 Run `npm ci` and `npm run dev` from the [repository root](../). The local demo needs Node.js 24 or newer and a WebGPU browser. The browser renders on the GPU while the tour is open. Close its tab to stop rendering.

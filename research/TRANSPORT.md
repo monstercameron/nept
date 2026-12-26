@@ -27,7 +27,7 @@ The original worst 32 × 32 square on the target fell from 37.73 to 8.45 levels 
 
 Spatial accuracy improved. Temporal variation rose slightly. These timings show no clear speed gain. At [68a6894](https://github.com/monstercameron/nept/commit/68a6894) the bottle-removal test still measured only 4.36 levels of shadow contrast against a 15-level minimum. The test uses another camera pose. No network was retrained for this change.
 
-[Measurements](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/direct-history.json) · [Reproduction](https://github.com/monstercameron/nept/blob/research/transport-controls/demo/tools/quality/TRANSFER.md) · [Full-speed demo](https://monstercameron.github.io/nept/demo/?range&fps=max)
+[Measurements](https://github.com/monstercameron/nept/blob/main/research/transport_controls/direct-history.json) · [Reproduction](https://github.com/monstercameron/nept/blob/main/demo/tools/quality/TRANSFER.md) · [Full-speed demo](https://monstercameron.github.io/nept/demo/?range&fps=max)
 
 ## Ceiling strip distribution
 
@@ -97,7 +97,7 @@ Values are mean per-pose RGB errors against exhaustive visibility without the cu
 
 The first run stopped on the sixth pose when an off-weapon value differed by one minimum half-float step. We added a discarded stationary block before measuring each pose and repeated the full test. All six then matched exactly on first-sample geometry and incident RGB outside the gun. With the flashlight off, priming with two different returns produced identical incident and display buffers at all 518,400 pixels. [Measurements](../demo/results/quality/weapon-return/metrics.json) · [Reproduction](../demo/tools/quality/README.md#does-flashlight-bounce-reach-the-sights)
 
-## Research branches
+## Integrated studies
 
 [Next experiments in smoke lighting, robust gradient reconstruction and caustics](SCATTERING.md) covers the published evidence and the tests that could rule out each approach.
 
@@ -105,11 +105,11 @@ Each report links to its own experiments. The timings below come from different 
 
 | Study | What we learned |
 | --- | --- |
-| [Per-patch neural steps](https://github.com/monstercameron/nept/tree/research/opus-patch-solver/research/patch_solver) | A network improved doorway accuracy at equal ray passes. Its cost consumed the speed benefit. A coarse wall-cell solve reached about 3.6× the frame rate of four exact-3 passes in this scene. |
-| [Wavelet transport](https://github.com/monstercameron/nept/tree/research/opus-wavelet/research/wavelet) | With fixed walls and a moving lamp, the compressed tables took 37–38% of the two-pass cell solver’s time. Rebuilding them after geometry changes was too costly for moving props. |
-| [Gradient reconstruction](https://github.com/monstercameron/nept/tree/research/opus-gradient/research/gradient) | At equal path counts, weighted reconstruction lowered doorway error from 15.1% to 3.4%. Reconstruction itself cost about as much as sampling. The network won none of eight timing tests. |
-| [Specular paths and caustics](https://github.com/monstercameron/nept/tree/research/opus-manifold/research/manifold) | Reusing last frame’s paths plus a few fresh guesses helped moving lights. Tuned Newton reached the target faster than the tested neural optimizer. The smaller network remains untimed. |
-| [Transport controls and shoothouse relighting](https://github.com/monstercameron/nept/tree/research/transport-controls/research/transport_controls) | A fitted table improves indirect light at fixed poses. The [range study](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/range-transfer.md) shows why that alone could not fix the target’s direct shadow. |
+| [Per-patch neural steps](https://github.com/monstercameron/nept/tree/main/research/patch_solver) | A network improved doorway accuracy at equal ray passes. Its cost consumed the speed benefit. A coarse wall-cell solve reached about 3.6× the frame rate of four exact-3 passes in this scene. |
+| [Wavelet transport](https://github.com/monstercameron/nept/tree/main/research/wavelet) | With fixed walls and a moving lamp, the compressed tables took 37–38% of the two-pass cell solver’s time. Rebuilding them after geometry changes was too costly for moving props. |
+| [Gradient reconstruction](https://github.com/monstercameron/nept/tree/main/research/gradient) | At equal path counts, weighted reconstruction lowered doorway error from 15.1% to 3.4%. Reconstruction itself cost about as much as sampling. The network won none of eight timing tests. |
+| [Specular paths and caustics](https://github.com/monstercameron/nept/tree/main/research/manifold) | Reusing last frame’s paths plus a few fresh guesses helped moving lights. Tuned Newton reached the target faster than the tested neural optimizer. The report separates solver success from timed results. |
+| [Transport controls and shoothouse relighting](https://github.com/monstercameron/nept/tree/main/research/transport_controls) | A fitted table improves indirect light at fixed poses. The [range study](https://github.com/monstercameron/nept/blob/main/research/transport_controls/range-transfer.md) shows why that alone could not fix the target’s direct shadow. |
 
 ## Circuit mixer and lights-out test plan
 
@@ -121,7 +121,7 @@ The mixer pass alone averaged 0.050 ms. A full rebuild of thirteen round states 
 
 ### Original question
 
-Can a stored bounce field keep the room stable during a dimmer sweep, a circuit failure and a moving occluder? The [first fixed-pose experiment](https://github.com/monstercameron/nept/blob/research/transport-controls/research/transport_controls/range-transfer.md) found 14.63% indirect error on props with simple addition and 6.73% with a fitted intercept and twelve coefficients. Its lighting profile predates the revised ceiling strips. It tested binary masks at one pose. Neither result answers the motion question.
+Can a stored bounce field keep the room stable during a dimmer sweep, a circuit failure and a moving occluder? The [first fixed-pose experiment](https://github.com/monstercameron/nept/blob/main/research/transport_controls/range-transfer.md) found 14.63% indirect error on props with simple addition and 6.73% with a fitted intercept and twelve coefficients. Its lighting profile predates the revised ceiling strips. It tested binary masks at one pose. Neither result answers the motion question.
 
 - **Storage.** For the measured 174,891 vertices, twelve 8-byte RGB half-float records with padding take 16,789,536 bytes. A constant lamp field brings the total to 18,188,664 bytes. Those are coefficient sizes. A hybrid renderer also needs visibility data, moving-object state and any correction buffers.
 - **Runtime.** The [revised tour](../demo/results/quality/relighting/fixture-1080.json) spent 3.06 of 17.32 mean GPU milliseconds on gather, exchange and estimate combined. The mixer would cover part of that work. Direct visibility, reflections and most pixel shading remain. Report complete frames and switch-frame outliers alongside any faster surface pass.
@@ -134,4 +134,4 @@ Can a stored bounce field keep the room stable during a dimmer sweep, a circuit 
 3. Test all twelve circuits off, then reset. Subtracting the lamp-only field should leave no ceiling bounce when every circuit is off. Keep practical lamps, flashlight, muzzle flash and transient effects independent. The current tour already removes one circuit at a time. A gameplay round could reuse that state machine.
 4. Advance to an interactive trial only if it improves visible switching quality without persistent ghost lighting. A fixed-room result alone cannot establish a gameplay speedup.
 
-[Follow the research branch](https://github.com/monstercameron/nept/tree/research/transport-controls/research/transport_controls).
+[Follow the research branch](https://github.com/monstercameron/nept/tree/main/research/transport_controls).

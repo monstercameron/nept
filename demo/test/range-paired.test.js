@@ -1,3 +1,4 @@
+import { analyticPreset } from '../src/range/presets.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -152,4 +153,14 @@ test('packed pilot covers every pixel once over eight phases and rejects shader 
         hits.add((2 * y + ((frame >> 1) & 1)) * 8 + 2 * cellX + (frame & 1));
       }
   assert.equal(hits.size, 64);
+});
+
+test('browser analytic preset keeps live shadow repair and classical cloth with inference disabled', () => {
+  const preset = analyticPreset();
+  assert.equal(preset.shadowCrossings, true);
+  assert.equal(preset.nedoIterations, 0);
+  assert.equal(preset.disableResolve, true);
+  assert.deepEqual(Object.keys(preset.controls).sort(), ['light', 'resolve', 'room', 'shadow']);
+  assert.equal(preset.traversal, undefined);
+  assert.equal(preset.coverageSamples, undefined);
 });

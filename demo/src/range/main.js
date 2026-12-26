@@ -5,6 +5,7 @@ import { RangeTour } from './tour.js';
 import { drawEffects } from './effects.js';
 import { createMonitor, FramePacer, advanceRange, shutterDegrees, targetHz } from './performance.js';
 import { createRangeAudio } from './audio.js';
+import { analyticPreset } from './presets.js';
 import markup from './range.html?raw';
 import './range.css';
 
@@ -469,6 +470,9 @@ async function boot() {
   game.onScore = (p, bull) => {
     points = (bull ? 'Bullseye  ' : '') + '+' + p;
   };
+  const analytic = options.get('preset') === 'analytic';
+  if (analytic) Object.assign(assets, analyticPreset());
+  $('preset').textContent = analytic ? 'Analytic' : 'NePT';
   assets.pacer = pacer;
   if (options.get('traversal') === 'original') assets.traversal = 'original';
   renderer = await createRangeRenderer(canvas, assets, fail);
@@ -482,6 +486,7 @@ async function boot() {
     get targetHz() {
       return pacer.unlocked ? null : targetHz;
     },
+    preset: analytic ? 'analytic' : 'learned',
     shutterDegrees,
     traversal: renderer.schedule.traversal,
     parity: renderer.parity,
