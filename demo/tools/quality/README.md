@@ -17,6 +17,8 @@ Use `$env:LAMP_WARMUP='240'` to reproduce the longer removal study. The original
 
 ## Does a moving prop leave a shadow trail?
 
+Run `node tools/quality/shadow-trail.mjs TAG 640 8` from the demo folder with a new tag. The script saves `trail.json` and matching reference, original and candidate crops under `.research/range-quality/TAG/`. Frames 0, 12, 24, 32 and 40 show the start, midpoint, end, eight frames later and sixteen frames later. A nonzero exit after saving the crops means at least one arm missed the quality threshold.
+
 The removal test exercises a visibility toggle. A sliding bottle stays visible the whole time, and the wood under its shadow has zero screen velocity. Test those pixels independently. Keep the camera fixed and move one rigid prop for 24 frames at 60 Hz. Hold the new pose for another 16 frames. Use a second bottle and a can to check transfer. Use the same ray phases and 96 warmup frames for every arm.
 
 Compare display luminance before motion blur against an 8 × 8 integration of the ceiling strip at each visible bench pixel, with display history disabled on the reference. This reference isolates the shadow and temporal filters. The rest of the lighting model is shared. Exclude foreground pixels and their immediate neighbors. Report newly lit and newly darkened wood separately where dense shadow attenuation changes by at least 0.08 in the last eight frames. Measure flicker on wood that stays lit or shaded throughout. Also measure the error eight and sixteen frames after the slide stops over the union of previously affected wood.
