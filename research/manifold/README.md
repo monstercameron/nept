@@ -1,6 +1,6 @@
 # Learned updates for specular light paths
 
-**Status, 2026-12-26.** The learned warm start and the learned curvature-aware step are slower than tuned Newton on every scene. For moving lights, reusing last frame's paths helps a lot and the network adds nothing. A residual-only optimizer in the style of NeDO converges from poor starts far more often than Newton on most scenes, but it has **not been timed yet**.
+**Status, 2026-12-26.** The learned warm start and the learned curvature-aware step are slower than tuned Newton on every scene. For moving lights, reusing last frame's paths helps a lot and the network adds nothing. A residual-only optimizer in the style of NeDO converges from poor starts far more often than Newton on most scenes. With a Newton finish it is still 1.7 to 7.7 times slower than tuned Newton on the three scenes timed.
 
 **Question.** A path that reflects or refracts at smooth surfaces must satisfy the law of reflection or Snell's law at every vertex. Newton's method finds such paths by sliding the vertices along the surfaces. Can a small network, shared by all vertices and trained only on the remaining error, replace those steps or give Newton a better start?
 
@@ -14,7 +14,7 @@ The unknowns are two surface coordinates per vertex. By Fermat's principle, the 
 | Classical | Newton, Newton with backtracking on `E`, and Levenberg-Marquardt. Constraint, iteration limit, step cap, start and screening are tuned per scene. |
 | Learned `seed`, `local` | One displacement before the classical solver, with and without residuals from eight nearby surface points. |
 | Learned `step` | Up to three learned displacements, then the classical solver. |
-| `grad` | [NeDO](https://arxiv.org/abs/2612.31513v2)-style control that sees residuals and history only. So far it is compared per iteration, not timed. |
+| `grad` | [NeDO](https://arxiv.org/abs/2612.31513v2)-style control that sees residuals and history only. It is compared per iteration on all scenes and timed on three. |
 
 Learned displacements that do not lower `E` are rejected. The strong classical start is the path through the smooth surfaces without ripples, plus random jitter. For moving lights it is last frame's path.
 
@@ -55,7 +55,7 @@ Time to an expected 90% of all known paths, on new surfaces of the training kind
 
 Times are per problem and frame. "With network" is reuse plus 8 fresh starts. Reuse alone falls to 10 to 43% recall by the last frame, because it never finds paths born at a caustic fold. On `pool`, 5.0% of tracked paths are lost per frame and the reference shows 4.6% disappearing, so tracking itself rarely fails. The reference counts only net changes per problem.
 
-### Residual-only optimizer: promising, not yet timed
+### Residual-only optimizer: robust, but too slow
 
 This control sees the current and previous residual and its previous step. It uses no curvature and no linear solve. Share of uniform random starts on a valid path:
 
@@ -70,11 +70,29 @@ This control sees the current and previous residual and its previous step. It us
 | lens | 91% / 93% | 1% / 81% |
 | slabs | 88% / 92% | 0% / 2% |
 
-This is not a win yet. The baseline here is capped Newton without backtracking from poor starts, not the tuned arm above. Every iteration needs a network call. It may also keep finding the same paths. A native version with a Newton finish is written, but **not compiled, tested or timed**.
+The baseline in this table is capped Newton without backtracking from poor starts, not the tuned arm. Timed natively with a Newton finish, the optimizer (width 64) loses to tuned Newton on both its best and its worst scenes. Times are to an expected 90% of known paths:
+
+| Scene, surfaces | Optimizer + Newton | Same start, no network | Tuned Newton | Tries needed, optimizer / tuned |
+|---|---:|---:|---:|---:|
+| mirror, new ripples | 9.3 µs | 6.9 µs | 5.6 µs | 11.9 / 7.0 |
+| mirror, hammered | 27.5 µs | 17.0 µs | 15.4 µs | 32.0 / 15.9 |
+| mirror, choppy | never | never | 98.1 µs | never / 95.4 |
+| pool, new ripples | 43.8 µs | 15.3 µs | 13.1 µs | 11.7 / 9.4 |
+| pool, hammered | 811 µs | 183 µs | 133 µs | 101.8 / 41.1 |
+| slabs, new ripples | 9.7 µs | 1.6 µs | 1.3 µs | 1.0 / 1.0 |
+| slabs, hammered | 9.9 µs | 2.1 µs | 1.5 µs | 1.0 / 1.0 |
+| slabs, choppy | 97.4 µs | 48.8 µs | 32.3 µs | 8.2 / 9.3 |
+
+- **Cost.** One call takes 1.5 µs on one vertex, 3.6 µs on three and 4.4 µs on four. A Newton iteration takes 0.11 to 0.28 µs.
+- **Its tuning avoids the network.** On all three scenes the fastest setting started near the smooth path and handed over to Newton at the earliest allowed point.
+- **A free network would not fix it here.** On mirror and pool it also needs more tries than tuned Newton. Only slabs with choppy surfaces needs slightly fewer.
+- **Random starts, estimated and not run.** The optimizer needs at least 16 calls there. That is about 25 µs for one try on mirror, more than tuned Newton needs in total on new ripples.
+
+**Still open.** A width-16 version was trained for 80 s but never timed. Whether the optimizer finds distinct paths from random starts was not measured, and five scenes were not timed.
 
 ### Noise and data
 
-In the second slot, two arms with identical settings agreed within 3%, except 12% on `frosted` with new ripples. In the first slot they differed by up to 1.42x. Reference paths come from random search and may be incomplete. Data and logs are in [results/slot1](results/slot1) and [results/slot2](results/slot2).
+In the second slot, two arms with identical settings agreed within 3%, except 12% on `frosted` with new ripples. In the first slot they differed by up to 1.42x. Reference paths come from random search and may be incomplete. Data and logs are in [results/slot1](results/slot1), [results/slot2](results/slot2) and [results/slot3](results/slot3).
 
 ## Rules fixed before the results
 
