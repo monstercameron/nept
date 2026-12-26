@@ -231,6 +231,10 @@ a,b,c = tanh(MLP(albedo and residual statistics))</code></pre>
 <p>At 1080p, the average display error after 24 frames fell from 1.47 to 1.13 levels out of 255 over ten light configurations at a fixed pose. Frame-to-frame variation increased slightly. This improvement came from how the shader reuses samples. The neural weights stayed the same.</p>
 <p>We also adjusted how the strips distribute light directly beneath them. In four short native runs with a moving camera, the original shader averaged 52.1 FPS and the revised lighting averaged 51.0 FPS. The runs varied too much to claim a speed gain. The <a href="https://github.com/monstercameron/nept/blob/main/research/TRANSPORT.md">light transport report</a> includes matched images, timings, the shadow test and five follow-up studies. Press U in the range to toggle the default 30 Hz cap.</p>
 
+<h3 id="mover-bounce">Can a moving prop pick up bounced light immediately?</h3>
+<p>A bottle can move between updates to its cached lighting. We are testing whether a small network trained on path-traced light in the empty range can predict the ceiling bounce at its new position. A regular grid of stored light samples can answer the same question. Both methods can miss light blocked by a nearby crate.</p>
+<p>The <a href="https://github.com/monstercameron/nept/blob/main/research/MOVER_BOUNCE.md">moving prop study</a> compares the first four frames after a move or light switch and sets a budget of 0.2 ms of extra GPU time per frame at 1080p. The playable range still uses the live solver. There is no measured speedup for this proposal yet.</p>
+
 <h3>Earlier performance measurements</h3>
 <p>An early optimization pass cut the range&rsquo;s median GPU span at 1080p from 15.34 to 5.44 ms, mainly through better ray traversal and scheduling. The renderer has since gained a second sample plane, a learned resolve, denser lighting, cloth, the flashlight and individually switched lights. The following measurements predate the current 30 Hz presentation cap, cached diffuse links, moving-light bounce and lens effects.</p>
 <table>

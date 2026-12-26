@@ -1,0 +1,78 @@
+# Range 20 · Taught bounce light for moving props
+
+26 December 2026 · [Research index](README.md) · [Live transport results](TRANSPORT.md)
+
+**Status at registration.** Offline teacher and validation work is assigned to a dedicated researcher. The playable renderer is unchanged. No comparison with the live WebGPU solver has run for this study.
+
+**Question.** Can a moving bottle, crate or hanging disc pick up the right ceiling bounce on the first frame at its new position? Train a small network offline with a path tracer. Evaluate the network at a world position and normal, then sum the RGB responses for the live ceiling circuits. A regular grid can store the same information. The experiment has to decide whether either method earns its cost.
+
+**What this buys in principle.** A stored field can answer a new query immediately. The current [gather schedule](../demo/src/range/schedule.js) normally refreshes kinds 14–22 every three frames and loose props every twelve, with exceptions for startup and changes. A stored field also has a hard limit. Identical positions, normals and switches produce identical predictions whether or not a nearby crate blocks incoming light. Measure that failure separately from training error.
+
+## Decision recorded before testing
+
+| Check | Requirement |
+| --- | --- |
+| First four frames after a move or switch | Reduce mover error by at least one third relative to the live solver. Report moves and switches separately. |
+| Paired 1920 × 1080 tour | Add at most 0.2 ms to whole-frame GPU time. Report median and p95, including all supporting work. |
+| Simple alternatives | Beat the probe grid on error or time and compare with spending the same time on more mover rays. A tie favors the grid. |
+| Correctness | Exactly zero ceiling response with all twelve circuits off. Preserve other light sources and check for leaks and flicker. |
+
+The primary comparison uses linear RGB before tone mapping, on matching visible mover vertices against a dense solve of the same pose. For each event, take the square root of summed squared RGB differences divided by summed squared reference RGB across frames 1–4. Report per-event values and equal-weight means by event family. Score a fully dark reference in absolute units separately. Also report the median per-vertex relative error, the number of dark samples excluded from that ratio, and matched image crops. Keep the same reference and scoring mask across methods.
+
+Drop the network if the grid matches it or extra rays give an equally good result at the same cost. The grid must clear the quality, cost and correctness checks in its own right. Otherwise keep the current solver. Record changes to this protocol before collecting the corresponding data.
+
+## Evidence supplied with the proposal
+
+These are reported results from a separate CPU path tracer using the static export. The original scripts and weights were unavailable at registration. The numbers are context for designing the test. They have no bearing on measured WebGPU frame time yet.
+
+Each column used 2,000 unseen points and an 8,192-path reference. Cells give reported RMS / median error in percent.
+
+| Method | Air, all on | Air, one on | Surface, all on | Surface, one on |
+| --- | ---: | ---: | ---: | ---: |
+| 48,000 stored points of matching type | 16.6 / 9.2 | 24.3 / 18.9 | 18.4 / 8.0 | 25.9 / 17.8 |
+| Surface training only | 44.1 / 31.9 | 56.1 / 76.1 | 19.4 / 9.8 | 26.9 / 37.1 |
+| Surface and air training | 17.8 / 9.3 | 25.1 / 38.1 | 19.4 / 9.3 | 26.4 / 33.9 |
+| Mixed training with dim-circuit loss | 17.9 / 7.8 | 26.0 / 20.7 | 22.5 / 8.7 | 29.6 / 20.9 |
+
+Surface-only training failed in open space. The dim-circuit loss improved typical one-light error but increased surface RMS. The two half-references reportedly differed by 7.1% RMS for all-on air samples. Under independent, equal-variance noise this suggests roughly 3.55% RMS for the full reference. Recheck with independent seeds. One room and one training seed cannot establish generalization.
+
+## First test the teacher
+
+1. Use the static room with representative surface and air samples. Match [lighting constants](../demo/src/range/lighting.wgsl) and [transport](../demo/src/range/transport.wgsl) at the tested revision. Include the installed panels and describe how deforming cloth is excluded from static training. Use the actual strip spectrum, angular lobe, distance fade, shadow test and softened cosine term. The ordinary primary strip uses stratified samples along its length. Secondary strips use their centers.
+2. Start with strip power 14.88 throughout. Measure the difference introduced by the upward-facing receiver path, which uses key power 13.122195 for the primary fixture. Its selection can change with the circuit mask. Measure the effect of separately restoring the direct cap of 12 and link cap of 2. Both influence how closely a sum of single-circuit answers can match the live solver.
+3. Multiply by diffuse gain 0.462416 once per bounce, including the first. Check normalization explicitly. The live `exchange` accumulates **two** cosine-weighted links per pair and divides by the **pair count**. A path tracer averaging individual paths may therefore differ by a factor of two at one bounce. Compare a constant-radiance case and a one-bounce capture before tuning scale or adding deeper paths.
+4. At identical mover positions, compare the settled live field, offline teacher and trained prediction. Use at least three separate single-circuit states plus all twelve on. Separate static-scene mismatch, errors from omitted props and network approximation error. If typical all-on error exceeds about 15%, diagnose it before implementing runtime inference.
+
+The proposed data split uses 24,000 points at 1,024 paths for each of seeds 31 and 32 on surfaces and 33 and 34 in air. Reserve seeds 41 and 42 for independent 2,000-point surface and air sets at 8,192 paths. Each record has 84 floats covering position, normal and two independent halves of 13 RGB channels. Exclude channel 12 for practical lights. Train for a fixed number of steps and publish the settings and seeds. Keep generated arrays and checkpoints out of Git.
+
+## Candidate and rivals
+
+For world position `p`, clamp to the training box with corners (−7.3, −1.2, −2.4) and (7.3, 2.55, 29.6) metres. Count clamped samples separately. Let `q = (p − (0, 0.745, 13.6)) / 4`. Concatenate `q/4`, the XYZ sine then cosine of `q × k × π/2` for k = 1, 2, 4, 8, 16, and the unit world normal. Use three 64-wide SiLU layers and 36 softplus outputs times the export scale.
+
+- **Per vertex.** The 36 → 64 → 64 → 64 → 36 network has 13,028 parameters including biases, about 25.4 KiB in FP16. The original estimate of 18,403 vertices implies 235.6 million multiply-accumulates per update. Recount eligible vertices after mesh preparation. Measure real dispatch cost.
+- **Per object.** Evaluate six signed axis directions at the center and blend by the world normal. Try multiple centers on large objects. Compare against the same six-direction interpolation on the grid.
+- **Grid.** Bake the same teacher onto 32 × 8 × 64 probes with six directions and twelve circuits. At eight bytes per RGB record this is 9 MiB. Report interpolation, boundary behavior and memory bandwidth.
+- **Live controls.** Include the unchanged solver and a version spending the candidate's extra milliseconds on mover rays. Charge updates, lookups, interpolation, history maintenance and any remaining rays.
+
+Circuit `k` uses row `k >> 1`, x = −3.1 for even and +3.1 for odd. Include it when bit `k` of the disabled mask is clear. An empty sum must be exactly zero. Export each layer in output-major order followed by its biases. The supplied design describes twelve numerical fixtures. Generate matching fixtures with the new weights and reject the optional WGSL path if any relative error exceeds 0.001. Keep the evaluator separate from [the small ReLU emitter](../demo/src/network.js).
+
+## Integration boundaries
+
+- Keep walls, benches, floor, gun, direct light, shadow rays and reflections on their current paths. Only replace the ceiling contribution to diffuse bounce at eligible movers. Keep the feature disabled by default. Defer gun, smoke and online training.
+- Rigid vertices use valid object IDs above 1 and the current object transform. Ignore hidden objects and padding. [Banners](../demo/src/range/banner-mesh.js) share the shell group and need an explicit deformed vertex range. [Transient debris](../demo/src/range/transients.js) uses separate effect records. Report coverage by type. A rigid-only test cannot stand in for either.
+- The live `linkedEnergy` includes practical lamps and prior indirect light. Replacing the entire `newIndirect` value would lose lamp bounce. The next frame also reads that value when a static surface links to a mover. Isolate the receiver's ceiling term, test static feedback and preserve lamp paths. A matched lights-off reference helps diagnose contamination. Caps make subtracting two solves an imperfect decomposition.
+- A single writer between `exchange` and `estimate` should handle the candidate path. [Renderer bindings](../demo/src/range/renderer.js) must fit adapter limits. The link rays originate in `gather`. Skipping only `exchange` saves no tracing. Verify the dispatch and count residual rays before describing the ceiling lookup as ray-free.
+
+## Paired scenes
+
+Use the same camera, clock, seed, rigid poses and circuit masks. Alternate order between arms. Keep tuning clips separate from final clips.
+
+| Scene | Record |
+| --- | --- |
+| Crate displaced 2.8 m | Frames 1–4, 12 and settled, plus the floor at the old position |
+| Bottle or disc in flight | Dense per-pose reference, frame-to-frame change error and flicker |
+| Cut one circuit, then all twelve | First-frame response, four-frame recovery, exact ceiling zero and surviving lamps |
+| Prop enclosed or against a wall | Worst light leak and matched local crops |
+| Full uncapped 60-second 1080p tour | Paired whole-frame GPU median and p95, per-pass costs and visible regressions |
+
+This is an application of established radiance caching and precomputed light transport. See [Müller et al., Real-time Neural Radiance Caching for Path Tracing (2021)](https://doi.org/10.1145/3450626.3459812) and [Sloan, Kautz and Snyder, Precomputed Radiance Transfer (2002)](https://doi.org/10.1145/566570.566612). The specific question here is whether an offline, scene-specific field improves short-lived lighting errors on moving receivers at a practical GPU cost.

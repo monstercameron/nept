@@ -1,5 +1,7 @@
 # Light transport experiments · 26 December 2026
 
+[Taught bounce for moving props](MOVER_BOUNCE.md) asks whether a field trained offline can relight a moving crate or bottle sooner than the live cache. The comparison includes a regular probe grid.
+
 [Moving surface samples](SLIDING.md) tests whether a connected grid can follow shadow edges better than adaptive insertion under the same lighting budget.
 
 **What changed in the playable range?** The renderer now remembers which ceiling fixture lit each sampled surface. If another light switches, the surface keeps useful samples. When the primary light changes, four rays sample the new strip before the shader resumes its usual two rays per visit. Previously, a new measurement inherited the age of the geometric ray cache, which could leave a hanging target too dark for many frames.
