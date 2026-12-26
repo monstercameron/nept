@@ -2,11 +2,26 @@
 
 26 December 2026 · Smoke solver measurements and research plan · [Measured shoothouse results](TRANSPORT.md)
 
-A learned update earns a place only when the complete method reaches comparable image quality sooner on unseen inputs. Count setup, network evaluation, neighborhood construction, reconstruction and fallback work. Separate CPU and GPU results. The smoke study has measurements for classical solvers. The results do not establish a neural advantage or a change in game frame rate.
+A learned update earns a place only when the complete method reaches comparable image quality sooner on unseen inputs. Count setup, network evaluation, neighborhood construction, reconstruction and fallback work. Separate CPU and GPU results. In the smoke study a simple adjustment to previous lighting beat the learned start. We have no measurement of a change in game frame rate.
 
 **What transfers from cloth?** [Zhou et al., Neural Deformable Optimizer](https://arxiv.org/abs/2612.31513) report a roughly 100-fold lower cloth solver residual than VBD at the same wall time. The test here borrows their idea of a shared update with short history. The cloth result measures a particular residual. It gives no numerical prediction for frame rate or image error in a lighting solver.
 
 ## 1. Multiple scattering inside moving smoke
+
+### Final comparison across six clips
+
+**Keep source scaling.** We chose the fastest fixed solver schedule for each starting strategy that stayed below the target across all 90 moving frames. Each cell of the table gives the mean of six clip medians in milliseconds, followed by the largest clip p95. All rows come from the [same GPU run](https://github.com/monstercameron/nept/blob/cb13a38303cba42988b4c426a63d0afc3a93eaaf/research/volume_fld/results/solve.json). Schedules were chosen retrospectively. The measured time covers solving, including the learned check, and excludes direct lighting and drawing.
+
+| Start and solver | Under 5% error, mean / worst p95 | Under 1% error, mean / worst p95 |
+| --- | ---: | ---: |
+| Cold, nonlinear multigrid | 13.29 / 22.08 | 17.50 / 41.17 |
+| Previous, frozen-coefficient multigrid | 5.74 / 13.88 | 11.60 / 21.13 |
+| Learned, frozen-coefficient multigrid | 6.27 / 16.00 | 7.98 / 19.13 |
+| Scaled previous, red-black relaxation | **2.44 / 4.57** | **3.63 / 7.12** |
+
+At a fixed 32 red-black sweeps, the learned start cut error on the flash cutoff frame from 37.4% to 25.0%. It took two more frames to stay under 5%. Source scaling reached 4.24% immediately. The 513-parameter network helped over plain history on that frame but fell short of the simple correction.
+
+**Image quality has a separate limit.** The [full study](https://github.com/monstercameron/nept/tree/cb13a38303cba42988b4c426a63d0afc3a93eaaf/research/volume_fld) reports 8–23% image error against path tracing even after convergence, including reference noise. The grid targets above measure error against the diffusion solution. Solving it to 1% does not guarantee an image within 1% of path tracing.
 
 ### What happens when a flash cuts out?
 
@@ -59,7 +74,7 @@ The nonlinear method can reach a loose tolerance even when it stalls at a tighte
 2. Among passing schedules, compare the mean of the six median solve times, giving every clip equal weight. Also report the largest clip p95 and the frame with the worst error. A failed schedule cannot win on time.
 3. This comparison still selects a schedule after seeing results. A deployment test would freeze the schedule and replay new trajectories. Report image error against path tracing separately.
 
-The [comparison script](smoke_budget.py) and [unit tests](test_smoke_budget.py) await validation at this checkpoint. From the research folder, run `python -m unittest test_smoke_budget` and `python smoke_budget.py path/to/solve_baseline.json` using the linked held-out measurements. Supply the full study’s `solve.json` for a comparison that includes learning. Keep all methods in a comparison from the same run. The flash recovery count is zero when frame 8 and every later frame stay below 5%. A return above the threshold restarts the count.
+All six [comparison tests](test_smoke_budget.py) passed. From the research folder, run `python -m unittest test_smoke_budget` and `python smoke_budget.py path/to/solve.json` using the final run above. The [comparison script](smoke_budget.py) also accepts the earlier classical-only data. Keep all methods in a comparison from the same run. The flash recovery count is zero when frame 8 and every later frame stay below 5%. A return above the threshold restarts the count.
 
 **Why start here.** The range already computes [ceiling light shafts and distance haze](../demo/src/range/range.wgsl). Its [smoke shader](../demo/src/range/transients.wgsl) samples the irradiance buffer behind the particle and adds local transient lights at the particle center. This can make a smoke puff change color when the camera moves past a bright surface. A world-space volume could reduce that dependency and carry light into the interior of a plume. Test that prediction by changing only the background behind a fixed plume.
 
@@ -76,7 +91,9 @@ The [comparison script](smoke_budget.py) and [unit tests](test_smoke_budget.py) 
 
 The current [particle shader](../demo/src/range/transients.wgsl) multiplies smoke color by the lighting behind each fragment and adds transient illumination. To isolate that dependency, freeze the camera, puff age, seed, geometry, depth and light sources. Substitute two different colors **only in the background irradiance texture**. Compare the smoke pass’s premultiplied RGB and alpha before compositing. Comparing complete frames would also measure the background showing through transparent smoke. Repeat with a moving light and a fixed background to verify that removing the dependency preserves genuine lighting changes.
 
-The [isolated shader probe](../demo/tools/quality/smoke-light.mjs) renders a 64 × 64 smoke puff with the production noise, density and lighting functions. It changes the background irradiance from red to blue, then separately turns on a local light. It checks identical opacity and measures RMS change in linear premultiplied RGB over covered pixels. Run `node demo/tools/quality/smoke-light.mjs` from the repository root. Add `--strict` to require background independence. The probe awaits validation and does not measure the complete range or the diffusion solver.
+The [isolated shader probe](../demo/tools/quality/smoke-light.mjs) renders a 64 × 64 smoke puff with the production noise, density and lighting functions. It changes the background irradiance from red to blue, then separately turns on a local light. Over 2,200 covered pixels, the background change produced **0.0450 RMS** in linear premultiplied RGB. The local light produced **0.0544 RMS**. Opacity was identical. The background can tint a stationary puff before blending. These are controlled inputs, so the magnitude in gameplay remains an open question.
+
+Run `node demo/tools/quality/smoke-light.mjs` from the repository root. Add `--strict` to require background independence. The current shader exceeds that threshold. The probe isolates the gas shader and excludes the full scene and the diffusion solver.
 
 For a small puff, a cheaper comparison is [six-way lighting](https://unity.com/blog/engine-platform/realistic-smoke-with-6-way-lighting-in-vfx-graph). Each puff stores its appearance when lit from six directions. At runtime, combine those responses using the actual light direction. [Li et al. (2026), pp. 6 and 8](https://arxiv.org/pdf/2604.03748#page=6) predict the maps from a camera-dependent volume pass. At 512 × 512 they report 2 ms to build the guide, 1.2 ms for inference, under 0.3 ms to draw, and an additional 0.8 ms for object shadows. They time fluid simulation separately and describe failures on unfamiliar shadows. Their single-bounce training setup and approximate external shadows make this a visual baseline. Compare moving occluders and changing light directions against a multiple-scattering reference before inferring transport accuracy.
 
