@@ -1,4 +1,5 @@
 import { advanceRange } from '../../src/range/performance.js';
+import { createHash } from 'node:crypto';
 import { tourProfile } from './tour-profile.mjs';
 // Drive the actual one-minute game with a fixed clock. No substitute camera,
 // scripted damage or prerendered frames. Native captures exclude the DOM HUD.
@@ -25,6 +26,16 @@ let timer,
   renderer,
   device,
   read;
+// Change only the transport kernel and keep all other game and camera code fixed.
+const transportFile = process.env.TOUR_TRANSPORT;
+const trial = transportFile && readFileSync(transportFile, 'utf8');
+if (transportFile && !trial) throw Error('Empty trial transport shader');
+function replaceTransport(code) {
+  const original = readFileSync(new URL('./transport.wgsl', pathToFileURL(source)), 'utf8');
+  const pos = code.indexOf(original);
+  if (pos === -1 || code.indexOf(original, pos + 1) !== -1) throw Error('Expected one transport shader');
+  return code.replace(original, () => trial);
+}
 const file = (k) => readFileSync('public/range/' + k);
 if (width) {
   process.env.RANGE_CLOTH = '1';
@@ -35,6 +46,7 @@ if (width) {
     height,
     {
       articulated: true,
+      transformShader: trial ? replaceTransport : undefined,
       pacer: { unlocked: process.env.TOUR_MAX === '1' },
       motionBlur: process.env.TOUR_BLUR !== '0',
       profile: process.env.TOUR_PROFILE
@@ -157,6 +169,7 @@ const hits = shots.map(({ cue, id, hit }) => ({
 }));
 const summary = {
   tag,
+  transportSHA256: trial ? createHash('sha256').update(trial).digest('hex') : undefined,
   rate: +rate,
   unlocked: process.env.TOUR_MAX === '1',
   motionBlur: process.env.TOUR_BLUR !== '0',

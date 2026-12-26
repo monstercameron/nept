@@ -52,6 +52,21 @@ The [earlier run](../demo/results/quality/tour/max-1080.json) finished in 43.52 
 
 To reproduce from the demo directory, set `TOUR_MAX=1` and `TOUR_PROFILE=1`, then run `node tools/quality/tour.mjs fixture-1080 60 1920`. For the interactive version press U to toggle the frame cap.
 
+### Paired moving comparison
+
+The revised lighting did not raise throughput. Two short runs of each shader averaged **52.1 FPS with the original shader and 51.0 FPS with revised lighting**. The difference in elapsed time was about 2.3%, smaller than the difference between the two original runs. This small test cannot explain the much larger swing between the full tours.
+
+| Run order | Elapsed seconds | Mean GPU frame | GPU p95 |
+| --- | ---: | ---: | ---: |
+| Original 1 | 9.04 | 14.60 ms | 22.15 ms |
+| Revised 1 | 9.47 | 15.44 ms | 22.09 ms |
+| Revised 2 | 9.41 | 15.39 ms | 23.79 ms |
+| Original 2 | 9.41 | 15.63 ms | 22.61 ms |
+
+[Paired measurements and shader hashes](../demo/results/quality/relighting/paired-motion.json). Each run rendered the first eight seconds of the same tour, including three hits and two light switches. The 481 timestamps, light masks, switch flags, flashlight states and muzzle flash values matched across runs. The GPU summaries exclude the first 30 frames. Wall throughput uses all frames. The later blackout and cloth encounters are outside this short comparison.
+
+To reproduce, export the original shader with `git show 00a7632:demo/src/range/transport.wgsl` from the repository root. Use the revised file from ca709bd. Set `TOUR_TRANSPORT` to the absolute path of each shader in the order above with `TOUR_MAX=1` and `TOUR_PROFILE=1`. From the demo directory, run `node tools/quality/tour.mjs TAG 60 1920 0 8` with a new tag each time.
+
 ## Research branches
 
 Each report links to its own experiments. The timings below come from different workloads and should only be compared within each study.

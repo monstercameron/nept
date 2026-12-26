@@ -1,0 +1,222 @@
+{
+  "a1": {
+    "summary": {
+      "tag": "ab-motion-a1",
+      "transportSHA256": "5e305cc1b33b97384d391ded1f4bcc46b4d40a3a9f7acabe3c41664510076637",
+      "rate": 60,
+      "unlocked": true,
+      "motionBlur": true,
+      "width": 1920,
+      "height": 1080,
+      "drawn": 481,
+      "clothSteps": 481,
+      "laps": 0,
+      "seconds": 9.0415251,
+      "maxTurn": 2.7170234481403854,
+      "maxTurnAt": 3.433333333333333,
+      "wall": 0.5560575165376853,
+      "clothShots": 0,
+      "fired": 3,
+      "onTarget": 3,
+      "misses": []
+    },
+    "stats": {
+      "frames": 451,
+      "total": {
+        "mean": 14.6038,
+        "median": 13.828096,
+        "p95": 22.151168
+      },
+      "gather": {
+        "mean": 2.6361,
+        "median": 2.555904,
+        "p95": 3.080192
+      },
+      "exchange": {
+        "mean": 0.1424,
+        "median": 0.131072,
+        "p95": 0.196608
+      },
+      "estimate": {
+        "mean": 0.1815,
+        "median": 0.131072,
+        "p95": 0.393216
+      },
+      "geometry": {
+        "mean": 3.686,
+        "median": 3.145728,
+        "p95": 7.340032
+      },
+      "overBudgetPct": 37.47
+    },
+    "switches": [
+      3.6999999999999997,
+      7.683333333333334
+    ]
+  },
+  "b1": {
+    "summary": {
+      "tag": "ab-motion-b1",
+      "transportSHA256": "bdc2c2411265b928da6c43096d139b4c527ca591123a020f4f9a485f1e1c0427",
+      "rate": 60,
+      "unlocked": true,
+      "motionBlur": true,
+      "width": 1920,
+      "height": 1080,
+      "drawn": 481,
+      "clothSteps": 481,
+      "laps": 0,
+      "seconds": 9.4651674,
+      "maxTurn": 2.7170234481403854,
+      "maxTurnAt": 3.433333333333333,
+      "wall": 0.5560575165376853,
+      "clothShots": 0,
+      "fired": 3,
+      "onTarget": 3,
+      "misses": []
+    },
+    "stats": {
+      "frames": 451,
+      "total": {
+        "mean": 15.4395,
+        "median": 15.532032,
+        "p95": 22.085632
+      },
+      "gather": {
+        "mean": 3.0731,
+        "median": 2.752512,
+        "p95": 4.063232
+      },
+      "exchange": {
+        "mean": 0.1385,
+        "median": 0.131072,
+        "p95": 0.196608
+      },
+      "estimate": {
+        "mean": 0.2172,
+        "median": 0.131072,
+        "p95": 0.524288
+      },
+      "geometry": {
+        "mean": 4.1676,
+        "median": 4.194304,
+        "p95": 6.88128
+      },
+      "overBudgetPct": 39.91
+    },
+    "switches": [
+      3.6999999999999997,
+      7.683333333333334
+    ]
+  },
+  "b2": {
+    "summary": {
+      "tag": "ab-motion-b2",
+      "transportSHA256": "bdc2c2411265b928da6c43096d139b4c527ca591123a020f4f9a485f1e1c0427",
+      "rate": 60,
+      "unlocked": true,
+      "motionBlur": true,
+      "width": 1920,
+      "height": 1080,
+      "drawn": 481,
+      "clothSteps": 481,
+      "laps": 0,
+      "seconds": 9.409925600000001,
+      "maxTurn": 2.7170234481403854,
+      "maxTurnAt": 3.433333333333333,
+      "wall": 0.5560575165376853,
+      "clothShots": 0,
+      "fired": 3,
+      "onTarget": 3,
+      "misses": []
+    },
+    "stats": {
+      "frames": 451,
+      "total": {
+        "mean": 15.3864,
+        "median": 14.483456,
+        "p95": 23.789568
+      },
+      "gather": {
+        "mean": 3.7537,
+        "median": 2.883584,
+        "p95": 9.895936
+      },
+      "exchange": {
+        "mean": 0.1241,
+        "median": 0.131072,
+        "p95": 0.196608
+      },
+      "estimate": {
+        "mean": 0.2664,
+        "median": 0.196608,
+        "p95": 0.589824
+      },
+      "geometry": {
+        "mean": 3.9147,
+        "median": 3.866624,
+        "p95": 5.505024
+      },
+      "overBudgetPct": 30.82
+    },
+    "switches": [
+      3.6999999999999997,
+      7.683333333333334
+    ]
+  },
+  "a2": {
+    "summary": {
+      "tag": "ab-motion-a2",
+      "transportSHA256": "5e305cc1b33b97384d391ded1f4bcc46b4d40a3a9f7acabe3c41664510076637",
+      "rate": 60,
+      "unlocked": true,
+      "motionBlur": true,
+      "width": 1920,
+      "height": 1080,
+      "drawn": 481,
+      "clothSteps": 481,
+      "laps": 0,
+      "seconds": 9.408856100000001,
+      "maxTurn": 2.7170234481403854,
+      "maxTurnAt": 3.433333333333333,
+      "wall": 0.5560575165376853,
+      "clothShots": 0,
+      "fired": 3,
+      "onTarget": 3,
+      "misses": []
+    },
+    "stats": {
+      "frames": 451,
+      "total": {
+        "mean": 15.6252,
+        "median": 14.41792,
+        "p95": 22.60992
+      },
+      "gather": {
+        "mean": 3.5235,
+        "median": 2.883584,
+        "p95": 8.192
+      },
+      "exchange": {
+        "mean": 0.1226,
+        "median": 0.131072,
+        "p95": 0.196608
+      },
+      "estimate": {
+        "mean": 0.2527,
+        "median": 0.196608,
+        "p95": 0.524288
+      },
+      "geometry": {
+        "mean": 4.0921,
+        "median": 4.128768,
+        "p95": 5.505024
+      },
+      "overBudgetPct": 27.94
+    },
+    "switches": [
+      3.6999999999999997,
+      7.683333333333334
+    ]
+  }
+}
