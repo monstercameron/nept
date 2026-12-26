@@ -101,3 +101,28 @@ Low-Frequency Lighting Environments](https://doi.org/10.1145/566570.566612)
 (2005), already compressed the indirect component separately for local lights.
 They used clustered PCA and unstructured light clouds. Here pair interactions
 approximate departures from linearity in the particular light estimators.
+
+## Reference reuse and direct lighting
+
+Set `TRANSFER_REUSE=1` for a stationary capture. This caches deterministic
+fixture and lamp terms in the observation slope while all six diffuse
+directions change on every visit. A mask change restarts the field.
+Two groups of eight visits may be in the same ordered GPU queue.
+The final readback completes before the next mask. Leave the variable
+unset for the ordinary reference. Compare one split with the same seed,
+geometry, poses, masks and visit count before substituting references.
+
+```sh
+TRANSFER_REUSE=1 node tools/quality/transfer-capture.mjs bank-fast holdout 192
+python tools/quality/transfer_compare.py bank-study bank-fast holdout
+TRANSFER_DIRECT=1 node tools/quality/transfer-bench.mjs bank-study 1920 24 2
+python tools/quality/transfer_score.py bank-study direct-1920-24-2
+```
+
+The direct experiment uses live ray links for every variant. It needs
+the dense fields and metadata from the first experiment. The fitted
+coefficients stay unused. The age variant separates the primary light
+sample count from the geometric history. Strata also takes four samples
+on a switch and two on ordinary visits. The [results](../../../research/transport_controls/direct-history.json)
+include the largest error in mask 2118 at each snapshot in addition to
+the overall worst square.
