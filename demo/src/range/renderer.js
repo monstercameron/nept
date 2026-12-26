@@ -61,7 +61,7 @@ export async function loadRange() {
   return { data, mesh, poses, images, nedo, articulated: true, motionBlur: true };
 }
 
-export async function createRangeRenderer(canvas, assets, fail) {
+async function openDevice(assets, fail) {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw Error('Shoothouse needs WebGPU. Enable graphics acceleration and reload.');
   const device = await adapter.requestDevice({ requiredFeatures: assets.profile ? ['timestamp-query'] : [] });
@@ -69,6 +69,73 @@ export async function createRangeRenderer(canvas, assets, fail) {
   device.lost.then((e) => {
     if (e.reason !== 'destroyed') fail('WebGPU device lost. Reload to reconnect.');
   });
+  return device;
+}
+
+function uploadMaps(device, images, linear) {
+  const maps = images.map((image, i) => {
+    const size = [image.width, image.height];
+    const t = device.createTexture({
+      size,
+      format: i === 1 || i === 2 ? 'rgba8unorm' : 'rgba8unorm-srgb',
+      mipLevelCount: 6,
+      usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    if (image.data)
+      device.queue.writeTexture({ texture: t }, image.data, { bytesPerRow: image.width * 4 }, size);
+    else {
+      device.queue.copyExternalImageToTexture({ source: image }, { texture: t }, size);
+      image.close();
+    }
+    return t;
+  });
+  const mipModule = device.createShaderModule({
+    code: `
+    @group(0) @binding(0) var s:sampler;
+    @group(0) @binding(1) var image:texture_2d<f32>;
+    @vertex fn v(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+      return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);
+    }
+    @fragment fn frag(@builtin(position) p:vec4f)->@location(0) vec4f{
+      return textureSample(image,s,p.xy*2./vec2f(textureDimensions(image)));
+    }`,
+  });
+  const encoder = device.createCommandEncoder();
+  for (const t of maps) {
+    const pipe = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: mipModule, entryPoint: 'v' },
+      fragment: { module: mipModule, entryPoint: 'frag', targets: [{ format: t.format }] },
+    });
+    const level = (baseMipLevel) => t.createView({ baseMipLevel, mipLevelCount: 1 });
+    for (let i = 1; i < 6; i++) {
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{ view: level(i), loadOp: 'clear', storeOp: 'store' }],
+      });
+      pass.setPipeline(pipe);
+      pass.setBindGroup(
+        0,
+        device.createBindGroup({
+          layout: pipe.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: linear },
+            { binding: 1, resource: level(i - 1) },
+          ],
+        }),
+      );
+      pass.draw(3);
+      pass.end();
+    }
+  }
+  device.queue.submit([encoder.finish()]);
+  return maps;
+}
+
+export async function createRangeRenderer(canvas, assets, fail) {
+  // Native pairs can share immutable material textures. Each renderer still
+  // owns its cloth, links, framebuffer, timestamps and temporal histories.
+  const atlas = assets.sharedAtlas;
+  const device = atlas?.device ?? (await openDevice(assets, fail));
   const context = canvas.getContext('webgpu'),
     format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque' });
@@ -196,61 +263,8 @@ export async function createRangeRenderer(canvas, assets, fail) {
         GPUTextureUsage.RENDER_ATTACHMENT |
         (assets.capture ? GPUTextureUsage.COPY_SRC : 0),
     });
-  const maps = images.map((image, i) => {
-    const size = [image.width, image.height];
-    const t = device.createTexture({
-      size,
-      format: i === 1 || i === 2 ? 'rgba8unorm' : 'rgba8unorm-srgb',
-      mipLevelCount: 6,
-      usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-    });
-    if (image.data)
-      device.queue.writeTexture({ texture: t }, image.data, { bytesPerRow: image.width * 4 }, size);
-    else {
-      device.queue.copyExternalImageToTexture({ source: image }, { texture: t }, size);
-      image.close();
-    }
-    return t;
-  });
-  const mipModule = device.createShaderModule({
-    code: `
-    @group(0) @binding(0) var s:sampler;
-    @group(0) @binding(1) var image:texture_2d<f32>;
-    @vertex fn v(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
-      return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);
-    }
-    @fragment fn frag(@builtin(position) p:vec4f)->@location(0) vec4f{
-      return textureSample(image,s,p.xy*2./vec2f(textureDimensions(image)));
-    }`,
-  });
-  const encoder = device.createCommandEncoder();
-  for (const t of maps) {
-    const pipe = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: mipModule, entryPoint: 'v' },
-      fragment: { module: mipModule, entryPoint: 'frag', targets: [{ format: t.format }] },
-    });
-    const level = (baseMipLevel) => t.createView({ baseMipLevel, mipLevelCount: 1 });
-    for (let i = 1; i < 6; i++) {
-      const pass = encoder.beginRenderPass({
-        colorAttachments: [{ view: level(i), loadOp: 'clear', storeOp: 'store' }],
-      });
-      pass.setPipeline(pipe);
-      pass.setBindGroup(
-        0,
-        device.createBindGroup({
-          layout: pipe.getBindGroupLayout(0),
-          entries: [
-            { binding: 0, resource: linear },
-            { binding: 1, resource: level(i - 1) },
-          ],
-        }),
-      );
-      pass.draw(3);
-      pass.end();
-    }
-  }
-  device.queue.submit([encoder.finish()]);
+  const maps = atlas?.maps ?? uploadMaps(device, images, linear);
+  if (atlas && !atlas.maps) Object.assign(atlas, { device, maps });
   const buffers = [
     {
       arrayStride: 48,

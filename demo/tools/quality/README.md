@@ -139,6 +139,8 @@ The outage test holds poses still and measures the switch and recovery against s
 
 The native `paired.mjs` traversal modes use both learned renderers, identical NeDO cloth events and the same Jolt trajectory. They turn on the unlocked 180° shutter. Each 60-frame block replays twice with alternating order. The `learned` arm is the original schedule. These trials leave the game unchanged.
 
+Traversal pairs share one WebGPU device and one read-only set of full-resolution material textures by default. Every mutable buffer, simulation and render target remains separate. Set `PAIR_SEPARATE=1` to use independent devices and textures. The report records this choice as `sharedAtlas`. Keep it consistent between runs.
+
 | Control argument | Change |
 | --- | --- |
 | `repeat` | Same renderer twice to measure noise |

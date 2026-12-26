@@ -1,5 +1,5 @@
 // Replay a single Jolt trajectory and the same impulses on two independent
-// renderers. Alternate which GPU gets the first block. Never time readback.
+// renderers. Alternate which renderer goes first. Never time readback.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tourProfile } from './tour-profile.mjs';
 import { fixedRules } from './fixed-rules.mjs';
@@ -33,6 +33,7 @@ game.physics = await createRangePhysics(game);
 const tour = new RangeTour(game, 23);
 const runs = [];
 const checked = [];
+const sharedAtlas = trial && process.env.PAIR_SEPARATE !== '1' ? {} : undefined;
 for (const mode of ['learned', control]) {
   const dir = out + '/' + mode;
   mkdirSync(dir);
@@ -40,6 +41,7 @@ for (const mode of ['learned', control]) {
     setupMs = 0;
   const order = mode.split('+')[0];
   const { renderer, output } = await openRange(width, height, {
+    sharedAtlas,
     articulated: true,
     motionBlur: trial,
     pacer: { unlocked: trial },
@@ -56,6 +58,12 @@ for (const mode of ['learned', control]) {
     disableResolve: mode === 'analytic',
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
   });
+  if (sharedAtlas) {
+    if (renderer.device !== sharedAtlas.device || sharedAtlas.maps.length !== assets.images.length)
+      throw Error('Material atlas was not shared');
+    // queue.writeTexture has copied the pixels. Release the CPU copies too.
+    for (const image of assets.images) image.data = null;
+  }
   const read = verify
     ? renderer.device.createBuffer({
         size: width * height * 4,
@@ -138,7 +146,7 @@ for (let first = 0; first < frames; first += 60) {
 }
 game.physics.dispose();
 const report = { width, height, seed: 23, frames, shots, blockFrames: 60, excludedBlocks: 1, runs: {} };
-if (trial) Object.assign(report, { reverse, verify, checked });
+if (trial) Object.assign(report, { reverse, verify, checked, sharedAtlas: !!sharedAtlas });
 for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
   await timer.save(dir, { mode, width, height, frames, shots });
   const data = JSON.parse(readFileSync(dir + '/frames.json'));
@@ -176,8 +184,8 @@ for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
     }
   }
   read?.destroy();
-  renderer.device.destroy();
 }
+for (const device of new Set(runs.map((r) => r.renderer.device))) device.destroy();
 writeFileSync(out + '/paired.json', JSON.stringify(report, null, 2) + '\n');
 if (verify) console.log('Exact pixel matches', checked.length);
 else
