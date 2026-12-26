@@ -103,6 +103,7 @@ export async function createRangeRenderer(canvas, assets, fail) {
   refined.adjacent = refined.overrideAdjacency(geometry.adjacent);
   const { mesh, vertexCount, adjacent } = assets.nedo ? addFlashlight(refined) : refined;
   const schedule = gatherSchedule(mesh, vertexCount, assets.data.groups);
+  assets.orderGather?.(mesh, vertexCount, schedule.bands);
   const code = [
     lighting,
     assets.neutralPanels ? 'const panelSaturation=0.;' : 'const panelSaturation=1.;',

@@ -135,6 +135,32 @@ The ablation builds independent dense lighting for 25 poses on each of four path
 
 The outage test holds poses still and measures the switch and recovery against settled lighting. Restoration is only for measurement. The live tour restores power at reset. The cloth test uses `--jitless` to avoid an observed Node 26 ARM64 native crash. All data stays under `.research/` until explicitly copied to `results/`.
 
+## Can the same rays run faster?
+
+The native `paired.mjs` traversal modes use both learned renderers, identical NeDO cloth events and the same Jolt trajectory. They turn on the unlocked 180° shutter. Each 60-frame block replays twice with alternating order. The `learned` arm is the original schedule. These trials leave the game unchanged.
+
+| Control argument | Change |
+| --- | --- |
+| `repeat` | Same renderer twice to measure noise |
+| `spatial` | Sort light queries by Morton order in the exported mesh |
+| `direction` | Group nearby origins by dominant normal and the first ray's azimuth sector |
+| `first` | Stop at the first opaque blocker when testing ceiling visibility |
+| `direction+first`, `spatial+first` | Combine the specified ordering and early shadow exit |
+
+Ordering runs once before buffer upload. Only vertices in the same schedule band and update phase may swap places. The original vertex IDs still determine the random sequences. Motion can reduce coherence over time. This needs a test across the entire path.
+
+```powershell
+$env:PAIR_VERIFY='1'
+node tools/quality/paired.mjs traversal-pixels 640 60 direction+first
+Remove-Item Env:PAIR_VERIFY
+node tools/quality/paired.mjs traversal-a 1920 60 direction+first
+$env:PAIR_REVERSE='1'
+node tools/quality/paired.mjs traversal-b 1920 60 direction+first
+Remove-Item Env:PAIR_REVERSE
+```
+
+Use separate runs for equality and timing. Verification compares the actual RGBA bytes at offsets 0, 13, 26, 39, 52 and 59 in every block and on all circuit switches and visible muzzle flashes. Any byte difference fails. Never use readback runs for timing. Screen candidates on a shorter clip first. Before shipping, require matching sampled frames through the full tour and lower mean whole-frame GPU time in both orders at 1080p. Check the median and p95 for regressions, compare with the repeat control, and report startup sorting separately. Timer results exclude the browser and simulation. A faster gather alone cannot demonstrate higher FPS.
+
 ## Diffuse transport and moving lights
 
 Run from `demo/` with the same native dependencies as above.

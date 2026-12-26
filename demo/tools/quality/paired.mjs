@@ -4,11 +4,18 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tourProfile } from './tour-profile.mjs';
 import { fixedRules } from './fixed-rules.mjs';
 import { replayEffects } from './replay-effects.mjs';
+import { firstBlocker, reorder } from './gather-order.mjs';
 import { InteractiveRange } from '../../src/range/gameplay.js';
 import { createRangePhysics } from '../../src/range/physics.js';
 import { RangeTour } from '../../src/range/tour.js';
 
 const [tag, widthText = '1920', timeText = '60', control = 'fixed'] = process.argv.slice(2);
+const trial = ['spatial', 'direction', 'first', 'spatial+first', 'direction+first', 'repeat'].includes(
+  control,
+);
+const verify = process.env.PAIR_VERIFY === '1';
+const reverse = process.env.PAIR_REVERSE === '1';
+if (verify && !trial) throw Error('Pixel equality is for traversal comparisons only');
 const width = Number(widthText),
   height = (width * 9) / 16,
   frames = Number(timeText) * 60;
@@ -25,17 +32,66 @@ const game = new InteractiveRange(assets);
 game.physics = await createRangePhysics(game);
 const tour = new RangeTour(game, 23);
 const runs = [];
+const checked = [];
 for (const mode of ['learned', control]) {
   const dir = out + '/' + mode;
   mkdirSync(dir);
-  let timer;
-  const { renderer } = await openRange(width, height, {
+  let timer,
+    setupMs = 0;
+  const order = mode.split('+')[0];
+  const { renderer, output } = await openRange(width, height, {
     articulated: true,
-    controls: fixedRules(mode === 'analytic' ? 'fixed' : mode),
+    motionBlur: trial,
+    pacer: { unlocked: trial },
+    orderGather:
+      order === 'direction' || order === 'spatial'
+        ? (mesh, count, bands) => {
+            const start = performance.now();
+            reorder(mesh, count, bands, order);
+            setupMs = performance.now() - start;
+          }
+        : undefined,
+    transformShader: mode.endsWith('first') ? firstBlocker : undefined,
+    controls: fixedRules(trial ? 'learned' : mode === 'analytic' ? 'fixed' : mode),
     disableResolve: mode === 'analytic',
     profile: (device, keys) => (timer = tourProfile(device, keys, frames)),
   });
-  runs.push({ mode, dir, renderer, timer, blocks: [] });
+  const read = verify
+    ? renderer.device.createBuffer({
+        size: width * height * 4,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      })
+    : null;
+  runs.push({ mode, dir, renderer, timer, blocks: [], output, read, setupMs });
+}
+async function compare(run, index, baseline) {
+  const {
+    read,
+    output,
+    renderer: { device },
+  } = run;
+  const enc = device.createCommandEncoder();
+  enc.copyTextureToBuffer({ texture: output }, { buffer: read, bytesPerRow: width * 4 }, [width, height]);
+  device.queue.submit([enc.finish()]);
+  await read.mapAsync(GPUMapMode.READ);
+  const pixels = Buffer.from(read.getMappedRange());
+  if (!baseline.has(index)) baseline.set(index, Buffer.from(pixels));
+  else {
+    const prior = baseline.get(index);
+    if (!pixels.equals(prior)) {
+      let changed = 0,
+        peak = 0;
+      for (let i = 0; i < pixels.length; i++)
+        if (pixels[i] !== prior[i]) {
+          changed++;
+          peak = Math.max(peak, Math.abs(prior[i] - pixels[i]));
+        }
+      throw Error('Frame ' + index + ' differs at ' + changed + ' channels, peak ' + peak);
+    }
+    checked.push(index);
+    baseline.delete(index);
+  }
+  read.unmap();
 }
 let events = [],
   previous = 0,
@@ -62,7 +118,8 @@ for (let first = 0; first < frames; first += 60) {
       events,
     });
   }
-  for (const run of first % 120 ? [...runs].reverse() : runs) {
+  const baseline = new Map();
+  for (const run of Boolean(first % 120) !== reverse ? [...runs].reverse() : runs) {
     const { renderer, timer } = run;
     await renderer.device.queue.onSubmittedWorkDone();
     const start = performance.now();
@@ -70,15 +127,19 @@ for (let first = 0; first < frames; first += 60) {
       for (const [name, args] of events) renderer.cloth[name](...args);
       timer.frame(info);
       renderer.draw(frame, transforms, 0, fx);
+      if (verify && (i % 13 === 0 || info.switched || info.flash > 0 || i === 59))
+        await compare(run, first + i, baseline);
       if (i % 6 === 5) await renderer.device.queue.onSubmittedWorkDone();
     }
     run.blocks.push(performance.now() - start);
   }
+  if (baseline.size) throw Error('Missing comparison frames');
   if (first % 600 === 0) console.log('paired second', first / 60);
 }
 game.physics.dispose();
 const report = { width, height, seed: 23, frames, shots, blockFrames: 60, excludedBlocks: 1, runs: {} };
-for (const { dir, mode, renderer, timer, blocks } of runs) {
+if (trial) Object.assign(report, { reverse, verify, checked });
+for (const { dir, mode, renderer, timer, blocks, read, setupMs } of runs) {
   await timer.save(dir, { mode, width, height, frames, shots });
   const data = JSON.parse(readFileSync(dir + '/frames.json'));
   if (data.length !== frames) throw Error('Unpaired frames');
@@ -95,8 +156,31 @@ for (const { dir, mode, renderer, timer, blocks } of runs) {
     fps: 60000 / mean(blocks),
     gpuMs: mean(gpu),
   };
+  if (trial) {
+    const row = report.runs[mode];
+    row.setupMs = setupMs;
+    const measured = data.slice(60);
+    const quantile = (vs, q) => vs[Math.floor((vs.length - 1) * q)];
+    for (const key of ['total', 'gather', 'trace']) {
+      const values = measured.map((r) => r[key]).sort((a, b) => a - b);
+      row[key] = {
+        mean: values.reduce((a, b) => a + b, 0) / values.length,
+        median: quantile(values, 0.5),
+        p95: quantile(values, 0.95),
+      };
+    }
+    if (verify) {
+      delete row.blocks;
+      delete row.fps;
+      delete row.ms;
+    }
+  }
+  read?.destroy();
   renderer.device.destroy();
 }
 writeFileSync(out + '/paired.json', JSON.stringify(report, null, 2) + '\n');
-for (const [mode, r] of Object.entries(report.runs)) console.log(mode, r.fps, r.gpuMs);
+if (verify) console.log('Exact pixel matches', checked.length);
+else
+  for (const [mode, r] of Object.entries(report.runs))
+    console.log(mode, r.fps, r.gpuMs, r.gather?.mean, r.trace?.mean);
 process.exit(0);

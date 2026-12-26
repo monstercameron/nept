@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gatherSchedule } from '../src/range/schedule.js';
 import { refinePlanes } from '../src/range/patches.js';
+import { reorder } from '../tools/quality/gather-order.mjs';
 
 test('dense and compact transport work visit the same active vertices in each phase', () => {
   const read = (name) => readFileSync(new URL('../public/range/' + name, import.meta.url));
@@ -14,6 +15,31 @@ test('dense and compact transport work visit the same active vertices in each ph
   const v = new Float32Array(mesh, 0, vertexCount * 12);
   const original = new Float32Array(copy, 0, v.length);
   const { jobs, total, bands } = gatherSchedule(mesh, vertexCount, data.groups);
+  for (const mode of ['spatial', 'direction']) {
+    const trial = mesh.slice(0);
+    reorder(trial, vertexCount, bands, mode);
+    const changed = new Float32Array(trial, 0, v.length);
+    let moved = 0;
+    for (const { start, period, size } of bands) {
+      for (let phase = 0; phase < period; phase++) {
+        const expected = [],
+          actual = [];
+        for (let i = phase; i < size; i += period) {
+          const k = 12 * (start + i) + 7;
+          expected.push(v[k]);
+          actual.push(changed[k]);
+          if (changed[k] !== v[k]) moved++;
+          changed[k] = v[k];
+        }
+        assert.deepEqual(
+          actual.sort((a, b) => a - b),
+          expected.sort((a, b) => a - b),
+        );
+      }
+    }
+    assert(moved > total / 2);
+    assert.deepEqual(new Uint8Array(trial), new Uint8Array(mesh));
+  }
   const seen = new Uint8Array(vertexCount);
   const sizes = [];
   for (const { start, size, period } of bands) {
