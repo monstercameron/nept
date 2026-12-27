@@ -1,0 +1,125 @@
+{
+ "date": "2026-12-27",
+ "command": "python host/versus.py 5 60 3540",
+ "width": 1920,
+ "height": 1080,
+ "warmup": 60,
+ "frames": 3540,
+ "rounds": [
+  {
+   "ptx": {
+    "fps": 176.47,
+    "frameMs": 5.6668,
+    "submitMs": 1.0614,
+    "medianMs": 5.5188,
+    "p95Ms": 7.3081,
+    "p99Ms": 8.7734
+   },
+   "webgpu, two frames in flight": {
+    "fps": 73.23,
+    "frameMs": 13.6559,
+    "submitMs": 1.4673,
+    "medianMs": 10.4756,
+    "p95Ms": 15.0641,
+    "p99Ms": 41.5831
+   },
+   "webgpu, unlimited queue": {
+    "fps": 105.08,
+    "frameMs": 9.5169,
+    "submitMs": 9.3666
+   }
+  },
+  {
+   "ptx": {
+    "fps": 197.53,
+    "frameMs": 5.0625,
+    "submitMs": 0.7203,
+    "medianMs": 4.9525,
+    "p95Ms": 6.3564,
+    "p99Ms": 7.3923
+   },
+   "webgpu, two frames in flight": {
+    "fps": 74.08,
+    "frameMs": 13.4981,
+    "submitMs": 1.4454,
+    "medianMs": 10.3932,
+    "p95Ms": 14.0309,
+    "p99Ms": 38.5994
+   },
+   "webgpu, unlimited queue": {
+    "fps": 105.25,
+    "frameMs": 9.5016,
+    "submitMs": 9.2445
+   }
+  },
+  {
+   "ptx": {
+    "fps": 197.2,
+    "frameMs": 5.071,
+    "submitMs": 1.1139,
+    "medianMs": 4.8255,
+    "p95Ms": 6.6227,
+    "p99Ms": 9.5338
+   },
+   "webgpu, two frames in flight": {
+    "fps": 73.33,
+    "frameMs": 13.6376,
+    "submitMs": 1.7763,
+    "medianMs": 10.4756,
+    "p95Ms": 15.0523,
+    "p99Ms": 21.5316
+   },
+   "webgpu, unlimited queue": {
+    "fps": 104.15,
+    "frameMs": 9.6011,
+    "submitMs": 9.3436
+   }
+  },
+  {
+   "ptx": {
+    "fps": 202.83,
+    "frameMs": 4.9303,
+    "submitMs": 0.7331,
+    "medianMs": 4.8396,
+    "p95Ms": 5.9615,
+    "p99Ms": 6.6105
+   },
+   "webgpu, two frames in flight": {
+    "fps": 73.4,
+    "frameMs": 13.6234,
+    "submitMs": 1.4944,
+    "medianMs": 10.5553,
+    "p95Ms": 14.4961,
+    "p99Ms": 35.4212
+   },
+   "webgpu, unlimited queue": {
+    "fps": 105.86,
+    "frameMs": 9.4463,
+    "submitMs": 9.2176
+   }
+  },
+  {
+   "ptx": {
+    "fps": 193.17,
+    "frameMs": 5.1767,
+    "submitMs": 0.8707,
+    "medianMs": 5.0112,
+    "p95Ms": 6.4489,
+    "p99Ms": 7.6215
+   },
+   "webgpu, two frames in flight": {
+    "fps": 76.51,
+    "frameMs": 13.0693,
+    "submitMs": 1.6553,
+    "medianMs": 10.2946,
+    "p95Ms": 13.891,
+    "p99Ms": 32.6748
+   },
+   "webgpu, unlimited queue": {
+    "fps": 105.98,
+    "frameMs": 9.4356,
+    "submitMs": 9.2846
+   }
+  }
+ ]
+}
